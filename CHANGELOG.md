@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Payments: record (Ctrl N or "Nouveau paiement"), edit and void with a reason, for any fiscal
+  year. Receipt numbers `PREFIX-YEAR-0001`, never reused; voided payments stay in the history.
+- Recettes: residence plan by category and block with status per unit, owners view, payment
+  journal with totals, and a history grid of every unit across every fiscal year with payment dates.
+- Unit and owner side panels: due, paid, remaining, arrears, all payments across years.
+- Past fiscal years: "Ajouter l'exercice 2025" (fees copied), and import of old files year by year
+  into the same database — units matched by code, owners by name, duplicates skipped, receipt
+  numbers reused by the old app imported with a `/year` suffix, owner changes listed, automatic
+  backup before each import.
+- Aperçu shows live figures: collected (with collection rate), outstanding, balance, arrears.
 - Import of the previous application's database: report before import (units, owners, categories,
   payments per year, total check against the old database, warnings), fee confirmation per category
   and year, receipt numbers kept, original file never modified. Available in the setup wizard and in
@@ -19,6 +29,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Delete confirmation for units and owners.
 
 ### Changed
+- Interface guidelines and animation audit: "…" on loading labels, confirmation before deleting a
+  category or removing the logo, warning before leaving unsaved settings, smoother sidebar resizing,
+  no animated shadows or filters.
 - Interface font is now Geist, with Geist Mono for amounts and receipt numbers.
 - Shorter, plainer interface copy.
 - First-launch setup wizard: identity (name, city, logo, accent), categories and yearly fees, units.
