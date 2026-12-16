@@ -114,7 +114,7 @@
 
 <style>
   .area {
-    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+    transition: border-color var(--dur-fast) var(--ease-out);
   }
   .area:focus {
     outline: none;

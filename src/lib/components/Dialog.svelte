@@ -47,7 +47,7 @@
           <X size={16} strokeWidth={1.5} />
         </button>
       </header>
-      <div class="min-h-0 overflow-y-auto px-6 py-5">{@render children()}</div>
+      <div class="min-h-0 overflow-y-auto overscroll-contain px-6 py-5">{@render children()}</div>
       {#if footer}
         <footer class="flex items-center justify-end gap-2 border-t border-line px-6 py-3.5">{@render footer()}</footer>
       {/if}

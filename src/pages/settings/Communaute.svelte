@@ -34,7 +34,14 @@
 
   // Live preview: the whole app follows the draft accent and theme until saved or cancelled.
   $effect(() => applyTheme({ accent_color: draft.accent_color, theme: draft.theme }))
-  onDestroy(() => applyTheme(app.settings))
+  // Ask before navigating away with unsaved edits.
+  $effect(() => {
+    app.leaveGuard = dirty
+  })
+  onDestroy(() => {
+    app.leaveGuard = false
+    applyTheme(app.settings)
+  })
 
   const tokens = $derived(deriveAccent(draft.accent_color, resolveMode(draft.theme)))
   const ratio = $derived(contrastRatio(tokens.onAccent, tokens.accent))
@@ -162,7 +169,6 @@
 <style>
   .swatch {
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
-    transition: box-shadow var(--dur-fast) var(--ease-out);
   }
   .swatch[aria-pressed='true'] {
     box-shadow:

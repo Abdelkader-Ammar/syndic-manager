@@ -34,14 +34,13 @@
     transition:
       background-color var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out),
-      filter var(--dur-fast) var(--ease-out),
       transform var(--dur-fast) var(--ease-out);
   }
   .btn:active:not(:disabled) {
     transform: scale(0.98);
   }
   .btn:hover:not(:disabled).bg-accent {
-    filter: brightness(0.94);
+    background-color: color-mix(in oklch, var(--accent) 88%, black);
   }
   .btn:disabled:not(.is-loading) {
     opacity: 0.45;

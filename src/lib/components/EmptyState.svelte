@@ -14,7 +14,7 @@
   <div class="mb-4 grid size-10 place-items-center rounded-control border border-line bg-raised text-fg-3">
     <Icon size={18} strokeWidth={1.5} />
   </div>
-  <h3 class="text-[15px] font-medium text-fg">{title}</h3>
+  <h2 class="text-[15px] font-medium text-fg">{title}</h2>
   <p class="mt-1 max-w-sm text-sm text-fg-2">{text}</p>
   {#if action}<div class="mt-5">{@render action()}</div>{/if}
 </div>

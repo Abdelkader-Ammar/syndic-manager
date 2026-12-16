@@ -159,7 +159,7 @@
     <label class="relative block w-56">
       <span class="sr-only">{t('common.search')}</span>
       <Search size={16} strokeWidth={1.5} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" />
-      <input bind:value={query} placeholder={t('common.search')} class="search h-9 w-full rounded-control border border-line-strong bg-card pr-3 pl-9 text-sm placeholder:text-fg-3" />
+      <input bind:value={query} placeholder={t('common.search_placeholder')} class="search h-9 w-full rounded-control border border-line-strong bg-card pr-3 pl-9 text-sm placeholder:text-fg-3" />
     </label>
     {#if tab === 'units'}
       <Button onclick={() => (pasting = true)} disabled={!loaded}><ClipboardPaste size={16} strokeWidth={1.5} />{t('units.paste')}</Button>

@@ -242,7 +242,6 @@
   }
   .swatch {
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
-    transition: box-shadow var(--dur-fast) var(--ease-out);
   }
   .swatch[aria-pressed='true'] {
     box-shadow:

@@ -51,6 +51,7 @@
     aria-label={label}
     aria-invalid={invalid}
     inputmode="decimal"
+    autocomplete="off"
     {placeholder}
     onfocus={() => (focused = true)}
     onblur={commit}
@@ -71,7 +72,7 @@
 
 <style>
   .input {
-    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+    transition: border-color var(--dur-fast) var(--ease-out);
   }
   .input:focus {
     outline: none;

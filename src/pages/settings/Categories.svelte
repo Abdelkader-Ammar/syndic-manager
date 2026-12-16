@@ -24,6 +24,7 @@
   let color = $state(CATEGORY_COLORS[0].hex)
   let error = $state<string | null>(null)
   let busy = $state(false)
+  let confirmDelete = $state(false)
 
   async function load() {
     list = await api.listCategories(app.year)
@@ -42,6 +43,7 @@
     name = c?.name ?? ''
     color = c?.color ?? CATEGORY_COLORS[list.length % CATEGORY_COLORS.length].hex
     error = null
+    confirmDelete = false
     open = true
   }
 
@@ -61,6 +63,7 @@
 
   async function remove() {
     if (!editing) return
+    if (!confirmDelete) return void (confirmDelete = true)
     busy = true
     try {
       await api.deleteCategory(editing.id)
@@ -145,7 +148,9 @@
   </div>
   {#snippet footer()}
     {#if editing}
-      <Button variant="ghost" class="mr-auto hover:text-neg" onclick={remove} disabled={busy}>{t('common.delete')}</Button>
+      <Button variant="ghost" class="mr-auto {confirmDelete ? 'text-neg' : 'hover:text-neg'}" onclick={remove} disabled={busy}>
+        {confirmDelete ? t('common.confirm_delete') : t('common.delete')}
+      </Button>
     {/if}
     <Button variant="ghost" onclick={() => (open = false)} disabled={busy}>{t('common.cancel')}</Button>
     <Button variant="primary" onclick={save} loading={busy}>{t('common.save')}</Button>
@@ -155,7 +160,6 @@
 <style>
   .swatch {
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
-    transition: box-shadow var(--dur-fast) var(--ease-out);
   }
   .swatch[aria-pressed='true'] {
     box-shadow:

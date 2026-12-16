@@ -34,7 +34,7 @@
         class="sub flex h-8 shrink-0 items-center gap-2.5 rounded-control px-2.5 text-left text-sm whitespace-nowrap
           {app.settingsSection === s.id ? 'bg-raised font-medium text-fg' : 'text-fg-2 hover:bg-raised hover:text-fg'}"
         aria-current={app.settingsSection === s.id ? 'page' : undefined}
-        onclick={() => (app.settingsSection = s.id)}
+        onclick={() => app.openSection(s.id)}
       >
         <s.icon size={16} strokeWidth={1.5} class="text-fg-3" />
         {t(s.label)}

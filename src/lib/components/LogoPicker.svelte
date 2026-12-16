@@ -12,6 +12,7 @@
   let input: HTMLInputElement
   let error = $state<string | null>(null)
   let busy = $state(false)
+  let confirmRemove = $state(false)
 
   function readAsDataUrl(file: File) {
     return new Promise<string>((resolve, reject) => {
@@ -42,6 +43,8 @@
   }
 
   async function remove() {
+    if (!confirmRemove) return void (confirmRemove = true)
+    confirmRemove = false
     busy = true
     try {
       await api.clearLogo()
@@ -56,7 +59,7 @@
 <div class="flex items-center gap-4">
   <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-card border border-line bg-bg">
     {#if app.logo}
-      <img src={app.logo} alt={t('logo.alt')} class="size-full object-contain p-1.5" />
+      <img src={app.logo} alt={t('logo.alt')} width="64" height="64" class="size-full object-contain p-1.5" />
     {:else}
       <span class="text-base font-semibold text-fg-3">{initials(communityName(app.settings, t('community.fallback')))}</span>
     {/if}
@@ -68,7 +71,9 @@
         {app.logo ? t('logo.replace') : t('logo.choose')}
       </Button>
       {#if app.logo}
-        <Button size="sm" variant="ghost" onclick={remove} disabled={busy}><Trash2 size={16} strokeWidth={1.5} />{t('logo.remove')}</Button>
+        <Button size="sm" variant="ghost" class={confirmRemove ? 'text-neg' : ''} onclick={remove} disabled={busy}>
+          <Trash2 size={16} strokeWidth={1.5} />{confirmRemove ? t('common.confirm_delete') : t('logo.remove')}
+        </Button>
       {/if}
     </div>
     <p class="mt-1.5 text-xs {error ? 'text-neg' : 'text-fg-3'}">

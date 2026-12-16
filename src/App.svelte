@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { fly } from 'svelte/transition'
+  import Button from './lib/components/Button.svelte'
+  import Dialog from './lib/components/Dialog.svelte'
   import Sidebar from './lib/components/Sidebar.svelte'
   import Toasts from './lib/components/Toasts.svelte'
   import TopBar from './lib/components/TopBar.svelte'
@@ -27,6 +29,11 @@
   let viewport = $state(window.innerWidth)
   $effect(() => {
     app.narrow = viewport < NARROW
+  })
+
+  let leaveOpen = $state(false)
+  $effect(() => {
+    leaveOpen = app.pendingLeave !== null
   })
 
   onMount(() => {
@@ -94,6 +101,13 @@
     </div>
   </div>
   <Toasts />
+  <Dialog bind:open={leaveOpen} title={t('common.leave_title')} onclose={() => app.cancelLeave()}>
+    <p class="text-sm text-fg-2">{t('common.leave_text')}</p>
+    {#snippet footer()}
+      <Button variant="ghost" onclick={() => app.cancelLeave()}>{t('common.stay')}</Button>
+      <Button variant="primary" onclick={() => app.confirmLeave()}>{t('common.leave')}</Button>
+    {/snippet}
+  </Dialog>
 {/if}
 
 <style>

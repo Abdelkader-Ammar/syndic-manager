@@ -11,7 +11,9 @@
   ]
 
   const collapsed = $derived(app.sidebarShownCollapsed)
-  const width = $derived(collapsed ? SIDEBAR.collapsed : app.sidebarWidth)
+  // During a drag the width lives here and is applied once per frame; the store is written on release.
+  let dragWidth = $state<number | null>(null)
+  const width = $derived(collapsed ? SIDEBAR.collapsed : (dragWidth ?? app.sidebarWidth))
   const name = $derived(communityName(app.settings, t('community.fallback')))
   const place = $derived(app.settings.city?.trim() || t('community.tagline'))
 
@@ -22,15 +24,26 @@
     dragging = true
     const handle = e.currentTarget as HTMLElement
     handle.setPointerCapture(e.pointerId)
-    const move = (ev: PointerEvent) => {
-      if (ev.clientX < SIDEBAR.min - 60) {
+    let x = e.clientX
+    let frame = 0
+    const apply = () => {
+      frame = 0
+      if (x < SIDEBAR.min - 60) {
         if (!app.sidebarCollapsed) app.toggleSidebar(true)
+        dragWidth = null
       } else {
         if (app.sidebarCollapsed) app.toggleSidebar(false)
-        app.setSidebarWidth(ev.clientX)
+        dragWidth = Math.min(SIDEBAR.max, Math.max(SIDEBAR.min, Math.round(x)))
       }
     }
+    const move = (ev: PointerEvent) => {
+      x = ev.clientX
+      if (!frame) frame = requestAnimationFrame(apply)
+    }
     const up = () => {
+      if (frame) cancelAnimationFrame(frame)
+      if (dragWidth !== null) app.setSidebarWidth(dragWidth)
+      dragWidth = null
       dragging = false
       handle.removeEventListener('pointermove', move)
       handle.removeEventListener('pointerup', up)
@@ -60,7 +73,7 @@
     aria-current={app.page === id ? 'page' : undefined}
     aria-label={collapsed ? label : undefined}
     title={collapsed ? label : undefined}
-    onclick={() => (app.page = id)}
+    onclick={() => app.navigate(id)}
   >
     <Icon size={16} strokeWidth={1.5} class="shrink-0 {app.page === id ? 'text-accent-ink' : 'text-fg-3'}" />
     {#if !collapsed}<span class="truncate">{label}</span>{/if}
@@ -75,7 +88,7 @@
   <div class="flex items-center gap-3 pb-6 {collapsed ? 'justify-center' : 'px-1.5'}">
     {#if app.logo}
       <div class="grid size-9 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-card">
-        <img src={app.logo} alt="" class="size-full object-contain p-0.5" />
+        <img src={app.logo} alt="" width="36" height="36" class="size-full object-contain p-0.5" />
       </div>
     {:else}
       <div class="monogram grid size-9 shrink-0 place-items-center rounded-control bg-accent text-[13px] font-semibold text-on-accent" aria-hidden="true">

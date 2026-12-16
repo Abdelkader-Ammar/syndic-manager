@@ -52,8 +52,10 @@
       transition:fly={{ y: -4, duration: dur(180), easing: ease }}
     >
       {#each app.years as y (y)}
-        <li role="option" aria-selected={y === app.year}>
+        <li role="presentation">
           <button
+            role="option"
+            aria-selected={y === app.year}
             class="row flex h-8 w-full items-center justify-between rounded-[6px] px-2.5 text-sm hover:bg-raised
               {y === app.year ? 'text-fg' : 'text-fg-2'}"
             onclick={() => choose(y)}

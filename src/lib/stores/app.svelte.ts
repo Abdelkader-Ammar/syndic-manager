@@ -29,6 +29,9 @@ class AppStore {
   fatal = $state<string | null>(null)
   toasts = $state<Toast[]>([])
   logo = $state<string | null>(null)
+  /** Set by a page with unsaved edits: navigation then asks before leaving. */
+  leaveGuard = $state(false)
+  pendingLeave = $state<(() => void) | null>(null)
   /** True while the setup wizard is open, so saving settings mid-wizard does not close it. */
   wizardActive = $state(false)
 
@@ -84,10 +87,36 @@ class AppStore {
     })
   }
 
+  private go(fn: () => void) {
+    if (this.leaveGuard) this.pendingLeave = fn
+    else fn()
+  }
+
+  navigate(page: Page) {
+    this.go(() => (this.page = page))
+  }
+
+  openSection(section: SettingsSection) {
+    this.go(() => (this.settingsSection = section))
+  }
+
   /** Opens Paramètres on a given section. */
   openSettings(section: SettingsSection) {
-    this.settingsSection = section
-    this.page = 'parametres'
+    this.go(() => {
+      this.settingsSection = section
+      this.page = 'parametres'
+    })
+  }
+
+  confirmLeave() {
+    const fn = this.pendingLeave
+    this.pendingLeave = null
+    this.leaveGuard = false
+    fn?.()
+  }
+
+  cancelLeave() {
+    this.pendingLeave = null
   }
 
   async refreshYears() {

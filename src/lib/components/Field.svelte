@@ -16,6 +16,9 @@
   <label for={fieldId} class="text-[13px] font-medium text-fg-2">{label}</label>
   <input
     id={fieldId}
+    name={fieldId}
+    autocomplete="off"
+    spellcheck={mono || rest.type === 'email' ? false : undefined}
     bind:value
     {...rest}
     class="input h-9 rounded-control border border-line-strong bg-card px-3 text-sm text-fg placeholder:text-fg-3
@@ -26,7 +29,7 @@
 
 <style>
   .input {
-    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+    transition: border-color var(--dur-fast) var(--ease-out);
   }
   .input:focus {
     outline: none;
