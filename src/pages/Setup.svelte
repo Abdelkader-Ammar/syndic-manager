@@ -44,7 +44,7 @@
   let city = $state(app.settings.city ?? '')
   let rib = $state(app.settings.rib ?? '')
   let accent = $state(app.settings.accent_color || '#2F55D4')
-  let language = $state(app.settings.language ?? '')
+  let language = $state(app.settings.language || i18n.locale)
   const ACCENTS = ['#2F55D4', '#E8772E', '#1F7A55', '#0F6E7A', '#9F2D3A', '#B7791F', '#475569', '#6D3F8C']
   $effect(() => applyTheme({ accent_color: accent, theme: app.settings.theme }))
 

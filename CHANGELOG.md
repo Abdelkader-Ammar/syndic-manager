@@ -7,6 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Import of the previous application's database: report before import (units, owners, categories,
+  payments per year, total check against the old database, warnings), fee confirmation per category
+  and year, receipt numbers kept, original file never modified. Available in the setup wizard and in
+  Paramètres > Données.
+- English and French interface (Paramètres > Affichage, or follows Windows), including error messages.
+- Display size from 80 % to 200 % (Ctrl + scroll, Ctrl + / Ctrl −, Ctrl 0); the layout adapts and
+  the sidebar switches to icons when space runs out.
+- Resizable sidebar (drag its edge, arrow keys on the handle) and collapse to icons (Ctrl B).
+- Loading states: boot screen, skeleton rows and figures, busy buttons, without flashing on fast loads.
+- Delete confirmation for units and owners.
+
+### Changed
+- Interface font is now Geist, with Geist Mono for amounts and receipt numbers.
+- Shorter, plainer interface copy.
 - First-launch setup wizard: identity (name, city, logo, accent), categories and yearly fees, units.
 - Paramètres > Catégories et cotisations: categories with colour and yearly fee per exercice.
 - Paramètres > Logements: units and owners, search, add/edit dialogs, paste from Excel
