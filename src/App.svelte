@@ -10,6 +10,7 @@
   import Depenses from './pages/Depenses.svelte'
   import Parametres from './pages/Parametres.svelte'
   import Recettes from './pages/Recettes.svelte'
+  import Setup from './pages/Setup.svelte'
 
   const TITLES: Record<Page, string> = {
     apercu: 'Aperçu',
@@ -30,6 +31,9 @@
       <p class="mt-2 font-mono text-[13px] break-all text-fg-2">{app.fatal}</p>
     </div>
   </div>
+{:else if app.ready && !app.setupDone}
+  <Setup />
+  <Toasts />
 {:else if app.ready}
   <div class="flex h-full">
     <Sidebar />

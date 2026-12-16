@@ -5,6 +5,7 @@
   import Communaute from './settings/Communaute.svelte'
   import Exercices from './settings/Exercices.svelte'
   import Logements from './settings/Logements.svelte'
+  import { app } from '../lib/stores/app.svelte'
 
   const SECTIONS = [
     { id: 'communaute', label: 'Communauté', icon: Landmark, component: Communaute },
@@ -14,8 +15,7 @@
     { id: 'apropos', label: 'À propos', icon: Info, component: APropos },
   ] as const
 
-  let section = $state<(typeof SECTIONS)[number]['id']>('communaute')
-  const Current = $derived(SECTIONS.find((s) => s.id === section)!.component)
+  const Current = $derived(SECTIONS.find((s) => s.id === app.settingsSection)!.component)
 </script>
 
 <div class="flex gap-8">
@@ -23,9 +23,9 @@
     {#each SECTIONS as s (s.id)}
       <button
         class="sub flex h-8 items-center gap-2.5 rounded-control px-2.5 text-left text-sm
-          {section === s.id ? 'bg-raised font-medium text-fg' : 'text-fg-2 hover:bg-raised hover:text-fg'}"
-        aria-current={section === s.id ? 'page' : undefined}
-        onclick={() => (section = s.id)}
+          {app.settingsSection === s.id ? 'bg-raised font-medium text-fg' : 'text-fg-2 hover:bg-raised hover:text-fg'}"
+        aria-current={app.settingsSection === s.id ? 'page' : undefined}
+        onclick={() => (app.settingsSection = s.id)}
       >
         <s.icon size={16} strokeWidth={1.5} class="text-fg-3" />
         {s.label}
@@ -34,7 +34,7 @@
   </nav>
 
   <div class="min-w-0 flex-1">
-    {#key section}<Current />{/key}
+    {#key app.settingsSection}<Current />{/key}
   </div>
 </div>
 

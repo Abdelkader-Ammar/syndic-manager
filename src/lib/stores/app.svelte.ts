@@ -3,6 +3,7 @@ import { formatMoney } from '../format'
 import { applyTheme, watchSystemTheme } from '../theme/theme'
 
 export type Page = 'apercu' | 'recettes' | 'depenses' | 'parametres'
+export type SettingsSection = 'communaute' | 'categories' | 'logements' | 'exercices' | 'apropos'
 
 export interface Toast {
   id: number
@@ -12,6 +13,7 @@ export interface Toast {
 
 class AppStore {
   page = $state<Page>('apercu')
+  settingsSection = $state<SettingsSection>('communaute')
   year = $state<number>(new Date().getFullYear())
   years = $state<number[]>([])
   settings = $state<Settings>({})
@@ -54,6 +56,12 @@ class AppStore {
       decimals: Number(this.settings.currency_decimals ?? 3),
       label: withLabel ? (this.settings.currency_label ?? 'DT') : '',
     })
+  }
+
+  /** Opens Paramètres on a given section. */
+  openSettings(section: SettingsSection) {
+    this.settingsSection = section
+    this.page = 'parametres'
   }
 
   async refreshYears() {
