@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest'
+import { formatMoney, parseMoney } from './format'
+
+const NNBSP = '\u202F'
+
+describe('formatMoney', () => {
+  it('formats DT with 3 decimals by default', () => expect(formatMoney(1_300_000)).toBe(`1${NNBSP}300,000 DT`))
+  it('formats zero', () => expect(formatMoney(0)).toBe('0,000 DT'))
+  it('formats with no decimals', () => expect(formatMoney(1_300_000, { decimals: 0 })).toBe(`1${NNBSP}300 DT`))
+  it('formats EUR with 2 decimals', () =>
+    expect(formatMoney(1_300_000, { decimals: 2, label: 'EUR' })).toBe(`1${NNBSP}300,00 EUR`))
+  it('formats millions and negatives', () => expect(formatMoney(-1_234_567_890)).toBe(`-1${NNBSP}234${NNBSP}567,890 DT`))
+  it('omits the label when empty', () => expect(formatMoney(80_000, { label: '' })).toBe('80,000'))
+})
+
+describe('parseMoney', () => {
+  it('accepts a comma decimal with spaces', () => expect(parseMoney('1 300,5')).toBe(1_300_500))
+  it('accepts a dot decimal', () => expect(parseMoney('1300.5')).toBe(1_300_500))
+  it('accepts an integer', () => expect(parseMoney('1300')).toBe(1_300_000))
+  it('accepts narrow no-break spaces and a DT suffix', () => expect(parseMoney(`1${NNBSP}300 DT`)).toBe(1_300_000))
+  it('keeps three decimals exactly', () => expect(parseMoney('0,125')).toBe(125))
+  it('rejects more than three decimals', () => expect(parseMoney('1,0001')).toBeNull())
+  it('rejects text', () => expect(parseMoney('abc')).toBeNull())
+  it('rejects negatives', () => expect(parseMoney('-5')).toBeNull())
+  it('rejects empty input', () => expect(parseMoney('  ')).toBeNull())
+})
