@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowLeft, ArrowRight, Building2, Check, DatabaseBackup } from '@lucide/svelte'
+  import { onDestroy } from 'svelte'
   import { fly } from 'svelte/transition'
   import { api, type Category, type ImportSummary } from '../lib/api'
   import Button from '../lib/components/Button.svelte'
@@ -21,6 +22,8 @@
   let accent = $state(app.settings.accent_color || '#2F55D4')
   const ACCENTS = ['#2F55D4', '#E8772E', '#1F7A55', '#0F6E7A', '#9F2D3A', '#B7791F', '#475569', '#6D3F8C']
   $effect(() => applyTheme({ accent_color: accent, theme: app.settings.theme }))
+  // Leaving the wizard (including "Configurer plus tard") must show the saved accent, not the draft.
+  onDestroy(() => applyTheme(app.settings))
 
   let categories = $state<Category[]>([])
   let unitCount = $state(0)
