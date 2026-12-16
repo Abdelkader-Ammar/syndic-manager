@@ -1,24 +1,31 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { HTMLButtonAttributes } from 'svelte/elements'
+  import Spinner from './Spinner.svelte'
 
   interface Props extends HTMLButtonAttributes {
     variant?: 'primary' | 'secondary' | 'ghost'
     size?: 'sm' | 'md'
+    /** Shows a spinner and blocks clicks while an action runs; the label stays so the width does not jump. */
+    loading?: boolean
     children: Snippet
   }
-  let { variant = 'secondary', size = 'md', children, class: cls = '', ...rest }: Props = $props()
+  let { variant = 'secondary', size = 'md', loading = false, disabled, children, class: cls = '', ...rest }: Props = $props()
 </script>
 
 <button
   {...rest}
+  disabled={disabled || loading}
+  aria-busy={loading || undefined}
   class="btn inline-flex items-center justify-center gap-2 rounded-control font-medium whitespace-nowrap select-none
     {size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-9 px-4 text-sm'}
     {variant === 'primary' ? 'bg-accent text-on-accent shadow-sm' : ''}
-    {variant === 'secondary' ? 'bg-card text-fg border border-line-strong shadow-sm hover:bg-raised' : ''}
+    {variant === 'secondary' ? 'border border-line-strong bg-card text-fg shadow-sm hover:bg-raised' : ''}
     {variant === 'ghost' ? 'text-fg-2 hover:bg-raised hover:text-fg' : ''}
+    {loading ? 'is-loading' : ''}
     {cls}"
 >
+  {#if loading}<Spinner size={14} />{/if}
   {@render children()}
 </button>
 
@@ -36,8 +43,15 @@
   .btn:hover:not(:disabled).bg-accent {
     filter: brightness(0.94);
   }
-  .btn:disabled {
+  .btn:disabled:not(.is-loading) {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+  .btn.is-loading {
+    cursor: progress;
+  }
+  /* While loading, hide the button's own leading icon; the spinner takes its place. */
+  .btn.is-loading :global(svg:not(.spinner):first-of-type) {
+    display: none;
   }
 </style>

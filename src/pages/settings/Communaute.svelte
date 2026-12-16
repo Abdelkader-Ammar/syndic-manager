@@ -1,10 +1,12 @@
 <script lang="ts">
   import { Check } from '@lucide/svelte'
   import { onDestroy } from 'svelte'
+  import { errorText } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
-  import LogoPicker from '../../lib/components/LogoPicker.svelte'
   import Field from '../../lib/components/Field.svelte'
+  import LogoPicker from '../../lib/components/LogoPicker.svelte'
   import Segmented from '../../lib/components/Segmented.svelte'
+  import { i18n, t, type Key } from '../../lib/i18n/index.svelte'
   import { app } from '../../lib/stores/app.svelte'
   import { contrastRatio, deriveAccent, normalizeHex } from '../../lib/theme/accent'
   import { applyTheme, resolveMode } from '../../lib/theme/theme'
@@ -19,15 +21,15 @@
   const dirty = $derived(KEYS.some((k) => draft[k] !== (app.settings[k] ?? '')))
   const hexValid = $derived(normalizeHex(hexInput) !== null)
 
-  const PRESETS = [
-    { hex: '#2F55D4', name: 'Encre' },
-    { hex: '#E8772E', name: 'Orange' },
-    { hex: '#1F7A55', name: 'Sapin' },
-    { hex: '#0F6E7A', name: 'Pétrole' },
-    { hex: '#9F2D3A', name: 'Bordeaux' },
-    { hex: '#B7791F', name: 'Ocre' },
-    { hex: '#475569', name: 'Ardoise' },
-    { hex: '#6D3F8C', name: 'Prune' },
+  const PRESETS: { hex: string; name: Key }[] = [
+    { hex: '#2F55D4', name: 'color.ink' },
+    { hex: '#E8772E', name: 'color.orange' },
+    { hex: '#1F7A55', name: 'color.fir' },
+    { hex: '#0F6E7A', name: 'color.petrol' },
+    { hex: '#9F2D3A', name: 'color.burgundy' },
+    { hex: '#B7791F', name: 'color.ochre' },
+    { hex: '#475569', name: 'color.slate' },
+    { hex: '#6D3F8C', name: 'color.plum' },
   ]
 
   // Live preview: the whole app follows the draft accent and theme until saved or cancelled.
@@ -36,6 +38,7 @@
 
   const tokens = $derived(deriveAccent(draft.accent_color, resolveMode(draft.theme)))
   const ratio = $derived(contrastRatio(tokens.onAccent, tokens.accent))
+  const ratioText = $derived(ratio.toFixed(1).replace('.', i18n.locale === 'fr' ? ',' : '.'))
 
   function setAccent(hex: string) {
     draft.accent_color = hex
@@ -57,48 +60,46 @@
     try {
       await app.saveSettings({ ...draft, community_name: draft.community_name.trim() })
       draft = pick()
-      app.toast('Paramètres enregistrés')
+      app.toast(t('settings.saved'))
     } catch (e) {
-      app.toast(String(e), 'error')
+      app.toast(errorText(e), 'error')
     } finally {
       saving = false
     }
   }
 </script>
 
-<div class="max-w-[760px] pb-24">
+<div class="@container max-w-[760px] pb-24">
   <section class="rounded-card border border-line bg-card shadow-sm">
     <header class="border-b border-line px-6 py-4">
-      <h2 class="text-[15px] font-medium text-fg">Identité de la résidence</h2>
-      <p class="mt-0.5 text-sm text-fg-2">Affichée dans l'application et sur chaque reçu</p>
+      <h2 class="text-[15px] font-medium text-fg">{t('residence.identity')}</h2>
     </header>
-    <div class="grid grid-cols-2 gap-x-5 gap-y-4 px-6 py-5">
-      <div class="col-span-2 pb-1"><LogoPicker /></div>
-      <div class="col-span-2"><Field label="Nom de la résidence" bind:value={draft.community_name} placeholder="Résidence Les Oliviers" /></div>
-      <Field label="Adresse" bind:value={draft.address} />
-      <Field label="Ville" bind:value={draft.city} />
-      <Field label="Téléphone" bind:value={draft.phone} type="tel" />
-      <Field label="E-mail" bind:value={draft.email} type="email" />
-      <div class="col-span-2">
-        <Field label="RIB" bind:value={draft.rib} mono hint="Imprimé en bas des reçus pour les paiements par virement" />
+    <div class="grid grid-cols-1 gap-x-5 gap-y-4 px-6 py-5 @xl:grid-cols-2">
+      <div class="pb-1 @xl:col-span-2"><LogoPicker /></div>
+      <div class="@xl:col-span-2"><Field label={t('residence.name')} bind:value={draft.community_name} /></div>
+      <Field label={t('residence.address')} bind:value={draft.address} />
+      <Field label={t('residence.city')} bind:value={draft.city} />
+      <Field label={t('residence.phone')} bind:value={draft.phone} type="tel" />
+      <Field label={t('residence.email')} bind:value={draft.email} type="email" />
+      <div class="@xl:col-span-2">
+        <Field label={t('residence.rib')} bind:value={draft.rib} mono hint={t('residence.rib_hint')} />
       </div>
     </div>
   </section>
 
   <section class="mt-5 rounded-card border border-line bg-card shadow-sm">
     <header class="border-b border-line px-6 py-4">
-      <h2 class="text-[15px] font-medium text-fg">Apparence</h2>
-      <p class="mt-0.5 text-sm text-fg-2">La couleur d'accent marque l'action principale, la sélection et les reçus</p>
+      <h2 class="text-[15px] font-medium text-fg">{t('residence.appearance')}</h2>
     </header>
     <div class="px-6 py-5">
-      <div class="text-[13px] font-medium text-fg-2">Couleur d'accent</div>
+      <div class="text-[13px] font-medium text-fg-2">{t('residence.accent')}</div>
       <div class="mt-2.5 flex flex-wrap items-center gap-2">
         {#each PRESETS as p (p.hex)}
           <button
             class="swatch grid size-8 place-items-center rounded-full"
             style="background:{p.hex}"
-            title={p.name}
-            aria-label={p.name}
+            title={t(p.name)}
+            aria-label={t(p.name)}
             aria-pressed={draft.accent_color === p.hex}
             onclick={() => setAccent(p.hex)}
           >
@@ -113,39 +114,34 @@
             class="size-8 cursor-pointer rounded-control border border-line-strong bg-card p-0.5"
             value={draft.accent_color}
             oninput={(e) => setAccent(e.currentTarget.value.toUpperCase())}
-            aria-label="Choisir une couleur"
+            aria-label={t('residence.pick_color')}
           />
           <input
             bind:value={hexInput}
             oninput={onHexInput}
             maxlength={7}
-            aria-label="Code hexadécimal"
+            aria-label={t('residence.hex')}
             aria-invalid={!hexValid}
-            class="h-8 w-24 rounded-control border bg-card px-2.5 font-mono text-[13px] uppercase
-              {hexValid ? 'border-line-strong' : 'border-neg'}"
+            class="h-8 w-24 rounded-control border bg-card px-2.5 font-mono text-[13px] uppercase {hexValid ? 'border-line-strong' : 'border-neg'}"
           />
         </div>
       </div>
 
-      <div class="mt-5 flex items-center gap-6 rounded-control border border-line bg-bg px-4 py-3">
-        <span class="inline-flex h-8 items-center rounded-control bg-accent px-3 text-[13px] font-medium text-on-accent">
-          Enregistrer
-        </span>
-        <span class="text-sm font-medium text-accent-ink">Voir le journal</span>
-        <span class="ml-auto font-mono text-xs tabular-nums text-fg-3">
-          Contraste {ratio.toFixed(1).replace('.', ',')}:1
-        </span>
+      <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-control border border-line bg-bg px-4 py-3">
+        <span class="inline-flex h-8 items-center rounded-control bg-accent px-3 text-[13px] font-medium text-on-accent">{t('common.save')}</span>
+        <span class="text-sm font-medium text-accent-ink">{t('residence.preview_link')}</span>
+        <span class="ml-auto font-mono text-xs tabular-nums text-fg-3">{t('residence.contrast', { ratio: ratioText })}</span>
       </div>
 
-      <div class="mt-6 text-[13px] font-medium text-fg-2">Thème</div>
+      <div class="mt-6 text-[13px] font-medium text-fg-2">{t('residence.theme')}</div>
       <div class="mt-2.5">
         <Segmented
-          label="Thème"
+          label={t('residence.theme')}
           bind:value={draft.theme}
           options={[
-            { value: 'light', label: 'Clair' },
-            { value: 'dark', label: 'Sombre' },
-            { value: 'system', label: 'Système' },
+            { value: 'light', label: t('residence.theme_light') },
+            { value: 'dark', label: t('residence.theme_dark') },
+            { value: 'system', label: t('residence.theme_system') },
           ]}
         />
       </div>
@@ -154,11 +150,11 @@
 </div>
 
 {#if dirty}
-  <div class="savebar fixed right-8 bottom-6 left-[calc(248px+32px)] z-30 flex justify-center">
+  <div class="savebar fixed right-6 bottom-6 z-30 flex justify-end">
     <div class="flex items-center gap-4 rounded-card border border-line bg-card py-2 pr-2 pl-4 shadow-float">
-      <span class="text-sm text-fg-2">Modifications non enregistrées</span>
-      <Button variant="ghost" onclick={cancel}>Annuler</Button>
-      <Button variant="primary" onclick={save} disabled={saving || !hexValid}>Enregistrer</Button>
+      <span class="text-sm text-fg-2">{t('common.unsaved')}</span>
+      <Button variant="ghost" onclick={cancel} disabled={saving}>{t('common.cancel')}</Button>
+      <Button variant="primary" onclick={save} loading={saving} disabled={!hexValid}>{t('common.save')}</Button>
     </div>
   </div>
 {/if}

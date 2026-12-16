@@ -1,5 +1,6 @@
 <script lang="ts">
   import { parseMoney } from '../format'
+  import { i18n, t } from '../i18n/index.svelte'
   import { app } from '../stores/app.svelte'
 
   interface Props {
@@ -14,6 +15,11 @@
   let { value = $bindable(), label, placeholder = '0', oncommit, compact = false }: Props = $props()
 
   const show = (v: number | null) => (v === null ? '' : app.money(v, false))
+  // Re-render the value when the interface language changes (number format follows it).
+  $effect(() => {
+    void i18n.locale
+    if (!focused) text = show(value)
+  })
   let text = $state(show(value))
   let invalid = $state(false)
   let focused = $state(false)
@@ -60,7 +66,7 @@
       {invalid ? 'border-neg' : 'border-line-strong'}"
   />
   <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-fg-3">{app.settings.currency_label ?? 'DT'}</span>
-  {#if invalid}<p class="mt-1 text-right text-xs text-neg">Montant invalide</p>{/if}
+  {#if invalid}<p class="mt-1 text-right text-xs text-neg">{t('common.invalid_amount')}</p>{/if}
 </div>
 
 <style>

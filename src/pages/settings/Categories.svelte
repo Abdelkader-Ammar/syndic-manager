@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Pencil, Plus, Tags } from '@lucide/svelte'
-  import { onMount } from 'svelte'
+  import { untrack } from 'svelte'
   import { api, errorText, type Category } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
   import Dialog from '../../lib/components/Dialog.svelte'
@@ -8,6 +8,8 @@
   import Field from '../../lib/components/Field.svelte'
   import IconButton from '../../lib/components/IconButton.svelte'
   import MoneyInput from '../../lib/components/MoneyInput.svelte'
+  import SkeletonRows from '../../lib/components/SkeletonRows.svelte'
+  import { t } from '../../lib/i18n/index.svelte'
   import { CATEGORY_COLORS } from '../../lib/palette'
   import { app } from '../../lib/stores/app.svelte'
 
@@ -21,6 +23,7 @@
   let name = $state('')
   let color = $state(CATEGORY_COLORS[0].hex)
   let error = $state<string | null>(null)
+  let busy = $state(false)
 
   async function load() {
     list = await api.listCategories(app.year)
@@ -28,10 +31,10 @@
     onchange?.(list)
   }
 
-  onMount(load)
+  // Load on mount and whenever the selected fiscal year changes.
   $effect(() => {
     void app.year
-    if (loaded) load()
+    untrack(load)
   })
 
   function edit(c: Category | null) {
@@ -43,6 +46,7 @@
   }
 
   async function save() {
+    busy = true
     try {
       if (editing) await api.updateCategory(editing.id, name, color)
       else await api.createCategory(name, color)
@@ -50,25 +54,30 @@
       await load()
     } catch (e) {
       error = errorText(e)
+    } finally {
+      busy = false
     }
   }
 
   async function remove() {
     if (!editing) return
+    busy = true
     try {
       await api.deleteCategory(editing.id)
       open = false
-      app.toast('Catégorie supprimée')
+      app.toast(t('categories.deleted'))
       await load()
     } catch (e) {
       error = errorText(e)
+    } finally {
+      busy = false
     }
   }
 
   async function setFee(c: Category, amount: number) {
     try {
       await api.setCategoryFee(app.year, c.id, amount)
-      app.toast(`Cotisation ${app.year} enregistrée pour ${c.name}`)
+      app.toast(t('categories.fee_saved', { year: app.year, name: c.name }))
       await load()
     } catch (e) {
       app.toast(errorText(e), 'error')
@@ -76,70 +85,70 @@
   }
 </script>
 
-<section class="max-w-[860px] rounded-card border border-line bg-card shadow-sm">
-  <header class="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
+<section class="max-w-[860px] overflow-hidden rounded-card border border-line bg-card shadow-sm">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
     <div>
-      <h2 class="text-[15px] font-medium text-fg">Catégories et cotisations</h2>
-      <p class="mt-0.5 text-sm text-fg-2">Cotisation annuelle par type de logement pour l'exercice <span class="font-mono">{app.year}</span></p>
+      <h2 class="text-[15px] font-medium text-fg">{t('categories.title')}</h2>
+      <p class="mt-0.5 text-sm text-fg-2">{t('categories.subtitle', { year: app.year })}</p>
     </div>
-    <Button size="sm" onclick={() => edit(null)}><Plus size={16} strokeWidth={1.5} />Ajouter une catégorie</Button>
+    <Button size="sm" onclick={() => edit(null)}><Plus size={16} strokeWidth={1.5} />{t('categories.add')}</Button>
   </header>
 
-  {#if loaded && list.length === 0}
-    <EmptyState icon={Tags} title="Aucune catégorie" text="Par exemple : villa, appartement, local commercial. Chaque catégorie a sa propre cotisation annuelle" />
+  {#if !loaded}
+    <SkeletonRows rows={4} cols={3} />
+  {:else if list.length === 0}
+    <EmptyState icon={Tags} title={t('categories.empty_title')} text={t('categories.empty_text')} />
   {:else}
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th class="pl-6">Catégorie</th>
-          <th class="num w-28">Logements</th>
-          <th class="num w-52">Cotisation {app.year}</th>
-          <th class="w-14 pr-4"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each list as c (c.id)}
+    <div class="overflow-x-auto">
+      <table class="data-table min-w-[520px]">
+        <thead>
           <tr>
-            <td class="pl-6">
-              <span class="flex items-center gap-2.5">
-                <span class="size-2.5 shrink-0 rounded-full" style="background:{c.color}"></span>{c.name}
-              </span>
-            </td>
-            <td class="num text-fg-2">{c.unitCount}</td>
-            <td class="py-1.5"><div class="flex justify-end"><MoneyInput compact label="Cotisation {c.name}" value={c.fee} oncommit={(v) => setFee(c, v)} /></div></td>
-            <td class="pr-4"><IconButton icon={Pencil} label="Modifier {c.name}" onclick={() => edit(c)} /></td>
+            <th class="pl-6">{t('categories.col_name')}</th>
+            <th class="num w-28">{t('categories.col_units')}</th>
+            <th class="num w-52">{t('categories.col_fee', { year: app.year })}</th>
+            <th class="w-14 pr-4"></th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each list as c (c.id)}
+            <tr>
+              <td class="pl-6">
+                <span class="flex items-center gap-2.5"><span class="size-2.5 shrink-0 rounded-full" style="background:{c.color}"></span>{c.name}</span>
+              </td>
+              <td class="num text-fg-2">{c.unitCount}</td>
+              <td class="py-1.5">
+                <div class="flex justify-end">
+                  <MoneyInput compact label={t('categories.fee_label', { name: c.name })} value={c.fee} oncommit={(v) => setFee(c, v)} />
+                </div>
+              </td>
+              <td class="pr-4"><IconButton icon={Pencil} label={t('categories.edit', { name: c.name })} onclick={() => edit(c)} /></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   {/if}
 </section>
 
-<Dialog bind:open title={editing ? 'Modifier la catégorie' : 'Nouvelle catégorie'}>
+<Dialog bind:open title={editing ? t('categories.dialog_edit') : t('categories.dialog_new')}>
   <div class="flex flex-col gap-4">
-    <Field label="Nom" bind:value={name} placeholder="Villa" autofocus />
+    <Field label={t('categories.name')} bind:value={name} autofocus />
     <div>
-      <div class="text-[13px] font-medium text-fg-2">Couleur</div>
+      <div class="text-[13px] font-medium text-fg-2">{t('categories.color')}</div>
       <div class="mt-2 flex flex-wrap gap-2">
         {#each CATEGORY_COLORS as p (p.hex)}
-          <button
-            class="swatch size-7 rounded-full"
-            style="background:{p.hex}"
-            aria-label={p.name}
-            aria-pressed={color === p.hex}
-            onclick={() => (color = p.hex)}
-          ></button>
+          <button class="swatch size-7 rounded-full" style="background:{p.hex}" aria-label={t(p.name)} aria-pressed={color === p.hex} onclick={() => (color = p.hex)}></button>
         {/each}
       </div>
     </div>
-    {#if error}<p class="text-sm text-neg">{error}</p>{/if}
+    {#if error}<p class="text-sm text-neg" role="alert">{error}</p>{/if}
   </div>
   {#snippet footer()}
     {#if editing}
-      <Button variant="ghost" class="mr-auto hover:text-neg" onclick={remove}>Supprimer</Button>
+      <Button variant="ghost" class="mr-auto hover:text-neg" onclick={remove} disabled={busy}>{t('common.delete')}</Button>
     {/if}
-    <Button variant="ghost" onclick={() => (open = false)}>Annuler</Button>
-    <Button variant="primary" onclick={save}>Enregistrer</Button>
+    <Button variant="ghost" onclick={() => (open = false)} disabled={busy}>{t('common.cancel')}</Button>
+    <Button variant="primary" onclick={save} loading={busy}>{t('common.save')}</Button>
   {/snippet}
 </Dialog>
 

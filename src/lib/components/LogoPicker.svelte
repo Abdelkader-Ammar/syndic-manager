@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ImageUp, Trash2 } from '@lucide/svelte'
   import { api, errorText } from '../api'
+  import { t } from '../i18n/index.svelte'
   import { app } from '../stores/app.svelte'
   import { communityName, initials } from '../text'
   import Button from './Button.svelte'
@@ -26,13 +27,13 @@
     input.value = ''
     if (!file) return
     error = null
-    if (!ACCEPT.includes(file.type)) return void (error = 'Format non pris en charge : utilisez PNG, JPEG ou SVG')
-    if (file.size > MAX) return void (error = 'Le logo dépasse 2 Mo')
+    if (!ACCEPT.includes(file.type)) return void (error = t('err.logo.format'))
+    if (file.size > MAX) return void (error = t('err.logo.too_large'))
     busy = true
     try {
       await api.setLogo(await readAsDataUrl(file))
       await app.refreshLogo()
-      app.toast('Logo enregistré')
+      app.toast(t('logo.saved'))
     } catch (err) {
       error = errorText(err)
     } finally {
@@ -41,32 +42,37 @@
   }
 
   async function remove() {
-    await api.clearLogo()
-    await app.refreshLogo()
-    app.toast('Logo retiré')
+    busy = true
+    try {
+      await api.clearLogo()
+      await app.refreshLogo()
+      app.toast(t('logo.removed'))
+    } finally {
+      busy = false
+    }
   }
 </script>
 
 <div class="flex items-center gap-4">
   <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-card border border-line bg-bg">
     {#if app.logo}
-      <img src={app.logo} alt="Logo de la résidence" class="size-full object-contain p-1.5" />
+      <img src={app.logo} alt={t('logo.alt')} class="size-full object-contain p-1.5" />
     {:else}
-      <span class="text-base font-semibold text-fg-3">{initials(communityName(app.settings))}</span>
+      <span class="text-base font-semibold text-fg-3">{initials(communityName(app.settings, t('community.fallback')))}</span>
     {/if}
   </div>
   <div class="min-w-0">
     <div class="flex gap-2">
-      <Button size="sm" onclick={() => input.click()} disabled={busy}>
+      <Button size="sm" onclick={() => input.click()} loading={busy}>
         <ImageUp size={16} strokeWidth={1.5} />
-        {app.logo ? 'Remplacer le logo' : 'Choisir un logo'}
+        {app.logo ? t('logo.replace') : t('logo.choose')}
       </Button>
       {#if app.logo}
-        <Button size="sm" variant="ghost" onclick={remove}><Trash2 size={16} strokeWidth={1.5} />Retirer</Button>
+        <Button size="sm" variant="ghost" onclick={remove} disabled={busy}><Trash2 size={16} strokeWidth={1.5} />{t('logo.remove')}</Button>
       {/if}
     </div>
     <p class="mt-1.5 text-xs {error ? 'text-neg' : 'text-fg-3'}">
-      {error ?? "PNG, JPEG ou SVG, 2 Mo maximum. Un PNG devient aussi l'icône de la fenêtre"}
+      {error ?? t('logo.hint')}
     </p>
   </div>
   <input bind:this={input} type="file" accept={ACCEPT.join(',')} class="hidden" onchange={pick} />

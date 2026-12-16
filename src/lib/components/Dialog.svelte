@@ -1,6 +1,7 @@
 <script lang="ts">
   import { X } from '@lucide/svelte'
   import type { Snippet } from 'svelte'
+  import { t } from '../i18n/index.svelte'
 
   interface Props {
     open: boolean
@@ -30,7 +31,7 @@
 <dialog
   bind:this={el}
   class="dialog m-auto max-h-[85vh] rounded-panel border border-line bg-card p-0 text-fg shadow-float"
-  style="width: min({width}px, calc(100vw - 48px))"
+  style="width: min({width}px, calc(100vw - 32px))"
   aria-labelledby="dialog-title"
   onclose={() => open && close()}
   onclick={(e) => e.target === el && close()}
@@ -42,7 +43,7 @@
           <h2 id="dialog-title" class="text-[15px] font-medium">{title}</h2>
           {#if description}<p class="mt-0.5 text-sm text-fg-2">{description}</p>{/if}
         </div>
-        <button class="close -mr-2 grid size-8 place-items-center rounded-control text-fg-3 hover:bg-raised hover:text-fg" aria-label="Fermer" onclick={close}>
+        <button class="close -mr-2 grid size-8 place-items-center rounded-control text-fg-3 hover:bg-raised hover:text-fg" aria-label={t('common.close')} onclick={close}>
           <X size={16} strokeWidth={1.5} />
         </button>
       </header>

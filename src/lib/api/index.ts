@@ -1,6 +1,7 @@
 // Typed wrappers over Tauri commands (src-tauri/src/commands). Keep names in sync with Rust.
 // Money values are integer millimes.
 import { invoke } from '@tauri-apps/api/core'
+import { tMessage } from '../i18n/index.svelte'
 
 export type Settings = Record<string, string>
 
@@ -77,6 +78,39 @@ export interface FiscalYear {
   closed: boolean
 }
 
+export interface YearTotal {
+  year: number
+  count: number
+  total: number
+}
+
+export interface LegacyReport {
+  communityName: string
+  unitCount: number
+  owners: { name: string; units: string[] }[]
+  categories: { name: string; color: string; unitCount: number; proposedFee: number | null }[]
+  years: YearTotal[]
+  feeYears: number[]
+  legacyTotal: number
+  excludedTotal: number
+  warnings: string[]
+  blocking: string | null
+}
+
+export interface FeeChoice {
+  category: string
+  year: number
+  amount: number
+}
+
+export interface ImportResult {
+  units: number
+  owners: number
+  categories: number
+  payments: number
+  years: YearTotal[]
+}
+
 export const api = {
   getSettings: () => invoke<Settings>('get_settings'),
   updateSettings: (values: Settings) => invoke<Settings>('update_settings', { values }),
@@ -111,9 +145,13 @@ export const api = {
   getLogo: () => invoke<string | null>('get_logo'),
   setLogo: (dataUrl: string) => invoke<void>('set_logo', { dataUrl }),
   clearLogo: () => invoke<void>('clear_logo'),
+
+  inspectLegacy: (path: string) => invoke<LegacyReport>('inspect_legacy', { path }),
+  applyLegacy: (path: string, fees: FeeChoice[]) => invoke<ImportResult>('apply_legacy', { path, fees }),
 }
 
-/** Tauri rejects with the AppError message string; normalize anything else. */
+/** Tauri rejects with the AppError message key; translate it, or show anything else as text. */
 export function errorText(e: unknown): string {
-  return typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
+  const raw = typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
+  return tMessage(raw)
 }

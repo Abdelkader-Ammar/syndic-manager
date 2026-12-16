@@ -1,63 +1,145 @@
 <script lang="ts">
-  import { ChartPie, ReceiptText, Settings, Wallet } from '@lucide/svelte'
-  import { app, type Page } from '../stores/app.svelte'
+  import { ChartPie, PanelLeftClose, PanelLeftOpen, ReceiptText, Settings, Wallet } from '@lucide/svelte'
+  import { t, type Key } from '../i18n/index.svelte'
+  import { app, SIDEBAR, type Page } from '../stores/app.svelte'
   import { communityName, initials } from '../text'
 
-  const nav: { id: Page; label: string; icon: typeof ChartPie }[] = [
-    { id: 'apercu', label: 'Aperçu', icon: ChartPie },
-    { id: 'recettes', label: 'Recettes', icon: Wallet },
-    { id: 'depenses', label: 'Dépenses', icon: ReceiptText },
+  const nav: { id: Page; label: Key; icon: typeof ChartPie }[] = [
+    { id: 'apercu', label: 'nav.overview', icon: ChartPie },
+    { id: 'recettes', label: 'nav.income', icon: Wallet },
+    { id: 'depenses', label: 'nav.expenses', icon: ReceiptText },
   ]
 
-  const name = $derived(communityName(app.settings))
-  const place = $derived(app.settings.city?.trim() || 'Gestion du syndic')
+  const collapsed = $derived(app.sidebarShownCollapsed)
+  const width = $derived(collapsed ? SIDEBAR.collapsed : app.sidebarWidth)
+  const name = $derived(communityName(app.settings, t('community.fallback')))
+  const place = $derived(app.settings.city?.trim() || t('community.tagline'))
+
+  // ---- drag to resize; dragging well below the minimum collapses it
+  let dragging = $state(false)
+  function startDrag(e: PointerEvent) {
+    if (app.narrow) return
+    dragging = true
+    const handle = e.currentTarget as HTMLElement
+    handle.setPointerCapture(e.pointerId)
+    const move = (ev: PointerEvent) => {
+      if (ev.clientX < SIDEBAR.min - 60) {
+        if (!app.sidebarCollapsed) app.toggleSidebar(true)
+      } else {
+        if (app.sidebarCollapsed) app.toggleSidebar(false)
+        app.setSidebarWidth(ev.clientX)
+      }
+    }
+    const up = () => {
+      dragging = false
+      handle.removeEventListener('pointermove', move)
+      handle.removeEventListener('pointerup', up)
+    }
+    handle.addEventListener('pointermove', move)
+    handle.addEventListener('pointerup', up)
+  }
+
+  function onHandleKey(e: KeyboardEvent) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      if (app.sidebarCollapsed) return app.toggleSidebar(false)
+      app.setSidebarWidth(app.sidebarWidth + (e.key === 'ArrowRight' ? 16 : -16))
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      app.toggleSidebar()
+    }
+  }
 </script>
 
 {#snippet item(id: Page, label: string, Icon: typeof ChartPie)}
   <button
-    class="nav-row flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-sm
+    class="nav-row flex h-9 w-full items-center gap-2.5 rounded-control text-left text-sm
+      {collapsed ? 'justify-center px-0' : 'px-2.5'}
       {app.page === id ? 'active bg-card font-medium text-fg' : 'text-fg-2 hover:bg-raised hover:text-fg'}"
     aria-current={app.page === id ? 'page' : undefined}
+    aria-label={collapsed ? label : undefined}
+    title={collapsed ? label : undefined}
     onclick={() => (app.page = id)}
   >
-    <Icon size={16} strokeWidth={1.5} class={app.page === id ? 'text-accent-ink' : 'text-fg-3'} />
-    {label}
+    <Icon size={16} strokeWidth={1.5} class="shrink-0 {app.page === id ? 'text-accent-ink' : 'text-fg-3'}" />
+    {#if !collapsed}<span class="truncate">{label}</span>{/if}
   </button>
 {/snippet}
 
-<aside class="flex h-full w-[248px] shrink-0 flex-col border-r border-line bg-sidebar px-3 pt-4 pb-3">
-  <div class="flex items-center gap-3 px-1.5 pb-6">
+<aside
+  class="sidebar relative flex h-full shrink-0 flex-col border-r border-line bg-sidebar pt-4 pb-3 {collapsed ? 'px-2' : 'px-3'}"
+  class:dragging
+  style="width:{width}px"
+>
+  <div class="flex items-center gap-3 pb-6 {collapsed ? 'justify-center' : 'px-1.5'}">
     {#if app.logo}
       <div class="grid size-9 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-card">
         <img src={app.logo} alt="" class="size-full object-contain p-0.5" />
       </div>
     {:else}
-      <div
-        class="monogram grid size-9 shrink-0 place-items-center rounded-control bg-accent text-[13px] font-semibold text-on-accent"
-        aria-hidden="true"
-      >
+      <div class="monogram grid size-9 shrink-0 place-items-center rounded-control bg-accent text-[13px] font-semibold text-on-accent" aria-hidden="true">
         {initials(name)}
       </div>
     {/if}
-    <div class="min-w-0">
-      <div class="truncate text-sm font-medium text-fg" title={name}>{name}</div>
-      <div class="truncate text-xs text-fg-3">{place}</div>
-    </div>
+    {#if !collapsed}
+      <div class="min-w-0">
+        <div class="truncate text-sm font-medium text-fg" title={name}>{name}</div>
+        <div class="truncate text-xs text-fg-3">{place}</div>
+      </div>
+    {/if}
   </div>
 
-  <nav class="flex flex-col gap-0.5" aria-label="Navigation principale">
+  <nav class="flex flex-col gap-0.5" aria-label={t('nav.main')}>
     {#each nav as n (n.id)}
-      {@render item(n.id, n.label, n.icon)}
+      {@render item(n.id, t(n.label), n.icon)}
     {/each}
   </nav>
 
   <div class="mt-auto flex flex-col gap-0.5">
-    {@render item('parametres', 'Paramètres', Settings)}
-    <div class="px-2.5 pt-3 font-mono text-[11px] text-fg-3">v{app.info?.version ?? ''}</div>
+    {@render item('parametres', t('nav.settings'), Settings)}
+    {#if !app.narrow}
+      <button
+        class="nav-row flex h-9 w-full items-center gap-2.5 rounded-control text-left text-sm text-fg-3 hover:bg-raised hover:text-fg
+          {collapsed ? 'justify-center px-0' : 'px-2.5'}"
+        aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
+        title={`${collapsed ? t('nav.expand') : t('nav.collapse')} (Ctrl B)`}
+        onclick={() => app.toggleSidebar()}
+      >
+        {#if collapsed}
+          <PanelLeftOpen size={16} strokeWidth={1.5} />
+        {:else}
+          <PanelLeftClose size={16} strokeWidth={1.5} />
+          <span class="truncate">{t('nav.collapse')}</span>
+        {/if}
+      </button>
+    {/if}
+    {#if !collapsed}<div class="px-2.5 pt-2 font-mono text-[11px] text-fg-3">v{app.info?.version ?? ''}</div>{/if}
   </div>
+
+  {#if !app.narrow}
+    <!-- WAI-ARIA window splitter: a focusable separator is the documented pattern for resizable panes. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t('nav.resize')}
+      aria-valuemin={SIDEBAR.min}
+      aria-valuemax={SIDEBAR.max}
+      aria-valuenow={collapsed ? SIDEBAR.collapsed : app.sidebarWidth}
+      tabindex="0"
+      class="handle absolute top-0 -right-1 z-10 h-full w-2 cursor-col-resize"
+      onpointerdown={startDrag}
+      onkeydown={onHandleKey}
+      ondblclick={() => app.toggleSidebar()}
+    ></div>
+  {/if}
 </aside>
 
 <style>
+  .sidebar.dragging {
+    user-select: none;
+  }
   .nav-row {
     transition:
       background-color var(--dur-fast) var(--ease-out),
@@ -68,7 +150,20 @@
       0 0 0 1px var(--line),
       var(--shadow-sm);
   }
-  .monogram {
-    transition: background-color var(--dur-enter) var(--ease-out), color var(--dur-enter) var(--ease-out);
+  .handle::after {
+    content: '';
+    position: absolute;
+    inset: 0 3px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .handle:hover::after,
+  .handle:focus-visible::after,
+  .dragging .handle::after {
+    opacity: 0.6;
+  }
+  .handle:focus-visible {
+    outline: none;
   }
 </style>

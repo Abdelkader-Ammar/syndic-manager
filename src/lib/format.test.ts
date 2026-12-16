@@ -11,6 +11,7 @@ describe('formatMoney', () => {
     expect(formatMoney(1_300_000, { decimals: 2, label: 'EUR' })).toBe(`1${NNBSP}300,00 EUR`))
   it('formats millions and negatives', () => expect(formatMoney(-1_234_567_890)).toBe(`-1${NNBSP}234${NNBSP}567,890 DT`))
   it('omits the label when empty', () => expect(formatMoney(80_000, { label: '' })).toBe('80,000'))
+  it('formats in English style', () => expect(formatMoney(1_300_500, { locale: 'en' })).toBe('1,300.500 DT'))
 })
 
 describe('parseMoney', () => {
@@ -23,4 +24,6 @@ describe('parseMoney', () => {
   it('rejects text', () => expect(parseMoney('abc')).toBeNull())
   it('rejects negatives', () => expect(parseMoney('-5')).toBeNull())
   it('rejects empty input', () => expect(parseMoney('  ')).toBeNull())
+  it('accepts English thousands separators', () => expect(parseMoney('1,300.5')).toBe(1_300_500))
+  it('accepts French thousands with dots', () => expect(parseMoney('1.300,5')).toBe(1_300_500))
 })

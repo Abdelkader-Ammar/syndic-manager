@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Check, ChevronDown } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
+  import { t } from '../i18n/index.svelte'
   import { dur, ease } from '../motion'
   import { app } from '../stores/app.svelte'
 
@@ -38,7 +39,7 @@
     aria-expanded={open}
     onclick={() => (open = !open)}
   >
-    <span class="text-fg-2">Exercice</span>
+    <span class="hidden text-fg-2 @lg:inline">{t('topbar.fiscal_year')}</span>
     <span class="font-mono font-medium tabular-nums text-fg">{app.year}</span>
     <ChevronDown size={16} strokeWidth={1.5} class="text-fg-3" />
   </button>
@@ -46,7 +47,7 @@
   {#if open}
     <ul
       role="listbox"
-      aria-label="Exercice"
+      aria-label={t('topbar.fiscal_year')}
       class="absolute right-0 z-20 mt-1.5 min-w-44 rounded-card border border-line bg-card p-1 shadow-float"
       transition:fly={{ y: -4, duration: dur(180), easing: ease }}
     >

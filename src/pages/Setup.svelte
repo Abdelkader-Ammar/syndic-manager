@@ -1,166 +1,230 @@
 <script lang="ts">
   import { ArrowLeft, ArrowRight, Building2, Check, DatabaseBackup } from '@lucide/svelte'
-  import { onDestroy } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { fly } from 'svelte/transition'
-  import { api, type Category, type ImportSummary } from '../lib/api'
+  import { api, errorText, type Category, type ImportResult, type ImportSummary } from '../lib/api'
   import Button from '../lib/components/Button.svelte'
   import Field from '../lib/components/Field.svelte'
+  import LegacyImport from '../lib/components/LegacyImport.svelte'
   import LogoPicker from '../lib/components/LogoPicker.svelte'
   import PastePanel from '../lib/components/PastePanel.svelte'
+  import Segmented from '../lib/components/Segmented.svelte'
+  import { i18n, t, type Key } from '../lib/i18n/index.svelte'
   import { dur, ease } from '../lib/motion'
   import { app } from '../lib/stores/app.svelte'
   import { normalizeHex } from '../lib/theme/accent'
   import { applyTheme } from '../lib/theme/theme'
   import Categories from './settings/Categories.svelte'
 
-  const STEPS = ['Bienvenue', 'Identité', 'Catégories et cotisations', 'Logements', 'Terminé'] as const
-  let step = $state(0)
+  type Step = 'start' | 'import' | 'identity' | 'categories' | 'units' | 'done'
+  const LABELS: Record<Step, Key> = {
+    start: 'setup.step_start',
+    import: 'setup.step_import',
+    identity: 'setup.step_identity',
+    categories: 'setup.step_categories',
+    units: 'setup.step_units',
+    done: 'setup.step_done',
+  }
+  let mode = $state<'create' | 'import'>('create')
+  const steps = $derived<Step[]>(
+    mode === 'import' ? ['start', 'import', 'identity', 'done'] : ['start', 'identity', 'categories', 'units', 'done'],
+  )
+  let index = $state(0)
+  const step = $derived(steps[index])
+
+  onMount(() => (app.wizardActive = true))
+  // Leaving the wizard must show the saved accent, not the draft.
+  onDestroy(() => {
+    app.wizardActive = false
+    applyTheme(app.settings)
+  })
 
   // identity draft
   let name = $state(app.settings.community_name ?? '')
   let city = $state(app.settings.city ?? '')
+  let rib = $state(app.settings.rib ?? '')
   let accent = $state(app.settings.accent_color || '#2F55D4')
+  let language = $state(app.settings.language ?? '')
   const ACCENTS = ['#2F55D4', '#E8772E', '#1F7A55', '#0F6E7A', '#9F2D3A', '#B7791F', '#475569', '#6D3F8C']
   $effect(() => applyTheme({ accent_color: accent, theme: app.settings.theme }))
-  // Leaving the wizard (including "Configurer plus tard") must show the saved accent, not the draft.
-  onDestroy(() => applyTheme(app.settings))
 
   let categories = $state<Category[]>([])
   let unitCount = $state(0)
-  let lastImport = $state<ImportSummary | null>(null)
+  let lastPaste = $state<ImportSummary | null>(null)
+  let saving = $state(false)
+  let error = $state<string | null>(null)
 
   async function refreshUnits() {
     unitCount = (await api.listUnits()).length
   }
 
+  function begin(m: 'create' | 'import') {
+    mode = m
+    index = 1
+  }
+
+  async function imported(r: ImportResult) {
+    // The import fills name, city and prefix from the old database: reload them into the form.
+    const s = await api.getSettings()
+    name = s.community_name ?? ''
+    city = s.city ?? ''
+    unitCount = r.units
+    await app.refreshYears()
+    app.toast(t('import.done', { units: r.units, payments: r.payments }))
+    index += 1
+  }
+
   async function next() {
-    if (step === 1) await app.saveSettings({ community_name: name.trim(), city: city.trim(), accent_color: normalizeHex(accent) ?? '#2F55D4' })
-    if (step === 3) await refreshUnits()
-    step = Math.min(step + 1, STEPS.length - 1)
+    error = null
+    saving = true
+    try {
+      if (step === 'identity') {
+        await app.saveSettings({ community_name: name.trim(), city: city.trim(), rib: rib.trim(), accent_color: normalizeHex(accent) ?? '#2F55D4' })
+      }
+      if (step === 'units' || step === 'identity') await refreshUnits()
+      index = Math.min(index + 1, steps.length - 1)
+    } catch (e) {
+      error = errorText(e)
+    } finally {
+      saving = false
+    }
   }
 
   async function finish() {
-    await app.completeSetup()
-    app.page = 'apercu'
+    saving = true
+    try {
+      await app.completeSetup()
+      app.page = 'apercu'
+      app.wizardActive = false
+    } finally {
+      saving = false
+    }
   }
 
-  const canContinue = $derived(step !== 1 || name.trim().length > 0)
+  const canContinue = $derived(step !== 'identity' || name.trim().length > 0)
 </script>
 
-<div class="flex h-full">
-  <aside class="flex w-[280px] shrink-0 flex-col border-r border-line bg-sidebar px-6 py-8">
+<div class="@container flex h-full">
+  <aside class="hidden w-[260px] shrink-0 flex-col border-r border-line bg-sidebar px-6 py-8 @4xl:flex">
     <div class="text-sm font-medium text-fg">Syndic Manager</div>
-    <div class="text-xs text-fg-3">Configuration de la résidence</div>
+    <div class="text-xs text-fg-3">{t('setup.subtitle')}</div>
     <ol class="mt-10 flex flex-col gap-1">
-      {#each STEPS as label, i (label)}
-        <li class="flex h-9 items-center gap-3 text-sm {i === step ? 'font-medium text-fg' : i < step ? 'text-fg-2' : 'text-fg-3'}">
+      {#each steps as s, i (s)}
+        <li class="flex h-9 items-center gap-3 text-sm {i === index ? 'font-medium text-fg' : i < index ? 'text-fg-2' : 'text-fg-3'}">
           <span
             class="dot grid size-6 shrink-0 place-items-center rounded-full font-mono text-xs
-              {i < step ? 'bg-accent text-on-accent' : i === step ? 'border border-accent text-accent-ink' : 'border border-line-strong'}"
+              {i < index ? 'bg-accent text-on-accent' : i === index ? 'border border-accent text-accent-ink' : 'border border-line-strong'}"
           >
-            {#if i < step}<Check size={14} strokeWidth={2} />{:else}{i + 1}{/if}
+            {#if i < index}<Check size={14} strokeWidth={2} />{:else}{i + 1}{/if}
           </span>
-          {label}
+          {t(LABELS[s])}
         </li>
       {/each}
     </ol>
-    <button class="later mt-auto self-start text-sm text-fg-3 hover:text-fg" onclick={finish}>Configurer plus tard</button>
+    <div class="mt-auto flex flex-col items-start gap-4">
+      <Segmented
+        label={t('display.language')}
+        bind:value={language}
+        onchange={(v) => app.setLanguage(v)}
+        options={[
+          { value: 'fr', label: 'FR' },
+          { value: 'en', label: 'EN' },
+        ]}
+      />
+      <button class="later text-sm text-fg-3 hover:text-fg" onclick={finish}>{t('setup.later')}</button>
+    </div>
   </aside>
 
   <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex h-12 shrink-0 items-center justify-between border-b border-line px-6 @4xl:hidden">
+      <span class="text-sm text-fg-2">{t('setup.step_counter', { n: index + 1, total: steps.length })} · {t(LABELS[step])}</span>
+      <button class="later text-sm text-fg-3 hover:text-fg" onclick={finish}>{t('setup.later')}</button>
+    </div>
+
     <main class="min-h-0 flex-1 overflow-y-auto">
-      {#key step}
-        <div class="mx-auto max-w-[880px] px-10 py-12" in:fly={{ y: 8, duration: dur(300), easing: ease }}>
-          {#if step === 0}
-            <h1 class="text-[28px] leading-tight font-medium text-fg">Configurons votre résidence</h1>
-            <p class="mt-2 max-w-xl text-[15px] text-fg-2">
-              Quelques minutes suffisent : l'identité imprimée sur les reçus, les cotisations annuelles et la liste des logements
-            </p>
-            <div class="mt-10 grid grid-cols-2 gap-4">
-              <button class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong" onclick={next}>
+      {#key step + i18n.locale}
+        <div class="mx-auto max-w-[920px] px-6 py-10 @4xl:px-10 @4xl:py-12" in:fly={{ y: 8, duration: dur(300), easing: ease }}>
+          {#if step === 'start'}
+            <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.start_title')}</h1>
+            <div class="mt-8 grid grid-cols-1 gap-4 @2xl:grid-cols-2">
+              <button class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong" onclick={() => begin('create')}>
                 <Building2 size={20} strokeWidth={1.5} class="text-accent-ink" />
-                <div class="mt-4 text-[15px] font-medium text-fg">Créer une résidence</div>
-                <p class="mt-1 text-sm text-fg-2">Saisir les catégories, les cotisations et les logements, ou les coller depuis Excel</p>
+                <div class="mt-4 text-[15px] font-medium text-fg">{t('setup.create_title')}</div>
+                <p class="mt-1 text-sm text-fg-2">{t('setup.create_desc')}</p>
               </button>
-              <div class="rounded-card border border-dashed border-line-strong p-6 opacity-70" aria-disabled="true">
-                <DatabaseBackup size={20} strokeWidth={1.5} class="text-fg-3" />
-                <div class="mt-4 text-[15px] font-medium text-fg">Importer une base existante</div>
-                <p class="mt-1 text-sm text-fg-2">Reprend les logements, les paiements et les numéros de reçus de l'ancienne application</p>
-                <p class="mt-3 text-xs text-fg-3">Disponible dans la prochaine version</p>
-              </div>
+              <button class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong" onclick={() => begin('import')}>
+                <DatabaseBackup size={20} strokeWidth={1.5} class="text-accent-ink" />
+                <div class="mt-4 text-[15px] font-medium text-fg">{t('setup.import_title')}</div>
+                <p class="mt-1 text-sm text-fg-2">{t('setup.import_desc')}</p>
+              </button>
             </div>
-          {:else if step === 1}
-            <h1 class="text-[28px] leading-tight font-medium text-fg">Identité de la résidence</h1>
-            <p class="mt-2 text-[15px] text-fg-2">Affichée dans l'application et en tête de chaque reçu</p>
+          {:else if step === 'import'}
+            <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.import_title')}</h1>
+            <div class="mt-8"><LegacyImport onimported={imported} /></div>
+          {:else if step === 'identity'}
+            <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.identity_title')}</h1>
+            <p class="mt-1.5 text-sm text-fg-2">{t('setup.identity_sub')}</p>
             <div class="mt-8 flex flex-col gap-5 rounded-card border border-line bg-card p-6 shadow-sm">
               <LogoPicker />
-              <div class="grid grid-cols-2 gap-5">
-                <Field label="Nom de la résidence" bind:value={name} placeholder="Résidence Les Oliviers" autofocus />
-                <Field label="Ville" bind:value={city} placeholder="Sfax" />
+              <div class="grid grid-cols-1 gap-5 @2xl:grid-cols-2">
+                <Field label={t('residence.name')} bind:value={name} autofocus />
+                <Field label={t('residence.city')} bind:value={city} />
+                <div class="@2xl:col-span-2"><Field label={t('residence.rib')} bind:value={rib} mono hint={t('residence.rib_hint')} /></div>
               </div>
               <div>
-                <div class="text-[13px] font-medium text-fg-2">Couleur d'accent</div>
-                <div class="mt-2.5 flex gap-2">
+                <div class="text-[13px] font-medium text-fg-2">{t('residence.accent')}</div>
+                <div class="mt-2.5 flex flex-wrap gap-2">
                   {#each ACCENTS as hex (hex)}
-                    <button
-                      class="swatch grid size-8 place-items-center rounded-full"
-                      style="background:{hex}"
-                      aria-label="Couleur {hex}"
-                      aria-pressed={accent === hex}
-                      onclick={() => (accent = hex)}
-                    ></button>
+                    <button class="swatch size-8 rounded-full" style="background:{hex}" aria-label={hex} aria-pressed={accent === hex} onclick={() => (accent = hex)}></button>
                   {/each}
                 </div>
-                <p class="mt-2 text-xs text-fg-3">Une couleur exacte peut être choisie plus tard dans Paramètres</p>
+                <p class="mt-2 text-xs text-fg-3">{t('setup.accent_hint')}</p>
               </div>
             </div>
-          {:else if step === 2}
-            <h1 class="text-[28px] leading-tight font-medium text-fg">Catégories et cotisations</h1>
-            <p class="mt-2 text-[15px] text-fg-2">
-              Un type de logement par catégorie, avec sa cotisation annuelle pour <span class="font-mono">{app.year}</span>. Les catégories
-              présentes dans votre fichier Excel seront aussi créées à l'étape suivante
-            </p>
+          {:else if step === 'categories'}
+            <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.step_categories')}</h1>
+            <p class="mt-1.5 text-sm text-fg-2">{t('setup.categories_sub', { year: app.year })}</p>
             <div class="mt-8"><Categories onchange={(l) => (categories = l)} /></div>
-          {:else if step === 3}
-            <h1 class="text-[28px] leading-tight font-medium text-fg">Logements et propriétaires</h1>
-            <p class="mt-2 text-[15px] text-fg-2">
-              Copiez trois colonnes depuis Excel : logement, propriétaire, catégorie. Vous pourrez tout modifier ensuite dans Paramètres
-            </p>
+          {:else if step === 'units'}
+            <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.units_title')}</h1>
+            <p class="mt-1.5 text-sm text-fg-2">{t('paste.columns')}</p>
             <div class="mt-8 rounded-card border border-line bg-card p-6 shadow-sm">
               <PastePanel
                 onimported={(s) => {
-                  lastImport = s
+                  lastPaste = s
                   refreshUnits()
                 }}
               />
             </div>
-            {#if lastImport}
-              <p class="mt-4 text-sm text-fg-2">
-                <Check size={16} strokeWidth={1.5} class="mr-1 inline text-pos" />
-                {lastImport.unitsCreated} logements créés, {lastImport.ownersCreated} propriétaires ajoutés
+            {#if lastPaste}
+              <p class="mt-4 flex items-center gap-2 text-sm text-fg-2">
+                <Check size={16} strokeWidth={1.5} class="text-pos" />
+                {t('setup.units_imported', { units: lastPaste.unitsCreated, owners: lastPaste.ownersCreated })}
               </p>
             {/if}
           {:else}
-            <h1 class="text-[28px] leading-tight font-medium text-fg">La résidence est prête</h1>
-            <p class="mt-2 text-[15px] text-fg-2">Tout reste modifiable dans Paramètres</p>
+            <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.done_title')}</h1>
             <dl class="mt-8 grid max-w-md grid-cols-[1fr_auto] gap-y-3 rounded-card border border-line bg-card px-6 py-5 text-sm shadow-sm">
-              <dt class="text-fg-2">Résidence</dt><dd class="text-fg">{app.settings.community_name}</dd>
-              <dt class="text-fg-2">Catégories</dt><dd class="font-mono text-fg tabular-nums">{categories.length}</dd>
-              <dt class="text-fg-2">Logements</dt><dd class="font-mono text-fg tabular-nums">{unitCount}</dd>
-              <dt class="text-fg-2">Exercice</dt><dd class="font-mono text-fg tabular-nums">{app.year}</dd>
+              <dt class="text-fg-2">{t('setup.summary_residence')}</dt><dd class="text-fg">{name}</dd>
+              {#if mode === 'create'}<dt class="text-fg-2">{t('setup.summary_categories')}</dt><dd class="font-mono text-fg tabular-nums">{categories.length}</dd>{/if}
+              <dt class="text-fg-2">{t('setup.summary_units')}</dt><dd class="font-mono text-fg tabular-nums">{unitCount}</dd>
+              <dt class="text-fg-2">{t('setup.summary_year')}</dt><dd class="font-mono text-fg tabular-nums">{app.year}</dd>
             </dl>
           {/if}
+          {#if error}<p class="mt-4 text-sm text-neg" role="alert">{error}</p>{/if}
         </div>
       {/key}
     </main>
 
-    {#if step > 0}
-      <footer class="flex h-16 shrink-0 items-center justify-between border-t border-line px-10">
-        <Button variant="ghost" onclick={() => (step -= 1)}><ArrowLeft size={16} strokeWidth={1.5} />Retour</Button>
-        {#if step < STEPS.length - 1}
-          <Button variant="primary" onclick={next} disabled={!canContinue}>Continuer<ArrowRight size={16} strokeWidth={1.5} /></Button>
-        {:else}
-          <Button variant="primary" onclick={finish}>Ouvrir l'aperçu<ArrowRight size={16} strokeWidth={1.5} /></Button>
+    {#if index > 0}
+      <footer class="flex h-16 shrink-0 items-center justify-between border-t border-line px-6 @4xl:px-10">
+        <Button variant="ghost" onclick={() => (index -= 1)} disabled={saving || (mode === 'import' && step !== 'import')}>
+          <ArrowLeft size={16} strokeWidth={1.5} />{t('common.back')}
+        </Button>
+        {#if step === 'done'}
+          <Button variant="primary" onclick={finish} loading={saving}>{t('setup.open_overview')}<ArrowRight size={16} strokeWidth={1.5} /></Button>
+        {:else if step !== 'import'}
+          <Button variant="primary" onclick={next} loading={saving} disabled={!canContinue}>{t('common.continue')}<ArrowRight size={16} strokeWidth={1.5} /></Button>
         {/if}
       </footer>
     {/if}

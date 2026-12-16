@@ -1,8 +1,8 @@
 const FALLBACK_NAME = 'Ma résidence'
 const ARTICLES = new Set(['de', 'des', 'du', 'la', 'le', 'les', 'l', 'd', 'et', 'au', 'aux'])
 
-export function communityName(settings: Record<string, string | undefined>): string {
-  return settings.community_name?.trim() || FALLBACK_NAME
+export function communityName(settings: Record<string, string | undefined>, fallback = FALLBACK_NAME): string {
+  return settings.community_name?.trim() || fallback
 }
 
 /** Up to two initials for the sidebar monogram, ignoring French articles. */

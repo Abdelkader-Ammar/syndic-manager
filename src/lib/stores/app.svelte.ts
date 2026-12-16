@@ -1,15 +1,22 @@
-import { api, type AppInfo, type Settings } from '../api'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { api, errorText, type AppInfo, type Settings } from '../api'
 import { formatMoney } from '../format'
+import { i18n, setLocale } from '../i18n/index.svelte'
 import { applyTheme, watchSystemTheme } from '../theme/theme'
 
 export type Page = 'apercu' | 'recettes' | 'depenses' | 'parametres'
-export type SettingsSection = 'communaute' | 'categories' | 'logements' | 'exercices' | 'apropos'
+export type SettingsSection = 'communaute' | 'categories' | 'logements' | 'exercices' | 'affichage' | 'donnees' | 'apropos'
 
 export interface Toast {
   id: number
   text: string
   tone: 'neutral' | 'error'
 }
+
+export const ZOOM_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
+export const SIDEBAR = { min: 200, max: 360, default: 248, collapsed: 64 }
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 class AppStore {
   page = $state<Page>('apercu')
@@ -22,7 +29,17 @@ class AppStore {
   fatal = $state<string | null>(null)
   toasts = $state<Toast[]>([])
   logo = $state<string | null>(null)
+  /** True while the setup wizard is open, so saving settings mid-wizard does not close it. */
+  wizardActive = $state(false)
+
+  zoom = $state(1)
+  sidebarWidth = $state(SIDEBAR.default)
+  sidebarCollapsed = $state(false)
+  /** Viewport (in CSS px, so it follows zoom) too narrow for an expanded sidebar. */
+  narrow = $state(false)
   private nextToast = 1
+  private persistTimer: ReturnType<typeof setTimeout> | undefined
+  private pending: Settings = {}
 
   async init() {
     try {
@@ -38,11 +55,15 @@ class AppStore {
       this.info = info
       const current = new Date().getFullYear()
       this.year = years.includes(current) ? current : (years[0] ?? current)
+      setLocale(settings.language)
       applyTheme(settings)
       watchSystemTheme(() => this.settings)
+      this.sidebarWidth = clamp(Number(settings.sidebar_width) || SIDEBAR.default, SIDEBAR.min, SIDEBAR.max)
+      this.sidebarCollapsed = settings.sidebar_collapsed === '1'
+      await this.setZoom(Number(settings.ui_zoom) || 1, false)
       this.ready = true
     } catch (e) {
-      this.fatal = String(e)
+      this.fatal = errorText(e)
     }
   }
 
@@ -50,11 +71,16 @@ class AppStore {
     return this.settings.setup_done === '1'
   }
 
-  /** Formats millimes with the community's currency settings. */
+  get sidebarShownCollapsed() {
+    return this.sidebarCollapsed || this.narrow
+  }
+
+  /** Formats millimes with the community's currency settings and the interface language. */
   money(millimes: number, withLabel = true) {
     return formatMoney(millimes, {
       decimals: Number(this.settings.currency_decimals ?? 3),
       label: withLabel ? (this.settings.currency_label ?? 'DT') : '',
+      locale: i18n.locale,
     })
   }
 
@@ -79,12 +105,58 @@ class AppStore {
   async saveSettings(patch: Settings) {
     this.settings = await api.updateSettings(patch)
     applyTheme(this.settings)
+    setLocale(this.settings.language)
+  }
+
+  async setLanguage(language: string) {
+    setLocale(language)
+    await this.saveSettings({ language })
+  }
+
+  /** Sets the webview zoom (snapped to 0.8–2) and remembers it. */
+  async setZoom(level: number, persist = true) {
+    const z = clamp(Math.round(level * 100) / 100, ZOOM_STEPS[0], ZOOM_STEPS.at(-1)!)
+    this.zoom = z
+    try {
+      await getCurrentWebview().setZoom(z)
+    } catch {
+      // Not running inside Tauri (e.g. plain browser): ignore.
+    }
+    if (persist) this.persist({ ui_zoom: String(z) })
+  }
+
+  zoomStep(direction: 1 | -1) {
+    const i = ZOOM_STEPS.findIndex((s) => s >= this.zoom - 0.001)
+    const next = ZOOM_STEPS[clamp((i < 0 ? ZOOM_STEPS.length - 1 : i) + direction, 0, ZOOM_STEPS.length - 1)]
+    return this.setZoom(next)
+  }
+
+  setSidebarWidth(px: number) {
+    this.sidebarWidth = clamp(Math.round(px), SIDEBAR.min, SIDEBAR.max)
+    this.persist({ sidebar_width: String(this.sidebarWidth) })
+  }
+
+  toggleSidebar(collapsed = !this.sidebarCollapsed) {
+    this.sidebarCollapsed = collapsed
+    this.persist({ sidebar_collapsed: collapsed ? '1' : '0' })
+  }
+
+  /** Debounced save for interface preferences that change continuously (drag, zoom). */
+  private persist(patch: Settings) {
+    Object.assign(this.settings, patch)
+    Object.assign(this.pending, patch)
+    clearTimeout(this.persistTimer)
+    this.persistTimer = setTimeout(() => {
+      const values = this.pending
+      this.pending = {}
+      api.updateSettings(values).catch(() => {})
+    }, 400)
   }
 
   toast(text: string, tone: Toast['tone'] = 'neutral') {
     const id = this.nextToast++
     this.toasts.push({ id, text, tone })
-    setTimeout(() => (this.toasts = this.toasts.filter((t) => t.id !== id)), 3200)
+    setTimeout(() => (this.toasts = this.toasts.filter((x) => x.id !== id)), 3200)
   }
 }
 
