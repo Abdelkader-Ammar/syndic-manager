@@ -7,7 +7,7 @@
 use crate::db::{AppResult, categories, now_iso, owners, units};
 use crate::domain::units::normalize_name;
 use crate::error::{AppError, msg};
-use rusqlite::{Connection, OpenFlags, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -601,6 +601,307 @@ pub fn apply(src: &Connection, target: &Connection, fees: &[FeeChoice]) -> AppRe
     }
     tx.commit()?;
     Ok(result)
+}
+
+// ---------------------------------------------------------------- history import (spec §8.1)
+//
+// Attaches an old file to an existing residence for one fiscal year chosen by the user.
+// Units are matched by code, owners by normalized name; nothing in settings changes.
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnerChange {
+    pub code: String,
+    /// Name in the old file (kept as the payer of that year's payments).
+    pub in_file: String,
+    /// Owner currently recorded in the app (kept).
+    pub current: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryReport {
+    pub community_name: String,
+    /// Most frequent year among the file's payment dates.
+    pub proposed_year: i32,
+    /// Payments by the year of their date, for information.
+    pub dates_by_year: Vec<YearTotal>,
+    /// Payments that will be imported, and their total in millimes.
+    pub payments: usize,
+    pub total: i64,
+    /// Receipt numbers already in the app with the same payment: skipped.
+    pub duplicates: Vec<String>,
+    /// Receipt numbers already used by another payment: imported as `<n°>/<year>`.
+    pub renumbered: Vec<String>,
+    pub units_matched: usize,
+    pub units_new: Vec<String>,
+    pub categories: Vec<CategoryPreview>,
+    pub categories_new: Vec<String>,
+    pub owner_changes: Vec<OwnerChange>,
+    pub legacy_total: i64,
+    pub excluded_total: i64,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryResult {
+    pub year: i32,
+    pub units_created: usize,
+    pub owners_created: usize,
+    pub categories_created: usize,
+    pub payments: usize,
+    pub duplicates: usize,
+    pub renumbered: usize,
+    pub total: i64,
+}
+
+enum Fate {
+    New(String),
+    Duplicate,
+    Renumber(String),
+}
+
+fn receipt_of(p: &Payment) -> String {
+    p.invoice
+        .clone()
+        .unwrap_or_else(|| format!("ANCIEN-{}", p.id))
+}
+
+/// Decides what happens to one old payment: new, already there, or same number for another payment.
+fn fate(target: &Connection, p: &Planned, code: &str, year: i32) -> AppResult<Fate> {
+    let same = |rn: &str| -> AppResult<Option<bool>> {
+        let row: Option<(String, i64, String)> = target
+            .query_row(
+                "SELECT p.paid_on, p.amount, u.code FROM payments p JOIN units u ON u.id = p.unit_id
+                 WHERE p.receipt_no = ?1",
+                [rn],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        Ok(row.map(|(date, amount, unit)| {
+            date == p.paid_on && amount == p.source.amount && unit.eq_ignore_ascii_case(code)
+        }))
+    };
+    let rn = receipt_of(p.source);
+    match same(&rn)? {
+        None => return Ok(Fate::New(rn)),
+        Some(true) => return Ok(Fate::Duplicate),
+        Some(false) => {}
+    }
+    let mut candidate = format!("{rn}/{year}");
+    let mut n = 2;
+    loop {
+        match same(&candidate)? {
+            None => return Ok(Fate::Renumber(candidate)),
+            Some(true) => return Ok(Fate::Duplicate),
+            Some(false) => {
+                candidate = format!("{rn}/{year}-{n}");
+                n += 1;
+            }
+        }
+    }
+}
+
+fn find_unit(target: &Connection, code: &str) -> AppResult<Option<(i64, Option<String>)>> {
+    Ok(target
+        .query_row(
+            "SELECT u.id, o.full_name FROM units u LEFT JOIN owners o ON o.id = u.owner_id
+             WHERE lower(u.code) = lower(?1)",
+            [code.trim()],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?)
+}
+
+pub fn inspect_history(src: &Connection, target: &Connection) -> AppResult<HistoryReport> {
+    let source = read_source(src)?;
+    let plan = plan(&source);
+    let dates_by_year = year_totals(&plan.payments);
+    let proposed_year = dates_by_year
+        .iter()
+        .max_by_key(|y| (y.count, y.year))
+        .map(|y| y.year)
+        .unwrap_or(current_year() - 1);
+
+    let code_of: HashMap<i64, &str> = source
+        .residents
+        .iter()
+        .map(|r| (r.id, r.code.as_str()))
+        .collect();
+    let mut report = HistoryReport {
+        community_name: source
+            .settings
+            .get("community_name")
+            .cloned()
+            .unwrap_or_default(),
+        proposed_year,
+        dates_by_year,
+        payments: 0,
+        total: 0,
+        duplicates: vec![],
+        renumbered: vec![],
+        units_matched: 0,
+        units_new: vec![],
+        categories: category_previews(&source),
+        categories_new: vec![],
+        owner_changes: vec![],
+        legacy_total: plan.legacy_total,
+        excluded_total: plan.excluded_total,
+        warnings: plan.warnings.clone(),
+    };
+    for c in &report.categories {
+        if categories::find_by_name(target, &c.name)?.is_none() {
+            report.categories_new.push(c.name.clone());
+        }
+    }
+    for r in &source.residents {
+        match find_unit(target, &r.code)? {
+            None => report.units_new.push(r.code.clone()),
+            Some((_, current)) => {
+                report.units_matched += 1;
+                let differs =
+                    current.as_deref().map(normalize_name) != Some(normalize_name(&r.name));
+                if differs && !normalize_name(&r.name).is_empty() {
+                    report.owner_changes.push(OwnerChange {
+                        code: r.code.clone(),
+                        in_file: r.name.clone(),
+                        current,
+                    });
+                }
+            }
+        }
+    }
+    for p in &plan.payments {
+        match fate(target, p, code_of[&p.source.resident_id], proposed_year)? {
+            Fate::Duplicate => report.duplicates.push(receipt_of(p.source)),
+            Fate::Renumber(_) => {
+                report.renumbered.push(receipt_of(p.source));
+                report.payments += 1;
+                report.total += p.source.amount;
+            }
+            Fate::New(_) => {
+                report.payments += 1;
+                report.total += p.source.amount;
+            }
+        }
+    }
+    Ok(report)
+}
+
+pub fn apply_history(
+    src: &Connection,
+    target: &Connection,
+    year: i32,
+    fees: &[FeeChoice],
+) -> AppResult<HistoryResult> {
+    let source = read_source(src)?;
+    let plan = plan(&source);
+    let previews = category_previews(&source);
+    let tx = target.unchecked_transaction()?;
+    let mut res = HistoryResult {
+        year,
+        units_created: 0,
+        owners_created: 0,
+        categories_created: 0,
+        payments: 0,
+        duplicates: 0,
+        renumbered: 0,
+        total: 0,
+    };
+
+    crate::db::years::ensure(&tx, year)?;
+
+    let mut category_ids: HashMap<String, i64> = HashMap::new();
+    for c in &previews {
+        let id = match categories::find_by_name(&tx, &c.name)? {
+            Some(id) => id,
+            None => {
+                res.categories_created += 1;
+                categories::create(&tx, &c.name, &c.color)?
+            }
+        };
+        category_ids.insert(normalize_name(&c.name), id);
+    }
+
+    let mut unit_ids: HashMap<i64, (i64, String, String)> = HashMap::new();
+    for r in &source.residents {
+        let unit_id = match find_unit(&tx, &r.code)? {
+            Some((id, _)) => id,
+            None => {
+                let owner_id = if normalize_name(&r.name).is_empty() {
+                    None
+                } else {
+                    let (id, created) = owners::find_or_create_tracked(&tx, &r.name)?;
+                    res.owners_created += usize::from(created);
+                    Some(id)
+                };
+                res.units_created += 1;
+                units::create(
+                    &tx,
+                    &units::UnitInput {
+                        code: r.code.clone(),
+                        block: String::new(),
+                        category_id: category_ids[&normalize_name(&r.kind)],
+                        owner_id,
+                        active: true,
+                    },
+                )?
+            }
+        };
+        unit_ids.insert(r.id, (unit_id, r.name.clone(), r.code.clone()));
+    }
+
+    for f in fees {
+        let id = category_ids
+            .get(&normalize_name(&f.category))
+            .ok_or_else(|| {
+                AppError::validation("import.unknown_category", &[("name", &f.category)])
+            })?;
+        crate::db::years::ensure(&tx, f.year)?;
+        categories::set_fee(&tx, f.year, *id, f.amount)?;
+    }
+
+    let sum_year = |c: &Connection| -> AppResult<i64> {
+        Ok(c.query_row(
+            "SELECT coalesce(sum(amount), 0) FROM payments WHERE fiscal_year = ?1",
+            [year],
+            |r| r.get(0),
+        )?)
+    };
+    let before = sum_year(&tx)?;
+    let now = now_iso();
+    for p in &plan.payments {
+        let s = p.source;
+        let (unit_id, payer, code) = &unit_ids[&s.resident_id];
+        let receipt_no = match fate(&tx, p, code, year)? {
+            Fate::Duplicate => {
+                res.duplicates += 1;
+                continue;
+            }
+            Fate::Renumber(rn) => {
+                res.renumbered += 1;
+                rn
+            }
+            Fate::New(rn) => rn,
+        };
+        let created = s.created.clone().unwrap_or_else(|| now.clone());
+        tx.execute(
+            "INSERT INTO payments(unit_id, fiscal_year, amount, paid_on, method, note, payer_name, receipt_no,
+                                  created_at, updated_at, legacy_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10)",
+            params![unit_id, year, s.amount, p.paid_on, map_method(&s.method), s.note, payer, receipt_no, created, s.id],
+        )?;
+        res.payments += 1;
+        res.total += s.amount;
+    }
+
+    // Cross-check before committing: the year grew by exactly what was imported.
+    if sum_year(&tx)? - before != res.total {
+        return Err(AppError::validation("import.totals_mismatch", &[]));
+    }
+    tx.commit()?;
+    Ok(res)
 }
 
 #[cfg(test)]

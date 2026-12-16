@@ -12,7 +12,7 @@ use tauri::Manager;
 
 /// Folder name under %APPDATA% that holds the user's data.
 const DATA_FOLDER: &str = "SyndicManager";
-const DB_FILE: &str = "syndic.db";
+pub(crate) const DB_FILE: &str = "syndic.db";
 
 /// Opens the user's database and makes sure the current calendar year exists.
 fn open_database(data_dir: &Path) -> error::AppResult<Connection> {
@@ -86,6 +86,8 @@ pub fn run() {
             commands::assets::clear_logo,
             commands::import::inspect_legacy,
             commands::import::apply_legacy,
+            commands::import::inspect_history,
+            commands::import::apply_history,
             commands::payments::create_payment,
             commands::payments::update_payment,
             commands::payments::void_payment,

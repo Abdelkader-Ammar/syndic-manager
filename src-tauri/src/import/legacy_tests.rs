@@ -1,6 +1,7 @@
 //! Tests build synthetic databases with the exact schema of the old Python app.
 use super::*;
 use crate::db;
+use crate::domain::dues::Status;
 use crate::error::AppError;
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
@@ -38,7 +39,17 @@ fn legacy_db(
     payments: &[P],
     settings: &[(&str, &str)],
 ) -> PathBuf {
-    let path = dir.join("syndic_data.db");
+    legacy_db_named(dir, "syndic_data.db", residents, payments, settings)
+}
+
+fn legacy_db_named(
+    dir: &Path,
+    name: &str,
+    residents: &[(&str, &str, &str)],
+    payments: &[P],
+    settings: &[(&str, &str)],
+) -> PathBuf {
+    let path = dir.join(name);
     let c = Connection::open(&path).unwrap();
     c.execute_batch(LEGACY_SCHEMA).unwrap();
     // Python's sqlite3 never enforced foreign keys, so orphan payments can exist in real files.
@@ -431,4 +442,165 @@ fn real_legacy_db_dry_run() {
     );
     drop(src);
     remove_temp(&copy);
+}
+
+// ---------------------------------------------------------------- history import (§8.1)
+
+/// A residence already imported from a 2026 file (one payment for I-1), plus a 2025 file to attach.
+fn history_setup(
+    file_2025: &[P],
+    residents_2025: &[(&str, &str, &str)],
+) -> (TempDir, Connection, Connection) {
+    let t = tempfile::tempdir().unwrap();
+    let p2026 = legacy_db_named(
+        t.path(),
+        "2026.db",
+        RESIDENTS,
+        &[p(1, 100.0, "2026-02-03", Some("VJ-202602-0001"))],
+        SETTINGS,
+    );
+    let target = db::open(&t.path().join("app.db")).unwrap();
+    apply(&open_source(&p2026).unwrap(), &target, &[]).unwrap();
+    let p2025 = legacy_db_named(
+        t.path(),
+        "2025.db",
+        residents_2025,
+        file_2025,
+        &[("community_name", "AUTRE NOM"), ("fee_villa", "90")],
+    );
+    let src = open_source(&p2025).unwrap();
+    (t, src, target)
+}
+
+#[test]
+fn history_proposes_most_frequent_year() {
+    let (_t, src, target) = history_setup(
+        &[
+            p(1, 90.0, "2025-02-01", Some("A-1")),
+            p(2, 90.0, "2025-03-01", Some("A-2")),
+            p(3, 80.0, "2026-01-05", Some("A-3")),
+        ],
+        RESIDENTS,
+    );
+    let r = inspect_history(&src, &target).unwrap();
+    assert_eq!(r.proposed_year, 2025);
+    assert_eq!(r.payments, 3);
+    assert_eq!(r.total, 260_000);
+}
+
+#[test]
+fn history_matches_units_and_creates_missing() {
+    let mut residents = RESIDENTS.to_vec();
+    residents.push(("V-9", "NOUVEAU VOISIN", "VILLAS ISOLEES"));
+    let (_t, src, target) = history_setup(&[p(5, 90.0, "2025-02-01", Some("A-9"))], &residents);
+    let r = inspect_history(&src, &target).unwrap();
+    assert_eq!(r.units_matched, 4);
+    assert_eq!(r.units_new, vec!["V-9".to_string()]);
+    let res = apply_history(&src, &target, 2025, &[]).unwrap();
+    assert_eq!((res.units_created, res.payments), (1, 1));
+    let units = db::units::list(&target).unwrap();
+    assert_eq!(units.len(), 5);
+    assert_eq!(
+        units
+            .iter()
+            .find(|u| u.code == "V-9")
+            .unwrap()
+            .owner_name
+            .as_deref(),
+        Some("NOUVEAU VOISIN")
+    );
+}
+
+#[test]
+fn history_reports_owner_changes_and_keeps_current_owner() {
+    let mut residents = RESIDENTS.to_vec();
+    residents[0] = ("I-1", "SALMA ANCIENNE", "VILLAS ISOLEES");
+    let (_t, src, target) = history_setup(&[p(1, 90.0, "2025-02-01", Some("A-1"))], &residents);
+    let r = inspect_history(&src, &target).unwrap();
+    assert_eq!(r.owner_changes.len(), 1);
+    assert_eq!(r.owner_changes[0].code, "I-1");
+    assert_eq!(r.owner_changes[0].in_file, "SALMA ANCIENNE");
+    assert_eq!(r.owner_changes[0].current.as_deref(), Some("KARIM HADDAD"));
+    apply_history(&src, &target, 2025, &[]).unwrap();
+    let units = db::units::list(&target).unwrap();
+    assert_eq!(
+        units
+            .iter()
+            .find(|u| u.code == "I-1")
+            .unwrap()
+            .owner_name
+            .as_deref(),
+        Some("KARIM HADDAD")
+    );
+    let payer: String = target
+        .query_row(
+            "SELECT payer_name FROM payments WHERE fiscal_year = 2025",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(payer, "SALMA ANCIENNE");
+}
+
+#[test]
+fn history_second_run_imports_nothing() {
+    let (_t, src, target) = history_setup(
+        &[
+            p(1, 90.0, "2025-02-01", Some("A-1")),
+            p(2, 90.0, "2025-02-02", Some("A-2")),
+        ],
+        RESIDENTS,
+    );
+    assert_eq!(apply_history(&src, &target, 2025, &[]).unwrap().payments, 2);
+    let r = inspect_history(&src, &target).unwrap();
+    assert_eq!(r.payments, 0);
+    assert_eq!(r.duplicates.len(), 2);
+    assert_eq!(apply_history(&src, &target, 2025, &[]).unwrap().payments, 0);
+}
+
+#[test]
+fn history_renumbers_same_receipt_with_different_payment() {
+    // The old app edited payments in place: same receipt number, other year's data.
+    let (_t, src, target) = history_setup(
+        &[p(1, 90.0, "2025-02-03", Some("VJ-202602-0001"))],
+        RESIDENTS,
+    );
+    let r = inspect_history(&src, &target).unwrap();
+    assert_eq!(r.renumbered, vec!["VJ-202602-0001".to_string()]);
+    apply_history(&src, &target, 2025, &[]).unwrap();
+    let rn: String = target
+        .query_row(
+            "SELECT receipt_no FROM payments WHERE fiscal_year = 2025",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(rn, "VJ-202602-0001/2025");
+}
+
+#[test]
+fn history_creates_year_sets_fees_and_leaves_settings() {
+    let (_t, src, target) = history_setup(&[p(1, 90.0, "2024-05-01", Some("A-1"))], RESIDENTS);
+    let before = db::settings::get_all(&target).unwrap();
+    let fees = [FeeChoice {
+        category: "VILLAS ISOLEES".into(),
+        year: 2024,
+        amount: 90_000,
+    }];
+    apply_history(&src, &target, 2024, &fees).unwrap();
+    assert!(db::years::list(&target).unwrap().contains(&2024));
+    let cats = db::categories::list(&target, 2024).unwrap();
+    assert_eq!(
+        cats.iter()
+            .find(|c| c.name == "VILLAS ISOLEES")
+            .unwrap()
+            .fee,
+        Some(90_000)
+    );
+    assert_eq!(db::settings::get_all(&target).unwrap(), before);
+    let b = db::ledger::unit_balances(&target, 2024).unwrap();
+    assert_eq!(
+        b.iter().find(|u| u.code == "I-1").unwrap().status,
+        Status::Paid
+    );
 }

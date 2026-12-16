@@ -174,3 +174,31 @@ fn years_ensure_is_idempotent_and_list_desc() {
     years::ensure(&conn, 2026).unwrap();
     assert_eq!(years::list(&conn).unwrap(), vec![2027, 2026]);
 }
+
+#[test]
+fn snapshot_writes_a_named_copy_next_to_the_database() {
+    let t = tmp();
+    let path = t.path().join("syndic.db");
+    let conn = open(&path).unwrap();
+    settings::set_many(
+        &conn,
+        &BTreeMap::from([("community_name".into(), "Copie".into())]),
+    )
+    .unwrap();
+    let copy = snapshot(&conn, &path, "avant-import").unwrap();
+    assert!(
+        copy.file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("syndic.db.avant-import-")
+    );
+    let restored = Connection::open(&copy).unwrap();
+    let name: String = restored
+        .query_row(
+            "SELECT value FROM settings WHERE key = 'community_name'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(name, "Copie");
+}

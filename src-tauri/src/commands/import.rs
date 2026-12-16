@@ -1,7 +1,9 @@
 //! Legacy database import. The chosen file is copied to a temp file first and never modified.
 
 use crate::error::AppResult;
-use crate::import::legacy::{self, FeeChoice, ImportResult, LegacyReport};
+use crate::import::legacy::{
+    self, FeeChoice, HistoryReport, HistoryResult, ImportResult, LegacyReport,
+};
 use crate::state::AppState;
 use std::path::PathBuf;
 use tauri::State;
@@ -32,4 +34,29 @@ pub fn apply_legacy(
 ) -> AppResult<ImportResult> {
     let target = state.conn()?;
     with_copy(&path, |src| legacy::apply(src, &target, &fees))
+}
+
+#[tauri::command]
+pub fn inspect_history(state: State<'_, AppState>, path: String) -> AppResult<HistoryReport> {
+    let target = state.conn()?;
+    with_copy(&path, |src| legacy::inspect_history(src, &target))
+}
+
+/// Attaches an old file to `year`. A copy of the database is saved first (`syndic.db.avant-import-…`).
+#[tauri::command]
+pub fn apply_history(
+    state: State<'_, AppState>,
+    path: String,
+    year: i32,
+    fees: Vec<FeeChoice>,
+) -> AppResult<HistoryResult> {
+    let target = state.conn()?;
+    crate::db::snapshot(
+        &target,
+        &state.data_dir.join(crate::DB_FILE),
+        "avant-import",
+    )?;
+    with_copy(&path, |src| {
+        legacy::apply_history(src, &target, year, &fees)
+    })
 }

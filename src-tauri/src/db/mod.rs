@@ -60,6 +60,20 @@ fn backup(conn: &Connection, path: &Path, version: i64) -> AppResult<()> {
     Ok(())
 }
 
+/// Writes a consistent copy of the database next to it: `<file>.<tag>-<unix_ts>`. Returns its path.
+pub fn snapshot(conn: &Connection, path: &Path, tag: &str) -> AppResult<std::path::PathBuf> {
+    let ts = time::OffsetDateTime::now_utc().unix_timestamp();
+    let name = format!(
+        "{}.{tag}-{ts}",
+        path.file_name()
+            .map(|n| n.to_string_lossy())
+            .unwrap_or_default()
+    );
+    let target = path.with_file_name(name);
+    conn.execute("VACUUM INTO ?1", [target.to_string_lossy()])?;
+    Ok(target)
+}
+
 /// Runs `f` inside a SAVEPOINT: atomic on its own, and safe to nest inside an open transaction.
 pub fn savepoint<T>(conn: &Connection, f: impl FnOnce() -> AppResult<T>) -> AppResult<T> {
     conn.execute_batch("SAVEPOINT sp")?;
