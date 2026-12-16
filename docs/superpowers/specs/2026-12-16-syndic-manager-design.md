@@ -212,6 +212,28 @@ The import ends on a report screen: units, owners (and merges), payments per yea
 cross-checked against the legacy `SUM(amount)`, and any warnings. The user confirms before anything
 is written. RIB and logo are not in the legacy DB; the wizard asks for them.
 
+### 8.1 History import (old files for previous years)
+
+The user has one old `.db` file per past year. Each can be attached to an existing residence, so
+the whole history ends up in the app's single database (Paramètres › Exercices › "Importer un
+fichier d'un exercice antérieur").
+
+- **Fiscal year chosen by the user** for the whole file; the app proposes the most frequent year
+  of the file's payment dates. The year is created if it does not exist (this is also how 2025 gets
+  added). Payment dates are kept as they are.
+- **Units matched by code** (case-insensitive). Units missing from the residence are created with
+  their category (created if needed) and owner.
+- **Owners matched by normalized name.** A unit whose current owner differs from the file's name
+  keeps its current owner; the payment keeps the file's name as payer (snapshot), so each year's
+  receipt shows who paid that year. The report lists these "owner changed" units.
+- **Duplicates skipped:** a receipt number already in the database is not imported and is listed.
+  Re-importing the same file changes nothing.
+- Fees for that year proposed from the file's `fee_villa` / `fee_apartment` when the year has none.
+- Settings, logo and accent are never touched by a history import.
+- **Automatic backup** of the database (`syndic.db.avant-import-<ts>`) before writing; one-click
+  restore comes with backup/restore (M7).
+- Same cross-check as §8 before commit: per-year count and total written = report.
+
 ## 9. UI
 
 ### 9.1 Direction (from ui-ux-pro-max + unslop)
@@ -285,6 +307,9 @@ Toolbar: search, filters (catégorie, statut), segmented view switch, "Exporter 
   Owners with several units show one combined figure.
 - **Journal**: table of all payments of the year — N° reçu, date, logement, payeur, mode, montant,
   actions (Reçu, Modifier, Annuler). Sortable, voided rows struck through.
+- **Historique**: one row per unit (code, current owner), one column per fiscal year; each cell
+  shows the payment date (or dates) and status for that year — payé / partiel / impayé / exonéré.
+  The whole history of the residence on one screen. Excel export comes with documents (M5).
 
 Clicking a tile, card or row opens a **right sheet** (420 px): unit or owner header, due / paid /
 remaining for the year, arrears, payment history across all years, "Enregistrer un paiement".
@@ -385,7 +410,8 @@ clean up); the receipt list lives in Recettes › Journal and in each unit's pan
 2. ✅ Setup wizard (create path), categories/fees/units/owners CRUD.
 3. ✅ Legacy import with report. → `v0.2.0` — plus FR/EN, zoom, resizable sidebar, loading states.
 4. Recettes and past years: audit fixes (interface guidelines, animation performance); "Ajouter un
-   exercice antérieur"; plan, owners, journal, unit/owner panel, payment dialog, edit/void, arrears.
+   exercice antérieur"; history import of old files per year (§8.1); plan, owners, journal,
+   historique, unit/owner panel, payment dialog, edit/void, arrears.
 5. Documents: receipt (old layout) and Rapport du syndic generated in Rust, in-app preview,
    Windows print dialog, save as, open folder; report overwritten per year. → `v0.3.0`
 6. Aperçu with live figures, donut and category bars, latest payments.
