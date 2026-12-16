@@ -86,6 +86,16 @@ pub fn run() {
             commands::assets::clear_logo,
             commands::import::inspect_legacy,
             commands::import::apply_legacy,
+            commands::payments::create_payment,
+            commands::payments::update_payment,
+            commands::payments::void_payment,
+            commands::payments::list_payments,
+            commands::payments::list_unit_payments,
+            commands::payments::unit_balances,
+            commands::payments::owner_summaries,
+            commands::payments::year_summary,
+            commands::payments::payment_history,
+            commands::payments::open_previous_year,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Syndic Manager");

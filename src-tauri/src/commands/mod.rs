@@ -2,6 +2,7 @@
 
 pub mod assets;
 pub mod import;
+pub mod payments;
 pub mod residence;
 pub mod settings;
 pub mod years;

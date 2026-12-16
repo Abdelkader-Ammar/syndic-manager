@@ -65,3 +65,18 @@ pub fn set_opening_balance(conn: &Connection, year: i32, amount: i64) -> AppResu
     )?;
     Ok(())
 }
+
+/// Adds the year before the earliest one, copying the earliest year's fees. Returns the new year.
+pub fn open_previous(conn: &Connection) -> AppResult<i32> {
+    let earliest: i32 = conn.query_row("SELECT min(year) FROM fiscal_years", [], |r| r.get(0))?;
+    let previous = earliest - 1;
+    super::savepoint(conn, || {
+        ensure(conn, previous)?;
+        conn.execute(
+            "INSERT OR IGNORE INTO year_fees(year, category_id, amount)
+             SELECT ?1, category_id, amount FROM year_fees WHERE year = ?2",
+            rusqlite::params![previous, earliest],
+        )?;
+        Ok(previous)
+    })
+}
