@@ -1,0 +1,97 @@
+/* Design tokens (spec §9.2). Components use these through Tailwind utilities only, never raw hex. */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --sidebar: #f4f4f5;
+  --card: #ffffff;
+  --raised: #f4f4f5;
+  --line: rgb(23 23 23 / 0.08);
+  --line-strong: rgb(23 23 23 / 0.14);
+  --fg: #171717;
+  --fg-2: #525252;
+  --fg-3: #737373;
+  --pos: #15803d;
+  --pos-soft: rgb(22 163 74 / 0.1);
+  --warn: #b45309;
+  --warn-soft: rgb(217 119 6 / 0.12);
+  --neg: #c81e1e;
+  --neg-soft: rgb(220 38 38 / 0.1);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.05);
+  /* overwritten at runtime from settings.accent_color */
+  --accent: #2f55d4;
+  --on-accent: #ffffff;
+  --accent-ink: #2f55d4;
+  --accent-soft: #2f55d41f;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141415;
+  --sidebar: #0f0f10;
+  --card: #19191b;
+  --raised: #232325;
+  --line: rgb(237 237 237 / 0.08);
+  --line-strong: rgb(237 237 237 / 0.14);
+  --fg: #ededed;
+  --fg-2: #a1a1a6;
+  --fg-3: #85858b;
+  --pos: #4cc38a;
+  --pos-soft: rgb(76 195 138 / 0.14);
+  --warn: #f5a524;
+  --warn-soft: rgb(245 165 36 / 0.14);
+  --neg: #e5484d;
+  --neg-soft: rgb(229 72 77 / 0.14);
+  --shadow-sm: none;
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-pos: var(--pos);
+  --color-pos-soft: var(--pos-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-neg: var(--neg);
+  --color-neg-soft: var(--neg-soft);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-float: var(--shadow-float);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --dur-fast: 150ms;
+  --dur-menu: 200ms;
+  --dur-enter: 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-menu: 0ms;
+    --dur-enter: 0ms;
+  }
+}
