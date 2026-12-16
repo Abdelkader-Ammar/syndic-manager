@@ -98,7 +98,7 @@ syndic-manager/
 ├─ scripts/bootstrap.ps1      dev prerequisites check/install (winget)
 ├─ .github/workflows/         ci.yml, release.yml
 ├─ docs/                      specs, plans, screenshots
-├─ CLAUDE.md, README.md, CHANGELOG.md, LICENSE
+├─ README.md, CHANGELOG.md, LICENSE
 ```
 
 **Responsibility split.** The UI never computes money. Rust owns the database, every total, status,

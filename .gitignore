@@ -42,3 +42,6 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 .claude/settings.local.json
+
+# --- Local AI assistant notes ---
+CLAUDE.md

@@ -37,7 +37,7 @@ npm run tauri build                                              # crée l'insta
 
 Tests : `npm test` (interface) et `cargo test --manifest-path src-tauri/Cargo.toml` (cœur Rust).
 
-Architecture et règles du projet : [CLAUDE.md](CLAUDE.md) et
+Architecture et décisions du projet :
 [docs/superpowers/specs](docs/superpowers/specs).
 
 ## Licence
