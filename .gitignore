@@ -1,0 +1,44 @@
+# --- Personal data: never committed. The app creates these on first launch. ---
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db.bak*
+*.sqlite
+*.sqlite3
+/data/
+# Generated documents (receipts, statements) and any exported backups
+*.pdf
+!docs/**/*.pdf
+/Reçus/
+/États/
+*.syndic-backup
+# Community branding a developer may drop in locally while testing
+/branding/
+/local/
+
+# --- Build output ---
+node_modules/
+dist/
+build/
+src-tauri/target/
+src-tauri/gen/schemas/
+.svelte-kit/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+
+# --- Editors / OS ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store
+.claude/settings.local.json
