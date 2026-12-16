@@ -7,7 +7,7 @@ use tauri::State;
 
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> AppResult<BTreeMap<String, String>> {
-    db::settings::get_all(&state.conn())
+    db::settings::get_all(&*state.conn()?)
 }
 
 #[tauri::command]
@@ -15,7 +15,7 @@ pub fn update_settings(
     state: State<'_, AppState>,
     values: BTreeMap<String, String>,
 ) -> AppResult<BTreeMap<String, String>> {
-    let conn = state.conn();
+    let conn = state.conn()?;
     db::settings::set_many(&conn, &values)?;
     db::settings::get_all(&conn)
 }

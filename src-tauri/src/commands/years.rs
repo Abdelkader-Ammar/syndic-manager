@@ -5,5 +5,5 @@ use tauri::State;
 
 #[tauri::command]
 pub fn list_years(state: State<'_, AppState>) -> AppResult<Vec<i32>> {
-    db::years::list(&state.conn())
+    db::years::list(&*state.conn()?)
 }
