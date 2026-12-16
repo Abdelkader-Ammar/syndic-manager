@@ -14,13 +14,18 @@ pub const SETTING_KEYS: &[(&str, &str)] = &[
     ("email", ""),
     ("rib", ""),
     ("receipt_prefix", "REC"),
-    ("receipt_footer", "Merci pour votre confiance"),
+    ("receipt_footer", ""),
     ("accent_color", "#2F55D4"),
     ("theme", "system"),
     ("currency_label", "DT"),
     ("currency_decimals", "3"),
     ("documents_dir", ""),
     ("setup_done", "0"),
+    // Interface preferences
+    ("language", ""),
+    ("ui_zoom", "1"),
+    ("sidebar_width", "248"),
+    ("sidebar_collapsed", "0"),
 ];
 
 pub fn get_all(conn: &Connection) -> AppResult<BTreeMap<String, String>> {

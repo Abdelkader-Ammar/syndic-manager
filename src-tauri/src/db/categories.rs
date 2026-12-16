@@ -46,9 +46,7 @@ pub fn list(conn: &Connection, year: i32) -> AppResult<Vec<Category>> {
 fn clean_name(conn: &Connection, name: &str, except: Option<i64>) -> AppResult<String> {
     let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
     if name.is_empty() {
-        return Err(AppError::Validation(
-            "Le nom de la catégorie est obligatoire".into(),
-        ));
+        return Err(AppError::validation("category.name_required", &[]));
     }
     let clash: Option<i64> = conn
         .query_row(
@@ -58,9 +56,7 @@ fn clean_name(conn: &Connection, name: &str, except: Option<i64>) -> AppResult<S
         )
         .optional()?;
     if clash.is_some() {
-        return Err(AppError::Validation(format!(
-            "La catégorie « {name} » existe déjà"
-        )));
+        return Err(AppError::validation("category.exists", &[("name", &name)]));
     }
     Ok(name)
 }
@@ -108,9 +104,10 @@ pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
         |r| r.get(0),
     )?;
     if used > 0 {
-        return Err(AppError::Validation(format!(
-            "Cette catégorie contient {used} logement(s) : déplacez-les avant de la supprimer"
-        )));
+        return Err(AppError::validation(
+            "category.in_use",
+            &[("count", &used.to_string())],
+        ));
     }
     let tx = conn.unchecked_transaction()?;
     tx.execute("DELETE FROM year_fees WHERE category_id = ?1", [id])?;
@@ -121,9 +118,7 @@ pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
 
 pub fn set_fee(conn: &Connection, year: i32, category_id: i64, amount: i64) -> AppResult<()> {
     if amount < 0 {
-        return Err(AppError::Validation(
-            "La cotisation ne peut pas être négative".into(),
-        ));
+        return Err(AppError::validation("fee.negative", &[]));
     }
     conn.execute(
         "INSERT INTO year_fees(year, category_id, amount) VALUES (?1, ?2, ?3)

@@ -9,12 +9,10 @@ pub const LOGO_MAX_BYTES: usize = 2 * 1024 * 1024;
 
 pub fn set_logo(conn: &Connection, mime: &str, data: &[u8]) -> AppResult<()> {
     if !LOGO_MIMES.contains(&mime) {
-        return Err(AppError::Validation(
-            "Format non pris en charge : utilisez PNG, JPEG ou SVG".into(),
-        ));
+        return Err(AppError::validation("logo.format", &[]));
     }
     if data.len() > LOGO_MAX_BYTES {
-        return Err(AppError::Validation("Le logo dépasse 2 Mo".into()));
+        return Err(AppError::validation("logo.too_large", &[]));
     }
     conn.execute(
         "INSERT INTO assets(key, mime, data) VALUES ('logo', ?1, ?2)

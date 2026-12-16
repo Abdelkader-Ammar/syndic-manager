@@ -104,7 +104,7 @@ fn rejects_non_legacy_db() {
         .execute_batch("CREATE TABLE foo(x)")
         .unwrap();
     assert!(
-        matches!(open_source(&other), Err(AppError::Validation(m)) if m.contains("ancienne application"))
+        matches!(open_source(&other), Err(AppError::Validation(m)) if m == "import.not_legacy")
     );
 
     let text = t.path().join("notes.db");

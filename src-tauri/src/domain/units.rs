@@ -69,14 +69,14 @@ pub fn parse_paste(text: &str) -> PasteResult {
         if code.is_empty() {
             out.errors.push(PasteError {
                 line,
-                message: "Code du logement manquant".into(),
+                message: crate::error::msg("paste.missing_code", &[]),
             });
             continue;
         }
         if !seen.insert(code.to_lowercase()) {
             out.errors.push(PasteError {
                 line,
-                message: format!("{code} apparaît plusieurs fois"),
+                message: crate::error::msg("paste.duplicate", &[("code", code)]),
             });
             continue;
         }

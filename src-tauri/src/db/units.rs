@@ -81,16 +81,12 @@ fn validate(
 ) -> AppResult<(String, String)> {
     let code = input.code.trim().to_string();
     if code.is_empty() {
-        return Err(AppError::Validation(
-            "Le code du logement est obligatoire".into(),
-        ));
+        return Err(AppError::validation("unit.code_required", &[]));
     }
     if let Some(id) = find_by_code(conn, &code)?
         && Some(id) != except
     {
-        return Err(AppError::Validation(format!(
-            "Le logement {code} existe déjà"
-        )));
+        return Err(AppError::validation("unit.exists", &[("code", &code)]));
     }
     let block = match input.block.trim() {
         "" => derive_block(&code),
@@ -125,10 +121,7 @@ pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
         |r| r.get(0),
     )?;
     if paid > 0 {
-        return Err(AppError::Validation(
-            "Ce logement a des paiements enregistrés : désactivez-le au lieu de le supprimer"
-                .into(),
-        ));
+        return Err(AppError::validation("unit.has_payments", &[]));
     }
     conn.execute("DELETE FROM unit_fee_overrides WHERE unit_id = ?1", [id])?;
     conn.execute("DELETE FROM units WHERE id = ?1", [id])?;
@@ -172,10 +165,10 @@ pub fn import(conn: &Connection, rows: &[PasteRow]) -> AppResult<ImportSummary> 
             }
             None => {
                 let Some(category_id) = category_id else {
-                    return Err(AppError::Validation(format!(
-                        "Ligne {} : indiquez la catégorie du nouveau logement {}",
-                        row.line, row.code
-                    )));
+                    return Err(AppError::validation(
+                        "paste.missing_category",
+                        &[("line", &row.line.to_string()), ("code", &row.code)],
+                    ));
                 };
                 create(
                     &tx,

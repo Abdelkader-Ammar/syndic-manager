@@ -6,14 +6,14 @@
 
 use crate::db::{AppResult, categories, now_iso, owners, units};
 use crate::domain::units::normalize_name;
-use crate::error::AppError;
+use crate::error::{AppError, msg};
 use rusqlite::{Connection, OpenFlags, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-const NOT_LEGACY: &str = "Ce fichier n'est pas une base de l'ancienne application";
-const NOT_EMPTY: &str = "La résidence contient déjà des logements ou des paiements : l'import se fait uniquement dans une résidence vide";
+const NOT_LEGACY: &str = "import.not_legacy";
+const NOT_EMPTY: &str = "import.not_empty";
 
 /// Category colours used by the old app, reused when the names match.
 const OLD_COLORS: &[(&str, &str)] = &[
@@ -277,10 +277,6 @@ fn receipt_label(p: &Payment) -> String {
     p.invoice.clone().unwrap_or_else(|| format!("#{}", p.id))
 }
 
-fn fmt_dt(millimes: i64) -> String {
-    format!("{},{:03} DT", millimes / 1000, (millimes % 1000).abs())
-}
-
 fn current_year() -> i32 {
     time::OffsetDateTime::now_local()
         .unwrap_or_else(|_| time::OffsetDateTime::now_utc())
@@ -314,17 +310,16 @@ fn plan(src: &Source) -> Plan<'_> {
         let label = receipt_label(p);
         if !known.contains(&p.resident_id) {
             out.excluded_total += p.amount;
-            out.warnings.push(format!(
-                "Reçu {label} ({}) : logement introuvable dans l'ancienne base, non importé",
-                fmt_dt(p.amount)
+            out.warnings.push(msg(
+                "import.warn_orphan",
+                &[("receipt", &label), ("amount", &p.amount.to_string())],
             ));
             continue;
         }
         if p.amount <= 0 {
             out.excluded_total += p.amount;
-            out.warnings.push(format!(
-                "Reçu {label} : montant nul ou négatif, non importé"
-            ));
+            out.warnings
+                .push(msg("import.warn_non_positive", &[("receipt", &label)]));
             continue;
         }
         let (paid_on, year) = match parse_date(&p.date) {
@@ -335,10 +330,13 @@ fn plan(src: &Source) -> Plan<'_> {
                     .as_deref()
                     .and_then(parse_date)
                     .unwrap_or_else(|| (now_iso()[..10].to_string(), current_year()));
-                out.warnings.push(format!(
-                    "Reçu {label} : date « {} » illisible, rattaché au {} (date de saisie)",
-                    p.date.trim(),
-                    fallback.0
+                out.warnings.push(msg(
+                    "import.warn_bad_date",
+                    &[
+                        ("receipt", &label),
+                        ("raw", p.date.trim()),
+                        ("date", &fallback.0),
+                    ],
                 ));
                 fallback
             }
@@ -528,7 +526,9 @@ pub fn apply(src: &Connection, target: &Connection, fees: &[FeeChoice]) -> AppRe
     for f in fees {
         let id = category_ids
             .get(&normalize_name(&f.category))
-            .ok_or_else(|| AppError::Validation(format!("Catégorie inconnue : {}", f.category)))?;
+            .ok_or_else(|| {
+                AppError::validation("import.unknown_category", &[("name", &f.category)])
+            })?;
         categories::set_fee(&tx, f.year, *id, f.amount)?;
     }
 
@@ -597,9 +597,7 @@ pub fn apply(src: &Connection, target: &Connection, fees: &[FeeChoice]) -> AppRe
         .collect::<Result<Vec<_>, _>>()?;
     drop(stmt);
     if written != expected {
-        return Err(AppError::Validation(
-            "Les totaux importés ne correspondent pas à l'ancienne base : import annulé".into(),
-        ));
+        return Err(AppError::validation("import.totals_mismatch", &[]));
     }
     tx.commit()?;
     Ok(result)

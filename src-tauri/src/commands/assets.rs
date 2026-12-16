@@ -13,8 +13,8 @@ pub fn get_logo(state: State<'_, AppState>) -> AppResult<Option<String>> {
 
 #[tauri::command]
 pub fn set_logo(app: AppHandle, state: State<'_, AppState>, data_url: String) -> AppResult<()> {
-    let (mime, bytes) = data_url::decode(&data_url)
-        .ok_or_else(|| AppError::Validation("Fichier image illisible".into()))?;
+    let (mime, bytes) =
+        data_url::decode(&data_url).ok_or_else(|| AppError::validation("logo.unreadable", &[]))?;
     assets::set_logo(&*state.conn()?, &mime, &bytes)?;
     apply_window_icon(&app, Some((&mime, &bytes)));
     Ok(())

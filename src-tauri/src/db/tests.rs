@@ -133,6 +133,11 @@ fn settings_defaults_present() {
     assert_eq!(s["currency_label"], "DT");
     assert_eq!(s["theme"], "system");
     assert_eq!(s["community_name"], "");
+    // Interface preferences: empty language = follow Windows.
+    assert_eq!(s["language"], "");
+    assert_eq!(s["ui_zoom"], "1");
+    assert_eq!(s["sidebar_width"], "248");
+    assert_eq!(s["sidebar_collapsed"], "0");
 }
 
 #[test]

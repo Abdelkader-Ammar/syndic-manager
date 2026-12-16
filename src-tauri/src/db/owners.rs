@@ -27,9 +27,7 @@ pub struct OwnerInput {
 fn tidy(name: &str) -> AppResult<String> {
     let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
     if name.is_empty() {
-        return Err(AppError::Validation(
-            "Le nom du propriétaire est obligatoire".into(),
-        ));
+        return Err(AppError::validation("owner.name_required", &[]));
     }
     Ok(name)
 }
