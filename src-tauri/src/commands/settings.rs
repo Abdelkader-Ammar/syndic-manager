@@ -1,0 +1,35 @@
+use crate::db;
+use crate::error::AppResult;
+use crate::state::AppState;
+use serde::Serialize;
+use std::collections::BTreeMap;
+use tauri::State;
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> AppResult<BTreeMap<String, String>> {
+    db::settings::get_all(&state.conn())
+}
+
+#[tauri::command]
+pub fn update_settings(
+    state: State<'_, AppState>,
+    values: BTreeMap<String, String>,
+) -> AppResult<BTreeMap<String, String>> {
+    let conn = state.conn();
+    db::settings::set_many(&conn, &values)?;
+    db::settings::get_all(&conn)
+}
+
+#[derive(Serialize)]
+pub struct AppInfo {
+    pub version: String,
+    pub data_dir: String,
+}
+
+#[tauri::command]
+pub fn app_info(app: tauri::AppHandle, state: State<'_, AppState>) -> AppInfo {
+    AppInfo {
+        version: app.package_info().version.to_string(),
+        data_dir: state.data_dir.to_string_lossy().into_owned(),
+    }
+}

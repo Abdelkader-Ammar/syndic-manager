@@ -1,0 +1,62 @@
+//! Key/value community settings. Only known keys are accepted; missing keys read as defaults.
+
+use super::AppResult;
+use crate::error::AppError;
+use rusqlite::{Connection, params};
+use std::collections::BTreeMap;
+
+/// Every accepted setting key with its default value. Nothing community-specific lives here.
+pub const SETTING_KEYS: &[(&str, &str)] = &[
+    ("community_name", ""),
+    ("address", ""),
+    ("city", ""),
+    ("phone", ""),
+    ("email", ""),
+    ("rib", ""),
+    ("receipt_prefix", "REC"),
+    ("receipt_footer", "Merci pour votre confiance"),
+    ("accent_color", "#2F55D4"),
+    ("theme", "system"),
+    ("currency_label", "DT"),
+    ("currency_decimals", "3"),
+    ("documents_dir", ""),
+    ("setup_done", "0"),
+];
+
+pub fn get_all(conn: &Connection) -> AppResult<BTreeMap<String, String>> {
+    let mut out: BTreeMap<String, String> = SETTING_KEYS
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    let mut stmt = conn.prepare("SELECT key, value FROM settings")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    for row in rows {
+        let (k, v) = row?;
+        if out.contains_key(&k) {
+            out.insert(k, v);
+        }
+    }
+    Ok(out)
+}
+
+/// Writes all values in one transaction. Fails without writing anything if any key is unknown.
+pub fn set_many(conn: &Connection, values: &BTreeMap<String, String>) -> AppResult<()> {
+    if let Some(bad) = values
+        .keys()
+        .find(|k| !SETTING_KEYS.iter().any(|(known, _)| known == k))
+    {
+        return Err(AppError::InvalidSetting(bad.clone()));
+    }
+    let tx = conn.unchecked_transaction()?;
+    {
+        let mut stmt = tx.prepare(
+            "INSERT INTO settings(key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        )?;
+        for (k, v) in values {
+            stmt.execute(params![k, v])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}

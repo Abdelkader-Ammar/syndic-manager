@@ -1,0 +1,58 @@
+//! SQLite access: opening, migrating and backing up the single data file.
+
+pub mod migrations;
+pub mod settings;
+pub mod years;
+
+#[cfg(test)]
+mod tests;
+
+pub use crate::error::AppResult;
+
+use rusqlite::Connection;
+use std::path::Path;
+
+/// Opens (creating if needed) the database at `path` and brings it to the latest schema.
+/// An existing database at an older schema version is copied to
+/// `<file>.bak-v<old>-<unix_ts>` before any migration runs.
+pub fn open(path: &Path) -> AppResult<Connection> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut conn = Connection::open(path)?;
+    conn.pragma_update(None, "foreign_keys", "ON")?;
+    conn.pragma_update(None, "journal_mode", "WAL")?;
+
+    let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    let has_tables: bool = conn.query_row(
+        "SELECT count(*) > 0 FROM sqlite_master WHERE type = 'table'",
+        [],
+        |r| r.get(0),
+    )?;
+    if has_tables && (version as usize) < migrations::LATEST {
+        backup(&conn, path, version)?;
+    }
+
+    migrations::migrations().to_latest(&mut conn)?;
+    Ok(conn)
+}
+
+fn backup(conn: &Connection, path: &Path, version: i64) -> AppResult<()> {
+    let ts = time::OffsetDateTime::now_utc().unix_timestamp();
+    let name = format!(
+        "{}.bak-v{version}-{ts}",
+        path.file_name()
+            .map(|n| n.to_string_lossy())
+            .unwrap_or_default()
+    );
+    let target = path.with_file_name(name);
+    conn.execute("VACUUM INTO ?1", [target.to_string_lossy()])?;
+    Ok(())
+}
+
+/// Current UTC time as an ISO-8601 string, used for created_at / updated_at columns.
+pub fn now_iso() -> String {
+    time::OffsetDateTime::now_utc()
+        .format(&time::format_description::well_known::Rfc3339)
+        .unwrap_or_default()
+}

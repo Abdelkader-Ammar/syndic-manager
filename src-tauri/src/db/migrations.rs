@@ -1,0 +1,106 @@
+//! Forward-only schema migrations. Never edit a migration that has shipped; add a new one.
+
+use rusqlite_migration::{M, Migrations};
+
+/// Schema version reached after all migrations (SQLite `user_version`).
+pub const LATEST: usize = 1;
+
+const V1: &str = r#"
+CREATE TABLE settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE assets (
+    key  TEXT PRIMARY KEY,
+    mime TEXT NOT NULL,
+    data BLOB NOT NULL
+);
+
+CREATE TABLE categories (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL UNIQUE,
+    color      TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE owners (
+    id         INTEGER PRIMARY KEY,
+    full_name  TEXT NOT NULL,
+    phone      TEXT,
+    email      TEXT,
+    notes      TEXT,
+    created_at TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE units (
+    id          INTEGER PRIMARY KEY,
+    code        TEXT NOT NULL UNIQUE,
+    category_id INTEGER NOT NULL REFERENCES categories(id),
+    block       TEXT NOT NULL DEFAULT '',
+    owner_id    INTEGER REFERENCES owners(id) ON DELETE SET NULL,
+    notes       TEXT,
+    active      INTEGER NOT NULL DEFAULT 1,
+    sort_order  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE fiscal_years (
+    year            INTEGER PRIMARY KEY,
+    opening_balance INTEGER NOT NULL DEFAULT 0,  -- millimes, manual, first year only
+    opened_at       TEXT NOT NULL,
+    closed_at       TEXT
+);
+
+CREATE TABLE year_fees (
+    year        INTEGER NOT NULL REFERENCES fiscal_years(year),
+    category_id INTEGER NOT NULL REFERENCES categories(id),
+    amount      INTEGER NOT NULL CHECK (amount >= 0),     -- millimes
+    PRIMARY KEY (year, category_id)
+);
+
+CREATE TABLE unit_fee_overrides (
+    year    INTEGER NOT NULL REFERENCES fiscal_years(year),
+    unit_id INTEGER NOT NULL REFERENCES units(id),
+    amount  INTEGER NOT NULL CHECK (amount >= 0),         -- millimes, 0 = exonéré
+    reason  TEXT,
+    PRIMARY KEY (year, unit_id)
+);
+
+CREATE TABLE payments (
+    id          INTEGER PRIMARY KEY,
+    unit_id     INTEGER NOT NULL REFERENCES units(id),
+    fiscal_year INTEGER NOT NULL REFERENCES fiscal_years(year),
+    amount      INTEGER NOT NULL CHECK (amount > 0),      -- millimes
+    paid_on     TEXT NOT NULL,                            -- YYYY-MM-DD
+    method      TEXT NOT NULL,
+    reference   TEXT,
+    note        TEXT,
+    payer_name  TEXT,
+    receipt_no  TEXT NOT NULL UNIQUE,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL,
+    voided_at   TEXT,
+    void_reason TEXT,
+    legacy_id   INTEGER
+);
+CREATE INDEX payments_unit_year ON payments(unit_id, fiscal_year);
+CREATE INDEX payments_year ON payments(fiscal_year);
+
+CREATE TABLE receipt_counters (
+    year     INTEGER PRIMARY KEY,
+    last_seq INTEGER NOT NULL DEFAULT 0
+);
+"#;
+
+pub fn migrations() -> Migrations<'static> {
+    Migrations::new(vec![M::up(V1)])
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn migrations_are_valid() {
+        assert!(super::migrations().validate().is_ok());
+    }
+}
