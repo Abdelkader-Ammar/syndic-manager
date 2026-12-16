@@ -41,6 +41,12 @@ pub fn run() {
                 Ok(conn) => AppState::ready(conn, data_dir),
                 Err(e) => AppState::failed(e.to_string(), data_dir),
             };
+            // Community logo as window icon from the first frame.
+            if let Ok(conn) = state.conn()
+                && let Ok(Some((mime, bytes))) = db::assets::get_logo(&conn)
+            {
+                commands::assets::apply_window_icon(app.handle(), Some((&mime, &bytes)));
+            }
             app.manage(state);
             Ok(())
         })
@@ -49,6 +55,28 @@ pub fn run() {
             commands::settings::update_settings,
             commands::settings::app_info,
             commands::years::list_years,
+            commands::residence::list_categories,
+            commands::residence::create_category,
+            commands::residence::update_category,
+            commands::residence::delete_category,
+            commands::residence::set_category_fee,
+            commands::residence::list_owners,
+            commands::residence::create_owner,
+            commands::residence::update_owner,
+            commands::residence::delete_owner,
+            commands::residence::list_units,
+            commands::residence::create_unit,
+            commands::residence::update_unit,
+            commands::residence::delete_unit,
+            commands::residence::preview_paste,
+            commands::residence::import_paste,
+            commands::residence::list_fiscal_years,
+            commands::residence::open_next_year,
+            commands::residence::set_opening_balance,
+            commands::residence::complete_setup,
+            commands::assets::get_logo,
+            commands::assets::set_logo,
+            commands::assets::clear_logo,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Syndic Manager");

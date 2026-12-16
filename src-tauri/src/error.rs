@@ -11,6 +11,8 @@ pub enum AppError {
     Io(#[from] std::io::Error),
     #[error("Paramètre inconnu : {0}")]
     InvalidSetting(String),
+    #[error("{0}")]
+    Validation(String),
     #[error("Impossible d'ouvrir les données : {0}")]
     Startup(String),
 }
