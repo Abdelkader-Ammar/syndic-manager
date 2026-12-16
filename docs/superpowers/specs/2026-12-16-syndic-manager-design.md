@@ -25,7 +25,12 @@ We are replacing it with a professional Windows desktop app that:
 - Annual-dues model (option A): one yearly fee per unit, paid in one or several instalments;
   status per unit and year = Payé / Partiel / Impayé / Exonéré.
 - Multi-year: every figure is scoped to a selected *exercice* (fiscal year); arrears from previous
-  years stay visible.
+  years stay visible. Past years (e.g. 2025) can be opened and managed like the current one:
+  fees, payments, receipts, report.
+- Receipts managed entirely inside the app: open, preview, print (Windows print dialog) and save,
+  without browsing folders. Same layout as the old app's receipt.
+- One-click residence report ("Rapport du syndic") for the other syndic member: summary figures,
+  charts and per-category tables. Each generation replaces the previous file of that year.
 - Overview (home): current year at a glance, donut chart of collection.
 - Recettes (earnings): browse by residence plan, by owner (cards), or as a payment journal; record a
   payment; print a PDF receipt.
@@ -168,8 +173,12 @@ on an existing file, the app copies it to `syndic.db.bak-<version>-<timestamp>`.
   (paid > due shows the surplus as "avance", not auto-carried).
 - **Arrears**: for a unit, Σ(due − paid) over earlier open years where positive; shown in the unit
   panel and as a total on the Overview.
-- **Year lifecycle**: "Ouvrir l'exercice N+1" copies fee table from N. Default selected year = current
-  calendar year if it exists, else the latest. Closing a year is optional and only makes it read-only.
+- **Year lifecycle**: "Ouvrir l'exercice N+1" copies fee table from N. "Ajouter un exercice
+  antérieur" creates the year before the earliest one (e.g. 2025), copying the earliest year's fees
+  as a starting point; its opening balance becomes the manual one and later years carry forward.
+  Every year, past or current, accepts payments, fee changes and receipts. Default selected year =
+  current calendar year if it exists, else the latest. Closing a year is optional and only makes it
+  read-only.
 - **Balance (solde)**: opening balance of the first year (manual) + Σ encaissements − Σ dépenses,
   carried forward year to year. Dépenses = 0 until that module exists.
 - **Receipt numbers**: `{PREFIX}-{YEAR}-{SEQ:04}` from `receipt_counters`, assigned in the same
@@ -306,14 +315,32 @@ Setup wizard with two paths:
 
 ## 10. Documents (PDF)
 
-Rendered in Rust with Typst templates and embedded Geist fonts.
-- **Reçu** (A5 portrait, prints 2-up on A4 if wanted): logo + community block, "Reçu de paiement",
-  `N°` in mono, date, payer, unit + category, exercice, description, amount in figures **and in
-  words** (French), method + reference, remaining due for the year, RIB box, footer; "ANNULÉ"
-  watermark if voided. Accent colour used for the header rule only.
-- **État des paiements** (A4): per category, every unit with owner, due, paid, status; totals.
-  Replaces the old "Exporter Tableau".
-After generation the PDF opens in the default viewer for printing; path shown in a toast.
+Rendered in Rust with Typst templates and embedded fonts. Nothing has to be found in a folder:
+every document opens in an in-app preview with **Imprimer** (Windows print dialog),
+**Enregistrer sous…** and **Ouvrir le dossier**.
+
+**Reçu** — the old app's layout is kept as is (the user likes it), only the data source changes:
+- header: logo left, residence name / address / city / phone right; thin divider;
+- left block "FACTURER À": payer name (large), "<catégorie> N° <logement>";
+- right block: NUMÉRO DE REÇU `#…`, DATE, PAIEMENT;
+- items table DESCRIPTION / MONTANT (dark header `#2C3E50`), description defaults to
+  "Frais de syndic / Cotisation";
+- totals: Sous-total (grey), TOTAL (green `#27AE60`, bold);
+- boxed "COORDONNÉES BANCAIRES" with the RIB from settings (no longer hard-coded);
+- footer "Merci pour votre confiance." (or the receipt footer setting);
+- only addition: an "ANNULÉ" watermark on voided receipts. A4, same proportions as the old one.
+Receipts are generated on demand from the database (always reproducible, nothing to store or
+clean up); the receipt list lives in Recettes › Journal and in each unit's panel.
+
+**Rapport du syndic** (A4, replaces the old "Exporter Tableau"), one button in Aperçu and Recettes:
+- page 1: residence header, exercice, generation date; summary figures (collected, outstanding,
+  balance, arrears); donut of units by status; collection rate per category (bars); collections
+  per month (bars);
+- following pages: one table per category — logement, propriétaire, dû, payé, reste, statut
+  (unpaid rows highlighted, colour never the only signal); totals per category and overall;
+- written to `Documents\Syndic Manager\Rapport du syndic <année>.pdf`, **overwritten at every
+  generation** so there is never a pile of old copies; the preview opens right after, with
+  "Ouvrir le dossier" to share the file.
 
 ## 11. Packaging, GitHub, releases
 
@@ -354,13 +381,15 @@ After generation the PDF opens in the default viewer for printing; path shown in
 
 ## 13. Milestones
 
-1. Scaffold (Tauri + Svelte + Tailwind), tokens, shell, DB + migrations, settings, CI. → `v0.1.0`
-2. Setup wizard (create path), categories/fees/units/owners CRUD.
-3. Legacy import with report. → `v0.2.0`
-4. Recettes: plan, owners, journal, sheet, payment dialog, void/edit.
-5. PDF receipt and statement. → `v0.3.0`
-6. Aperçu with donut and category bars; year management; arrears.
-7. Paramètres complete, accent/logo customization, backup/restore. → `v0.4.0`
+1. ✅ Scaffold (Tauri + Svelte + Tailwind), tokens, shell, DB + migrations, settings, CI. → `v0.1.0`
+2. ✅ Setup wizard (create path), categories/fees/units/owners CRUD.
+3. ✅ Legacy import with report. → `v0.2.0` — plus FR/EN, zoom, resizable sidebar, loading states.
+4. Recettes and past years: audit fixes (interface guidelines, animation performance); "Ajouter un
+   exercice antérieur"; plan, owners, journal, unit/owner panel, payment dialog, edit/void, arrears.
+5. Documents: receipt (old layout) and Rapport du syndic generated in Rust, in-app preview,
+   Windows print dialog, save as, open folder; report overwritten per year. → `v0.3.0`
+6. Aperçu with live figures, donut and category bars, latest payments.
+7. Paramètres complete: backup/restore, receipt settings, currency. → `v0.4.0`
 8. Icon, installer polish, release workflow, README with screenshots. → `v1.0.0`
 Later: Dépenses module, auto-updater (`tauri-plugin-updater` with signed GitHub releases), other
 income, code signing.
@@ -375,7 +404,10 @@ income, code signing.
 - Payments are voided, never deleted; edits keep the receipt number.
 - New receipt format `PREFIX-YEAR-SEQ`; legacy numbers kept as-is.
 - Logo stored inside the DB; PDFs written to `Documents\Syndic Manager`.
-- Receipt size A5; amount also written in words.
+- Receipt: the old layout kept as is, on A4; no amount in words (user prefers the old layout).
+- Report file named per year and overwritten, so the 2025 and 2026 reports can coexist while
+  regenerating never piles up copies.
+- Previous years are added one at a time before the earliest existing year.
 - NSIS per-user installer, unsigned for now.
 
 ## 15. Left to the builder
