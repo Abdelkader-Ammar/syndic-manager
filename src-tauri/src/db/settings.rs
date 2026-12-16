@@ -47,16 +47,14 @@ pub fn set_many(conn: &Connection, values: &BTreeMap<String, String>) -> AppResu
     {
         return Err(AppError::InvalidSetting(bad.clone()));
     }
-    let tx = conn.unchecked_transaction()?;
-    {
-        let mut stmt = tx.prepare(
+    super::savepoint(conn, || {
+        let mut stmt = conn.prepare(
             "INSERT INTO settings(key, value) VALUES (?1, ?2)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         )?;
         for (k, v) in values {
             stmt.execute(params![k, v])?;
         }
-    }
-    tx.commit()?;
-    Ok(())
+        Ok(())
+    })
 }

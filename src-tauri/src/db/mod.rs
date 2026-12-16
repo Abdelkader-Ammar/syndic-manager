@@ -56,6 +56,21 @@ fn backup(conn: &Connection, path: &Path, version: i64) -> AppResult<()> {
     Ok(())
 }
 
+/// Runs `f` inside a SAVEPOINT: atomic on its own, and safe to nest inside an open transaction.
+pub fn savepoint<T>(conn: &Connection, f: impl FnOnce() -> AppResult<T>) -> AppResult<T> {
+    conn.execute_batch("SAVEPOINT sp")?;
+    match f() {
+        Ok(v) => {
+            conn.execute_batch("RELEASE sp")?;
+            Ok(v)
+        }
+        Err(e) => {
+            conn.execute_batch("ROLLBACK TO sp; RELEASE sp")?;
+            Err(e)
+        }
+    }
+}
+
 /// Current UTC time as an ISO-8601 string, used for created_at / updated_at columns.
 pub fn now_iso() -> String {
     time::OffsetDateTime::now_utc()
