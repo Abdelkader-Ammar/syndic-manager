@@ -35,6 +35,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // SYNDIC_DATA_DIR lets developers run against a throwaway folder instead of real data.
             let data_dir = match std::env::var_os("SYNDIC_DATA_DIR") {
@@ -83,6 +84,8 @@ pub fn run() {
             commands::assets::get_logo,
             commands::assets::set_logo,
             commands::assets::clear_logo,
+            commands::import::inspect_legacy,
+            commands::import::apply_legacy,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Syndic Manager");

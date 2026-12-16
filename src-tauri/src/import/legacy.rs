@@ -421,7 +421,7 @@ fn owner_groups(src: &Source) -> Vec<OwnerGroup> {
         }
     }
     let mut out: Vec<OwnerGroup> = groups.into_iter().map(|(_, g)| g).collect();
-    out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    out.sort_by_key(|a| a.name.to_lowercase());
     out
 }
 

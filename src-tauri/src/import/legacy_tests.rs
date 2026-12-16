@@ -393,3 +393,42 @@ fn copy_to_temp_leaves_original_untouched() {
     assert_eq!(std::fs::metadata(&path).unwrap().modified().unwrap(), mtime);
     let _ = std::fs::remove_file(copy);
 }
+
+/// Dry run on a real legacy file, never committed: run with
+/// `SYNDIC_LEGACY_DB=<copy of syndic_data.db> cargo test real_legacy_db_dry_run -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn real_legacy_db_dry_run() {
+    let path = PathBuf::from(std::env::var("SYNDIC_LEGACY_DB").expect("set SYNDIC_LEGACY_DB"));
+    let t = tempfile::tempdir().unwrap();
+    let copy = copy_to_temp(&path).unwrap();
+    let src = open_source(&copy).unwrap();
+    let target = db::open(&t.path().join("app.db")).unwrap();
+    let r = inspect(&src, &target).unwrap();
+    println!(
+        "units={} owners={} categories={}",
+        r.unit_count,
+        r.owners.len(),
+        r.categories.len()
+    );
+    for c in &r.categories {
+        println!(
+            "  category {:<28} units={:>3} fee={:?} color={}",
+            c.name, c.unit_count, c.proposed_fee, c.color
+        );
+    }
+    for o in r.owners.iter().filter(|o| o.units.len() > 1) {
+        println!("  owner with {} units: {:?}", o.units.len(), o.units);
+    }
+    println!(
+        "years={:?} legacy_total={} excluded={} warnings={:?}",
+        r.years, r.legacy_total, r.excluded_total, r.warnings
+    );
+    let res = apply(&src, &target, &[]).unwrap();
+    println!(
+        "applied: units={} owners={} categories={} payments={}",
+        res.units, res.owners, res.categories, res.payments
+    );
+    drop(src);
+    remove_temp(&copy);
+}
