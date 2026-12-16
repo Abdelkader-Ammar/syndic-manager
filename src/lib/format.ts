@@ -36,3 +36,19 @@ export function parseMoney(input: string): number | null {
   const [whole, frac = ''] = s.split('.')
   return Number(whole) * UNIT + Number(frac.padEnd(3, '0'))
 }
+
+const DATE_LOCALES = { fr: 'fr-FR', en: 'en-GB' } as const
+
+/** `2026-02-03` → `03/02/2026` (day first in both languages, as used locally). Non-dates pass through. */
+export function formatDate(iso: string, locale: 'fr' | 'en' = 'fr'): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!m) return iso
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale], { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date)
+}
+
+/** Today's date as `YYYY-MM-DD` in local time (not UTC, which can be yesterday late at night). */
+export function todayIso(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}

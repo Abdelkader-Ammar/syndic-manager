@@ -1,5 +1,5 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { api, errorText, type AppInfo, type Settings } from '../api'
+import { api, errorText, type AppInfo, type Payment, type Settings } from '../api'
 import { formatMoney } from '../format'
 import { i18n, setLocale } from '../i18n/index.svelte'
 import { applyTheme, watchSystemTheme } from '../theme/theme'
@@ -29,6 +29,12 @@ class AppStore {
   fatal = $state<string | null>(null)
   toasts = $state<Toast[]>([])
   logo = $state<string | null>(null)
+  /** Bumped after any change to units or payments; pages reload what they show. */
+  dataVersion = $state(0)
+  /** Number of units, so actions that need one (new payment) can be disabled. */
+  unitCount = $state(0)
+  /** Open request for the payment dialog (new payment, optionally for a unit, or edit). */
+  paymentRequest = $state<{ unitId: number | null; payment: Payment | null } | null>(null)
   /** Set by a page with unsaved edits: navigation then asks before leaving. */
   leaveGuard = $state(false)
   pendingLeave = $state<(() => void) | null>(null)
@@ -53,6 +59,7 @@ class AppStore {
         api.getLogo(),
       ])
       this.logo = logo
+      this.unitCount = (await api.listUnits()).length
       this.settings = settings
       this.years = years
       this.info = info
@@ -117,6 +124,20 @@ class AppStore {
 
   cancelLeave() {
     this.pendingLeave = null
+  }
+
+  /** Call after creating or changing units or payments. */
+  async changed() {
+    this.dataVersion++
+    this.unitCount = (await api.listUnits()).length
+  }
+
+  recordPayment(unitId: number | null = null) {
+    this.paymentRequest = { unitId, payment: null }
+  }
+
+  editPayment(payment: Payment) {
+    this.paymentRequest = { unitId: payment.unitId, payment }
   }
 
   async refreshYears() {

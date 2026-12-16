@@ -3,6 +3,7 @@
   import { fly } from 'svelte/transition'
   import Button from './lib/components/Button.svelte'
   import Dialog from './lib/components/Dialog.svelte'
+  import PaymentDialog from './lib/components/PaymentDialog.svelte'
   import Sidebar from './lib/components/Sidebar.svelte'
   import Toasts from './lib/components/Toasts.svelte'
   import TopBar from './lib/components/TopBar.svelte'
@@ -54,6 +55,9 @@
     } else if (e.key === '0') {
       e.preventDefault()
       app.setZoom(1)
+    } else if (e.key.toLowerCase() === 'n' && app.ready && app.setupDone && app.unitCount > 0) {
+      e.preventDefault()
+      app.recordPayment()
     } else if (e.key.toLowerCase() === 'b' && app.ready && app.setupDone) {
       e.preventDefault()
       app.toggleSidebar()
@@ -101,6 +105,7 @@
     </div>
   </div>
   <Toasts />
+  <PaymentDialog />
   <Dialog bind:open={leaveOpen} title={t('common.leave_title')} onclose={() => app.cancelLeave()}>
     <p class="text-sm text-fg-2">{t('common.leave_text')}</p>
     {#snippet footer()}

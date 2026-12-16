@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { CalendarPlus } from '@lucide/svelte'
+  import { CalendarPlus, FileClock, History } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import { api, errorText, type FiscalYear } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
   import Dialog from '../../lib/components/Dialog.svelte'
+  import HistoryImport from '../../lib/components/HistoryImport.svelte'
   import MoneyInput from '../../lib/components/MoneyInput.svelte'
   import SkeletonRows from '../../lib/components/SkeletonRows.svelte'
   import { t } from '../../lib/i18n/index.svelte'
@@ -13,6 +14,9 @@
   let loaded = $state(false)
   let confirm = $state(false)
   let opening = $state(false)
+  let confirmPrevious = $state(false)
+  let importOpen = $state(false)
+  const previous = $derived((years.at(-1)?.year ?? new Date().getFullYear()) - 1)
   const next = $derived((years[0]?.year ?? new Date().getFullYear()) + 1)
   const first = $derived(years.at(-1)?.year)
 
@@ -37,6 +41,26 @@
     }
   }
 
+  async function addPrevious() {
+    opening = true
+    try {
+      const y = await api.openPreviousYear()
+      confirmPrevious = false
+      await Promise.all([load(), app.refreshYears()])
+      app.toast(t('years.added', { year: y }))
+    } catch (e) {
+      app.toast(errorText(e), 'error')
+    } finally {
+      opening = false
+    }
+  }
+
+  async function historyImported(r: { year: number; payments: number }) {
+    importOpen = false
+    await Promise.all([load(), app.refreshYears(), app.changed()])
+    app.toast(t('hist.done', { payments: r.payments, year: r.year }))
+  }
+
   async function setOpening(year: number, amount: number) {
     try {
       await api.setOpeningBalance(year, amount)
@@ -51,9 +75,14 @@
 <section class="max-w-[760px] overflow-hidden rounded-card border border-line bg-card shadow-sm">
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
     <h2 class="text-[15px] font-medium text-fg">{t('years.title')}</h2>
-    <Button size="sm" onclick={() => (confirm = true)} disabled={!loaded}>
-      <CalendarPlus size={16} strokeWidth={1.5} />{t('years.open_next', { year: next })}
-    </Button>
+    <div class="flex flex-wrap gap-2">
+      <Button size="sm" onclick={() => (confirmPrevious = true)} disabled={!loaded}>
+        <History size={16} strokeWidth={1.5} />{t('years.add_previous', { year: previous })}
+      </Button>
+      <Button size="sm" onclick={() => (confirm = true)} disabled={!loaded}>
+        <CalendarPlus size={16} strokeWidth={1.5} />{t('years.open_next', { year: next })}
+      </Button>
+    </div>
   </header>
   {#if !loaded}
     <SkeletonRows rows={2} cols={3} />
@@ -85,6 +114,28 @@
   {/if}
   <p class="border-t border-line px-6 py-3.5 text-[13px] text-fg-3">{t('years.footer')}</p>
 </section>
+
+<section class="mt-5 max-w-[760px] rounded-card border border-line bg-card shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+    <div>
+      <h2 class="text-[15px] font-medium text-fg">{t('years.import_history')}</h2>
+      <p class="mt-0.5 text-sm text-fg-2">{t('data.import_desc')}</p>
+    </div>
+    <Button size="sm" onclick={() => (importOpen = true)}><FileClock size={16} strokeWidth={1.5} />{t('import.choose')}</Button>
+  </div>
+</section>
+
+<Dialog bind:open={confirmPrevious} title={t('years.add_previous', { year: previous })} description={t('years.add_previous_desc', { next: previous + 1 })}>
+  <p class="text-sm text-fg-2">{t('years.footer')}</p>
+  {#snippet footer()}
+    <Button variant="ghost" onclick={() => (confirmPrevious = false)} disabled={opening}>{t('common.cancel')}</Button>
+    <Button variant="primary" onclick={addPrevious} loading={opening}>{t('years.add_previous', { year: previous })}</Button>
+  {/snippet}
+</Dialog>
+
+<Dialog bind:open={importOpen} width={880} title={t('years.import_history')}>
+  {#if importOpen}<HistoryImport onimported={historyImported} />{/if}
+</Dialog>
 
 <Dialog bind:open={confirm} title={t('years.open_next', { year: next })} description={t('years.confirm_desc', { prev: next - 1 })}>
   <p class="text-sm text-fg-2">{t('years.confirm_text', { prev: next - 1 })}</p>

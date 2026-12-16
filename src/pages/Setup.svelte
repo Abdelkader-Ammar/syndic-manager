@@ -94,6 +94,7 @@
     saving = true
     try {
       await app.completeSetup()
+      await app.changed()
       app.page = 'apercu'
       app.wizardActive = false
     } finally {

@@ -111,6 +111,123 @@ export interface ImportResult {
   years: YearTotal[]
 }
 
+export type Status = 'exempt' | 'unpaid' | 'partial' | 'paid'
+
+export interface UnitBalance {
+  unitId: number
+  code: string
+  block: string
+  categoryId: number
+  categoryName: string
+  categoryColor: string
+  ownerId: number | null
+  ownerName: string | null
+  active: boolean
+  due: number
+  paid: number
+  remaining: number
+  surplus: number
+  status: Status
+  arrears: number
+  lastPaidOn: string | null
+}
+
+export interface OwnerSummary {
+  ownerId: number
+  fullName: string
+  units: string[]
+  due: number
+  paid: number
+  remaining: number
+  status: Status
+  arrears: number
+}
+
+export interface YearSummary {
+  year: number
+  due: number
+  collected: number
+  outstanding: number
+  arrears: number
+  balance: number
+  unitsPaid: number
+  unitsPartial: number
+  unitsUnpaid: number
+  unitsExempt: number
+}
+
+export interface Payment {
+  id: number
+  unitId: number
+  unitCode: string
+  fiscalYear: number
+  amount: number
+  paidOn: string
+  method: string
+  reference: string | null
+  note: string | null
+  payerName: string | null
+  receiptNo: string
+  voided: boolean
+  voidReason: string | null
+  createdAt: string
+}
+
+export interface PaymentInput {
+  unitId: number
+  fiscalYear: number
+  amount: number
+  paidOn: string
+  method: string
+  reference: string | null
+  note: string | null
+  payerName: string | null
+}
+
+export interface HistoryCell {
+  year: number
+  due: number
+  paid: number
+  status: Status
+  dates: string[]
+}
+
+export interface History {
+  years: number[]
+  rows: { unitId: number; code: string; ownerName: string | null; categoryColor: string; cells: HistoryCell[] }[]
+}
+
+export interface HistoryReport {
+  communityName: string
+  proposedYear: number
+  datesByYear: YearTotal[]
+  payments: number
+  total: number
+  duplicates: string[]
+  renumbered: string[]
+  unitsMatched: number
+  unitsNew: string[]
+  categories: LegacyReport['categories']
+  categoriesNew: string[]
+  ownerChanges: { code: string; inFile: string; current: string | null }[]
+  legacyTotal: number
+  excludedTotal: number
+  warnings: string[]
+}
+
+export interface HistoryResult {
+  year: number
+  unitsCreated: number
+  ownersCreated: number
+  categoriesCreated: number
+  payments: number
+  duplicates: number
+  renumbered: number
+  total: number
+}
+
+export const PAYMENT_METHODS = ['Espèces', 'Virement', 'Versement', 'Chèque'] as const
+
 export const api = {
   getSettings: () => invoke<Settings>('get_settings'),
   updateSettings: (values: Settings) => invoke<Settings>('update_settings', { values }),
@@ -148,6 +265,19 @@ export const api = {
 
   inspectLegacy: (path: string) => invoke<LegacyReport>('inspect_legacy', { path }),
   applyLegacy: (path: string, fees: FeeChoice[]) => invoke<ImportResult>('apply_legacy', { path, fees }),
+  inspectHistory: (path: string) => invoke<HistoryReport>('inspect_history', { path }),
+  applyHistory: (path: string, year: number, fees: FeeChoice[]) => invoke<HistoryResult>('apply_history', { path, year, fees }),
+
+  createPayment: (input: PaymentInput) => invoke<Payment>('create_payment', { input }),
+  updatePayment: (id: number, input: PaymentInput) => invoke<Payment>('update_payment', { id, input }),
+  voidPayment: (id: number, reason: string) => invoke<Payment>('void_payment', { id, reason }),
+  listPayments: (year: number) => invoke<Payment[]>('list_payments', { year }),
+  listUnitPayments: (unitId: number) => invoke<Payment[]>('list_unit_payments', { unitId }),
+  unitBalances: (year: number) => invoke<UnitBalance[]>('unit_balances', { year }),
+  ownerSummaries: (year: number) => invoke<OwnerSummary[]>('owner_summaries', { year }),
+  yearSummary: (year: number) => invoke<YearSummary>('year_summary', { year }),
+  paymentHistory: () => invoke<History>('payment_history'),
+  openPreviousYear: () => invoke<number>('open_previous_year'),
 }
 
 /** Tauri rejects with the AppError message key; translate it, or show anything else as text. */

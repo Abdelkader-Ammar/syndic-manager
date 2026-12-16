@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoney, parseMoney } from './format'
+import { formatDate, formatMoney, parseMoney, todayIso } from './format'
 
 const NNBSP = '\u202F'
 
@@ -26,4 +26,14 @@ describe('parseMoney', () => {
   it('rejects empty input', () => expect(parseMoney('  ')).toBeNull())
   it('accepts English thousands separators', () => expect(parseMoney('1,300.5')).toBe(1_300_500))
   it('accepts French thousands with dots', () => expect(parseMoney('1.300,5')).toBe(1_300_500))
+})
+
+describe('formatDate', () => {
+  it('formats French dates', () => expect(formatDate('2026-02-03', 'fr')).toBe('03/02/2026'))
+  it('formats English dates day-first', () => expect(formatDate('2026-02-03', 'en')).toBe('03/02/2026'))
+  it('returns the input when it is not a date', () => expect(formatDate('n/a', 'fr')).toBe('n/a'))
+})
+
+describe('todayIso', () => {
+  it('returns YYYY-MM-DD in local time', () => expect(todayIso(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05'))
 })

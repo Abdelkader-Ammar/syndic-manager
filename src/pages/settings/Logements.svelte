@@ -23,6 +23,7 @@
   async function load() {
     ;[units, owners, categories] = await Promise.all([api.listUnits(), api.listOwners(), api.listCategories(app.year)])
     loaded = true
+    app.unitCount = units.length
   }
   onMount(load)
 

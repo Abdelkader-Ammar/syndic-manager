@@ -15,6 +15,7 @@
   async function imported(r: ImportResult) {
     app.settings = await api.getSettings()
     await app.refreshYears()
+    await app.changed()
     empty = false
     app.toast(t('import.done', { units: r.units, payments: r.payments }))
   }
