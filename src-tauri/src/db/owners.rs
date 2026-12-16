@@ -109,7 +109,6 @@ pub fn find_or_create_tracked(conn: &Connection, name: &str) -> AppResult<(i64, 
     Ok((id, true))
 }
 
-#[cfg(test)]
 pub fn find_or_create(conn: &Connection, name: &str) -> AppResult<i64> {
     Ok(find_or_create_tracked(conn, name)?.0)
 }

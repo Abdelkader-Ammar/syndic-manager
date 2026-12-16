@@ -54,6 +54,12 @@ pub fn create_owner(state: State<'_, AppState>, input: owners::OwnerInput) -> Ap
     owners::create(&*state.conn()?, &input)
 }
 
+/// Returns the id of the owner with this name (accent/case/space-insensitive), creating it if needed.
+#[tauri::command]
+pub fn ensure_owner(state: State<'_, AppState>, name: String) -> AppResult<i64> {
+    owners::find_or_create(&*state.conn()?, &name)
+}
+
 #[tauri::command]
 pub fn update_owner(
     state: State<'_, AppState>,

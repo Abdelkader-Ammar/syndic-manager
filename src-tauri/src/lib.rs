@@ -35,7 +35,11 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
-            let data_dir = app.path().data_dir()?.join(DATA_FOLDER);
+            // SYNDIC_DATA_DIR lets developers run against a throwaway folder instead of real data.
+            let data_dir = match std::env::var_os("SYNDIC_DATA_DIR") {
+                Some(dir) => std::path::PathBuf::from(dir),
+                None => app.path().data_dir()?.join(DATA_FOLDER),
+            };
             // Never crash on a bad database: keep the error so the UI can explain it.
             let state = match open_database(&data_dir) {
                 Ok(conn) => AppState::ready(conn, data_dir),
@@ -62,6 +66,7 @@ pub fn run() {
             commands::residence::set_category_fee,
             commands::residence::list_owners,
             commands::residence::create_owner,
+            commands::residence::ensure_owner,
             commands::residence::update_owner,
             commands::residence::delete_owner,
             commands::residence::list_units,

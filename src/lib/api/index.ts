@@ -1,4 +1,5 @@
 // Typed wrappers over Tauri commands (src-tauri/src/commands). Keep names in sync with Rust.
+// Money values are integer millimes.
 import { invoke } from '@tauri-apps/api/core'
 
 export type Settings = Record<string, string>
@@ -8,9 +9,111 @@ export interface AppInfo {
   data_dir: string
 }
 
+export interface Category {
+  id: number
+  name: string
+  color: string
+  sortOrder: number
+  fee: number | null
+  unitCount: number
+}
+
+export interface Owner {
+  id: number
+  fullName: string
+  phone: string | null
+  email: string | null
+  unitCount: number
+}
+
+export interface OwnerInput {
+  fullName: string
+  phone: string | null
+  email: string | null
+}
+
+export interface Unit {
+  id: number
+  code: string
+  block: string
+  categoryId: number
+  categoryName: string
+  categoryColor: string
+  ownerId: number | null
+  ownerName: string | null
+  active: boolean
+}
+
+export interface UnitInput {
+  code: string
+  block: string
+  categoryId: number
+  ownerId: number | null
+  active: boolean
+}
+
+export interface PasteRow {
+  line: number
+  code: string
+  owner: string
+  category: string
+}
+
+export interface PasteResult {
+  rows: PasteRow[]
+  errors: { line: number; message: string }[]
+}
+
+export interface ImportSummary {
+  unitsCreated: number
+  unitsUpdated: number
+  ownersCreated: number
+  categoriesCreated: number
+}
+
+export interface FiscalYear {
+  year: number
+  openingBalance: number
+  closed: boolean
+}
+
 export const api = {
   getSettings: () => invoke<Settings>('get_settings'),
   updateSettings: (values: Settings) => invoke<Settings>('update_settings', { values }),
   listYears: () => invoke<number[]>('list_years'),
   appInfo: () => invoke<AppInfo>('app_info'),
+
+  listCategories: (year: number) => invoke<Category[]>('list_categories', { year }),
+  createCategory: (name: string, color: string) => invoke<number>('create_category', { name, color }),
+  updateCategory: (id: number, name: string, color: string) => invoke<void>('update_category', { id, name, color }),
+  deleteCategory: (id: number) => invoke<void>('delete_category', { id }),
+  setCategoryFee: (year: number, categoryId: number, amount: number) =>
+    invoke<void>('set_category_fee', { year, categoryId, amount }),
+
+  listOwners: () => invoke<Owner[]>('list_owners'),
+  createOwner: (input: OwnerInput) => invoke<number>('create_owner', { input }),
+  ensureOwner: (name: string) => invoke<number>('ensure_owner', { name }),
+  updateOwner: (id: number, input: OwnerInput) => invoke<void>('update_owner', { id, input }),
+  deleteOwner: (id: number) => invoke<void>('delete_owner', { id }),
+
+  listUnits: () => invoke<Unit[]>('list_units'),
+  createUnit: (input: UnitInput) => invoke<number>('create_unit', { input }),
+  updateUnit: (id: number, input: UnitInput) => invoke<void>('update_unit', { id, input }),
+  deleteUnit: (id: number) => invoke<void>('delete_unit', { id }),
+  previewPaste: (text: string) => invoke<PasteResult>('preview_paste', { text }),
+  importPaste: (text: string) => invoke<ImportSummary>('import_paste', { text }),
+
+  listFiscalYears: () => invoke<FiscalYear[]>('list_fiscal_years'),
+  openNextYear: () => invoke<number>('open_next_year'),
+  setOpeningBalance: (year: number, amount: number) => invoke<void>('set_opening_balance', { year, amount }),
+  completeSetup: () => invoke<Settings>('complete_setup'),
+
+  getLogo: () => invoke<string | null>('get_logo'),
+  setLogo: (dataUrl: string) => invoke<void>('set_logo', { dataUrl }),
+  clearLogo: () => invoke<void>('clear_logo'),
+}
+
+/** Tauri rejects with the AppError message string; normalize anything else. */
+export function errorText(e: unknown): string {
+  return typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
 }

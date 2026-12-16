@@ -27,12 +27,18 @@
 
 <aside class="flex h-full w-[248px] shrink-0 flex-col border-r border-line bg-sidebar px-3 pt-4 pb-3">
   <div class="flex items-center gap-3 px-1.5 pb-6">
-    <div
-      class="monogram grid size-9 shrink-0 place-items-center rounded-control bg-accent text-[13px] font-semibold text-on-accent"
-      aria-hidden="true"
-    >
-      {initials(name)}
-    </div>
+    {#if app.logo}
+      <div class="grid size-9 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-card">
+        <img src={app.logo} alt="" class="size-full object-contain p-0.5" />
+      </div>
+    {:else}
+      <div
+        class="monogram grid size-9 shrink-0 place-items-center rounded-control bg-accent text-[13px] font-semibold text-on-accent"
+        aria-hidden="true"
+      >
+        {initials(name)}
+      </div>
+    {/if}
     <div class="min-w-0">
       <div class="truncate text-sm font-medium text-fg" title={name}>{name}</div>
       <div class="truncate text-xs text-fg-3">{place}</div>

@@ -35,6 +35,8 @@ npm run dev                                                      # lance l'appli
 npm run tauri build                                              # crée l'installeur
 ```
 
+Pour tester sans toucher à vos vraies données : `$env:SYNDIC_DATA_DIR = "$env:TEMP\syndic-dev"; npm run dev`.
+
 Tests : `npm test` (interface) et `cargo test --manifest-path src-tauri/Cargo.toml` (cœur Rust).
 
 Architecture et décisions du projet :
