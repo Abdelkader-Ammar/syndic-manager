@@ -41,7 +41,7 @@
 #grid(
   columns: (1fr, auto),
   align: (left + horizon, right + horizon),
-  if logo != none { image(logo, height: 40pt, fit: "contain") } else { text(14pt, weight: "semibold", d.residence.name) },
+  if logo != none { image(logo, height: 40pt, fit: "contain") },
   {
     set align(right)
     text(11pt, weight: "semibold", d.residence.name)
@@ -73,8 +73,6 @@
       text(8.5pt, fill: ink-2, f.label)
       v(2pt)
       text(15pt, weight: "semibold", f.value)
-      v(0pt)
-      text(7.5pt, fill: ink-3, f.meta)
     },
   )),
 )
@@ -94,19 +92,18 @@
         place(center + horizon, align(center, {
           text(15pt, weight: "semibold", d.status_center.value)
           linebreak()
-          text(7.5pt, fill: ink-3, d.status_center.label)
+          text(8pt, d.status_center.label)
         }))
       }),
       table(
-        columns: (8pt, 1fr, auto, auto),
+        columns: (8pt, 1fr, auto),
         stroke: none,
         inset: (x: 3pt, y: 4pt),
-        align: (center + horizon, left + horizon, right + horizon, right + horizon),
+        align: (center + horizon, left + horizon, right + horizon),
         ..d.status.map(s => (
           circle(radius: 3pt, fill: rgb(s.color), stroke: none),
-          text(fill: ink-2, s.label),
+          s.label,
           text(weight: "medium", s.count),
-          text(8pt, fill: ink-3, s.pct),
         )).flatten(),
       ),
     )
@@ -147,30 +144,29 @@
   }))),
   ..d.months.map(m => align(center, text(7.5pt, fill: ink-3, m.label))),
 )
-#text(7.5pt, fill: ink-3, l.months_note)
 
 // One table per category
 #pagebreak()
 #text(14pt, weight: "semibold", l.detail_title)
 #v(4pt)
 
-#let money-cell(t) = align(right, t)
+// Large residences get tighter rows so the detail stays on two pages.
+#let row-y = if d.dense { 3pt } else { 5pt }
 #for c in d.tables {
-  v(14pt)
+  v(if d.dense { 10pt } else { 14pt })
   block(breakable: false, {
     grid(
-      columns: (auto, 1fr, auto),
+      columns: (auto, 1fr),
       column-gutter: 6pt,
       align: horizon,
       circle(radius: 3.5pt, fill: rgb(c.color), stroke: none),
       text(10.5pt, weight: "semibold", c.name),
-      text(8.5pt, fill: ink-3, c.count),
     )
   })
   v(4pt)
   table(
     columns: (auto, 1fr, auto, auto, auto, auto),
-    inset: (x: 6pt, y: 5pt),
+    inset: (x: 6pt, y: row-y),
     stroke: (_, y) => (bottom: 0.5pt + hairline),
     fill: (_, y) => if y == 0 { surface } else if c.rows.at(y - 1, default: (owing: false)).owing { owing-fill },
     align: (x, _) => if x >= 2 and x <= 4 { right + horizon } else { left + horizon },
@@ -190,14 +186,3 @@
     ),
   )
 }
-
-#v(18pt)
-#block(breakable: false, table(
-  columns: (1fr, auto, auto, auto),
-  inset: (x: 8pt, y: 7pt),
-  stroke: 0.5pt + hairline,
-  fill: (_, y) => if y == 0 { surface },
-  align: (x, _) => if x == 0 { left } else { right },
-  ..(l.overall, l.col_due, l.col_paid, l.col_remaining).map(h => text(8.5pt, weight: "semibold", fill: ink-2, h)),
-  text(weight: "semibold", l.all_units), text(weight: "semibold", d.grand_total.due), text(weight: "semibold", d.grand_total.paid), text(weight: "semibold", d.grand_total.remaining),
-))

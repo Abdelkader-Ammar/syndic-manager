@@ -64,7 +64,7 @@
   </div>
 
   <ul class="min-w-40 flex-1 space-y-1" aria-label={t('overview.status_title')}>
-    {#each parts as p (p.status)}
+    {#each visible as p (p.status)}
       <li
         class="flex h-8 items-center gap-2.5 rounded-control px-2 text-sm transition-colors duration-150 hover:bg-raised"
         onpointerenter={() => (hover = p.status)}

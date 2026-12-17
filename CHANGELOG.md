@@ -10,8 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Receipts as PDF, in the original app's layout (logo, residence, bill-to, receipt details, line
   item, totals, bank details), "ANNULÉ" watermark on voided receipts. Opened from the payments
   list, a unit's panel, or right after recording a payment ("Afficher le reçu").
-- Rapport du syndic: one PDF per fiscal year with summary figures, units by status, collection
-  rate per category, collections per month, and a table per category. Written to
+- Rapport du syndic: one PDF per fiscal year with total due, collected, outstanding and balance,
+  units by status, collection rate per category, collections per month, and a table per category
+  (three pages for a residence of about 60 units). Written to
   `Documents\Syndic Manager\Rapport du syndic <année>.pdf` and replaced at each generation.
 - Document preview inside the app with Imprimer, Enregistrer sous… and Ouvrir le dossier.
 - Aperçu: cumulative collections chart against the year's dues and the previous year, units by

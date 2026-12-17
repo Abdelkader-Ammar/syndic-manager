@@ -236,17 +236,12 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
     let s = &o.summary;
     let balances = ledger::unit_balances(conn, year)?;
     let units = balances.len();
-    let owing = s.units_unpaid + s.units_partial;
 
     let figures = json!([
-        { "label": ctx.pick("Encaissé", "Collected"), "value": ctx.short(s.collected, true),
-          "meta": format!("{} {}", ctx.pct(s.collected, s.due), ctx.pick("du dû", "of dues")) },
-        { "label": ctx.pick("Reste à encaisser", "Outstanding"), "value": ctx.short(s.outstanding, true),
-          "meta": format!("{owing} {}", ctx.pick("logement(s) à régler", "unit(s) owing")) },
-        { "label": ctx.pick("Solde", "Balance"), "value": ctx.short(s.balance, true),
-          "meta": ctx.pick("Report inclus", "Carry-over included") },
-        { "label": ctx.pick("Arriérés", "Arrears"), "value": ctx.short(s.arrears, true),
-          "meta": ctx.pick("Exercices précédents", "Earlier years") },
+        { "label": ctx.pick("Total dû", "Total due"), "value": ctx.short(s.due, true) },
+        { "label": ctx.pick("Encaissé", "Collected"), "value": ctx.short(s.collected, true) },
+        { "label": ctx.pick("Reste à encaisser", "Outstanding"), "value": ctx.short(s.outstanding, true) },
+        { "label": ctx.pick("Solde", "Balance"), "value": ctx.short(s.balance, true) },
     ]);
 
     let counts = [
@@ -255,13 +250,14 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
         (Status::Unpaid, s.units_unpaid),
         (Status::Exempt, s.units_exempt),
     ];
+    // Statuses nobody is in are left out (an "Exonéré" line at 0 only raises questions).
     let status: Vec<Value> = counts
         .iter()
+        .filter(|(_, n)| *n > 0)
         .map(|(st, n)| {
             json!({
                 "label": status_label(*st, &ctx),
                 "count": n.to_string(),
-                "pct": ctx.pct(*n as i64, units as i64),
                 "color": STATUS_COLORS.iter().find(|(s, _)| s == st).map(|(_, c)| *c).unwrap_or("#999"),
             })
         })
@@ -308,7 +304,6 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
         .collect();
 
     let mut tables: Vec<Value> = vec![];
-    let (mut gd, mut gp, mut gr) = (0, 0, 0);
     for c in &o.categories {
         let rows: Vec<Value> = balances
             .iter()
@@ -325,13 +320,9 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
                 })
             })
             .collect();
-        gd += c.due;
-        gp += c.collected;
-        gr += c.remaining;
         tables.push(json!({
             "name": c.name,
             "color": c.color,
-            "count": format!("{} {}", c.units, ctx.pick(if c.units > 1 { "logements" } else { "logement" }, if c.units > 1 { "units" } else { "unit" })),
             "rows": rows,
             "total": { "due": ctx.money(c.due), "paid": ctx.money(c.collected), "remaining": ctx.money(c.remaining) },
         }));
@@ -348,7 +339,6 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
             "status_title": ctx.pick("État des logements", "Units by status"),
             "rate_title": ctx.pick("Recouvrement par catégorie", "Collection rate by category"),
             "months_title": ctx.pick("Encaissements par mois", "Collections by month"),
-            "months_note": format!("{} ({})", ctx.pick("Montants encaissés au titre de l'exercice, par mois de paiement", "Amounts collected for the fiscal year, by month of payment"), ctx.label),
             "detail_title": ctx.pick("Détail par catégorie", "Detail by category"),
             "col_unit": ctx.pick("Logement", "Unit"),
             "col_owner": ctx.pick("Propriétaire", "Owner"),
@@ -357,8 +347,6 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
             "col_remaining": ctx.pick("Reste", "Remaining"),
             "col_status": ctx.pick("Statut", "Status"),
             "total": "Total",
-            "overall": ctx.pick("Ensemble de la résidence", "Whole residence"),
-            "all_units": format!("{units} {}", ctx.pick("logements", "units")),
         },
         "residence": ctx.residence(),
         "year": year,
@@ -370,7 +358,7 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
         "categories_rate": categories_rate,
         "months": months,
         "tables": tables,
-        "grand_total": { "due": ctx.money(gd), "paid": ctx.money(gp), "remaining": ctx.money(gr) },
+        "dense": units > 40,
     });
     let mut extra = logo(conn)?;
     extra.push(("donut", donut_svg(&counts)));

@@ -123,3 +123,18 @@ fn unknown_payment_is_an_error() {
     let (_t, c, _, _) = residence();
     assert!(receipt(&c, 9999).is_err());
 }
+
+/// Renders the report from a copy of a real database: `SYNDIC_REAL_DB=… SYNDIC_PDF_OUT=… cargo test real_report -- --ignored`.
+#[test]
+#[ignore]
+fn real_report() {
+    let src = std::env::var_os("SYNDIC_REAL_DB").expect("SYNDIC_REAL_DB");
+    let t = tempfile::tempdir().unwrap();
+    let copy = t.path().join("copy.db");
+    // Read-only snapshot (includes what is still in the WAL); the original is never written.
+    let live = Connection::open_with_flags(&src, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    live.execute("VACUUM INTO ?1", [copy.to_str().unwrap()]).unwrap();
+    let c = Connection::open(&copy).unwrap();
+    let pdf = report(&c, 2026, "2026-12-17").unwrap();
+    keep("real-report.pdf", &pdf);
+}
