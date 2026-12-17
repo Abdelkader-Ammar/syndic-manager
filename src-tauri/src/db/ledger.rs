@@ -275,7 +275,9 @@ pub struct HistoryCell {
 pub struct HistoryRow {
     pub unit_id: i64,
     pub code: String,
+    pub block: String,
     pub owner_name: Option<String>,
+    pub category_name: String,
     pub category_color: String,
     pub cells: Vec<HistoryCell>,
 }
@@ -295,7 +297,9 @@ pub fn history(conn: &Connection) -> AppResult<History> {
         .map(|u| HistoryRow {
             unit_id: u.id,
             code: u.code.clone(),
+            block: u.block.clone(),
             owner_name: u.owner_name.clone(),
+            category_name: u.category_name.clone(),
             category_color: u.category_color.clone(),
             cells: m
                 .years

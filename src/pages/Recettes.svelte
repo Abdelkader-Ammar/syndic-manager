@@ -151,6 +151,13 @@
           </h2>
           <div class="flex flex-col gap-3">
             {#each g.blocks as block (block.name)}
+              <div>
+                {#if block.name}
+                  <h3 class="mb-2 flex items-baseline gap-2 text-[13px]">
+                    <span class="font-medium text-fg-2">{t('units.block_title', { block: block.name })}</span>
+                    <span class="text-xs text-fg-3 tabular-nums">{block.units.filter((x) => x.status === 'paid').length} / {block.units.length}</span>
+                  </h3>
+                {/if}
               <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
                 {#each block.units as u (u.unitId)}
                   <button
@@ -166,6 +173,7 @@
                     </span>
                   </button>
                 {/each}
+              </div>
               </div>
             {/each}
           </div>
@@ -263,7 +271,19 @@
             </tr>
           </thead>
           <tbody>
-            {#each shownHistory as r (r.unitId)}
+            {#each shownHistory as r, i (r.unitId)}
+              {@const prev = shownHistory[i - 1]}
+              {#if !prev || prev.block !== r.block || prev.categoryName !== r.categoryName}
+                <tr class="block-row">
+                  <td colspan={2 + history.years.length} class="py-2 pl-6 text-[13px]">
+                    <span class="sticky left-6 flex items-center gap-2">
+                      <span class="size-2 shrink-0 rounded-full" style="background:{r.categoryColor}"></span>
+                      <span class="font-medium text-fg">{r.block ? t('units.block_title', { block: r.block }) : t('units.no_block')}</span>
+                      <span class="text-fg-3">{r.categoryName}</span>
+                    </span>
+                  </td>
+                </tr>
+              {/if}
               <tr>
                 <td class="sticky left-0 z-[1] bg-card pl-6 font-mono">
                   <button class="hover:underline" onclick={() => openUnit(r.unitId)}>{r.code}</button>

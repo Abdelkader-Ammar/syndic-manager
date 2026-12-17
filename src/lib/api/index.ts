@@ -245,7 +245,15 @@ export interface HistoryCell {
 
 export interface History {
   years: number[]
-  rows: { unitId: number; code: string; ownerName: string | null; categoryColor: string; cells: HistoryCell[] }[]
+  rows: {
+    unitId: number
+    code: string
+    block: string
+    ownerName: string | null
+    categoryName: string
+    categoryColor: string
+    cells: HistoryCell[]
+  }[]
 }
 
 export interface HistoryReport {
