@@ -6,10 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-17
+
+### Changed
+- New app icon: a paid receipt on a sky-blue tile, filling the whole icon.
+
 ## [1.1.0] - 2026-12-17
 
 ### Changed
-- The app is now called **Syndika**, with a new icon (a Tunisian door) that fills the whole tile.
+- The app is now called **Syndika**, with a new icon.
   Your data stays where it was (`%APPDATA%\SyndicManager`).
 - New documents are written to `Documents\Syndika`.
 
