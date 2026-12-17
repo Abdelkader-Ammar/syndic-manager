@@ -83,7 +83,7 @@ export const en: Record<Key, string> = {
   'income.view_plan': 'Plan',
   'income.view_owners': 'Owners',
   'income.view_journal': 'Payments',
-  'income.search_placeholder': 'Unit, owner, receipt no.…',
+  'income.search_placeholder': 'Unit, owner or receipt…',
   'income.empty_title': 'No units',
   'income.empty_text': 'Add units in Settings › Units',
 

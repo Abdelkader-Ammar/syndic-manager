@@ -80,18 +80,18 @@
 <div class="grid grid-cols-1 gap-4 @lg:grid-cols-2 @5xl:grid-cols-4">
   <StatCard
     label={t('overview.collected')}
-    value={s ? app.moneyShort(s.collected) : '—'}
+    amount={s?.collected ?? null}
     meta={s && s.due > 0 ? t('overview.rate', { rate: percent(s.collected, s.due) }) : t('overview.fiscal_year', { year: app.year })}
     {loading}
   />
   <StatCard
     label={t('overview.outstanding')}
-    value={s ? app.moneyShort(s.outstanding) : '—'}
+    amount={s?.outstanding ?? null}
     meta={app.unitCount ? tn('overview.unpaid', owing) : t('overview.no_units')}
     {loading}
   />
-  <StatCard label={t('overview.balance')} value={s ? app.moneyShort(s.balance) : '—'} meta={t('overview.carry_included')} {loading} />
-  <StatCard label={t('overview.arrears')} value={s ? app.moneyShort(s.arrears) : '—'} meta={t('overview.previous_years')} {loading} />
+  <StatCard label={t('overview.balance')} amount={s?.balance ?? null} meta={t('overview.carry_included')} {loading} />
+  <StatCard label={t('overview.arrears')} amount={s?.arrears ?? null} meta={t('overview.previous_years')} {loading} />
 </div>
 
 <div class="mt-4 grid grid-cols-1 gap-4 @5xl:grid-cols-3">
@@ -143,7 +143,7 @@
       <SkeletonRows rows={4} cols={2} />
     {:else if data}
       <ul class="px-5 pb-4">
-        {#each data.categories as c (c.id)}
+        {#each data.categories as c, i (c.id)}
           <li class="border-b border-line py-3 last:border-b-0">
             <div class="flex items-baseline gap-2 text-sm">
               <span class="size-2 shrink-0 translate-y-[-1px] rounded-full" style="background: {c.color}"></span>
@@ -152,7 +152,7 @@
               <span class="text-xs tabular-nums text-fg-3">/ {app.moneyShort(c.due)}</span>
             </div>
             <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
-              <div class="h-full rounded-full bg-accent" style="width: {c.due > 0 ? Math.min(100, (c.collected / c.due) * 100) : 0}%"></div>
+              <div class="grow h-full rounded-full bg-accent" style="width: {c.due > 0 ? Math.min(100, (c.collected / c.due) * 100) : 0}%; animation-delay: {i * 60}ms"></div>
             </div>
             <div class="mt-1.5 flex justify-between text-xs text-fg-3">
               <span class="tabular-nums">{c.due > 0 ? percent(c.collected, c.due) : t('overview.cat_none')}</span>
@@ -244,6 +244,21 @@
     border: 1px solid var(--line);
     background: var(--card);
     box-shadow: var(--shadow-sm);
+  }
+  /* Progress bars grow from the left when the figures arrive (transform only). */
+  .grow {
+    transform-origin: left;
+    animation: grow 700ms var(--ease-out) both;
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grow {
+      animation: none;
+    }
   }
   .link:hover {
     text-decoration: underline;

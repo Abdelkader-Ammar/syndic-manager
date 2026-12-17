@@ -108,16 +108,19 @@
       </text>
     {/if}
 
-    {#if prev}
-      <path d={line(prev)} fill="none" stroke="var(--fg-3)" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-    {/if}
-    {#if current.length}
-      <path d={area(current)} fill="var(--accent)" fill-opacity="0.1" />
-      <path d={line(current)} fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-      {#if active === null}
-        <circle cx={x(current.length - 1)} cy={y(current.at(-1) ?? 0)} r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2" />
+    <!-- Replayed when the year or the figures change: lines draw from January, then the area and end dot fade in. -->
+    {#key `${year}:${monthly.join(',')}`}
+      {#if prev}
+        <path d={line(prev)} pathLength="1" class="draw" fill="none" stroke="var(--fg-3)" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
       {/if}
-    {/if}
+      {#if current.length}
+        <path d={area(current)} class="fade" style="animation-delay: 450ms" fill="var(--accent)" fill-opacity="0.1" />
+        <path d={line(current)} pathLength="1" class="draw" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        {#if active === null}
+          <circle cx={x(current.length - 1)} cy={y(current.at(-1) ?? 0)} r="4" class="fade" style="animation-delay: 800ms" fill="var(--accent)" stroke="var(--card)" stroke-width="2" />
+        {/if}
+      {/if}
+    {/key}
 
     {#if active !== null}
       <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--line-strong)" />
@@ -147,3 +150,33 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 1s var(--ease-out) forwards;
+  }
+  .fade {
+    animation: fade 400ms var(--ease-out) both;
+  }
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .draw {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+    .fade {
+      animation: none;
+    }
+  }
+</style>

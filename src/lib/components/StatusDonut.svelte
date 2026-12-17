@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { Tween } from 'svelte/motion'
   import type { Status, YearSummary } from '../api'
   import { i18n, t } from '../i18n/index.svelte'
   import { STATUS_COLOR, statusLabel } from '../labels'
+  import { dur, ease } from '../motion'
+  import CountUp from './CountUp.svelte'
 
   let { summary }: { summary: YearSummary } = $props()
 
@@ -20,12 +23,20 @@
   const total = $derived(parts.reduce((s, p) => s + p.n, 0))
   const visible = $derived(parts.filter((p) => p.n > 0))
 
+  // The ring sweeps in from the top: every segment grows with `sweep` (0 → 1).
+  const sweep = new Tween(0, { duration: dur(900), easing: ease })
+  $effect(() => {
+    void summary
+    sweep.set(0, { duration: 0 }).then(() => (sweep.target = 1))
+  })
+
   const arcs = $derived.by(() => {
     let start = 0
     const gap = visible.length > 1 ? GAP : 0
+    const k = sweep.current
     return visible.map((p) => {
       const len = (p.n / total) * C
-      const arc = { ...p, dash: `${Math.max(len - gap, 0.5)} ${C}`, offset: -start }
+      const arc = { ...p, dash: `${Math.max((len - gap) * k, 0)} ${C}`, offset: -start * k }
       start += len
       return arc
     })
@@ -57,7 +68,7 @@
     </svg>
     <div class="absolute inset-0 grid place-content-center text-center">
       <div class="text-[26px] leading-none font-medium text-fg">
-        {summary.unitsPaid}<span class="text-[15px] font-normal text-fg-3">&nbsp;/&nbsp;{total}</span>
+        <CountUp value={summary.unitsPaid} /><span class="text-[15px] font-normal text-fg-3">&nbsp;/&nbsp;{total}</span>
       </div>
       <div class="mt-1.5 text-xs text-fg-3">{t('overview.status_center')}</div>
     </div>
@@ -72,7 +83,7 @@
       >
         <span class="size-2.5 shrink-0 rounded-full" style="background: {STATUS_COLOR[p.status]}"></span>
         <span class="flex-1 truncate text-fg-2">{statusLabel(p.status)}</span>
-        <span class="font-medium tabular-nums text-fg">{p.n}</span>
+        <span class="font-medium text-fg"><CountUp value={p.n} /></span>
         <span class="w-10 text-right text-xs tabular-nums text-fg-3">{pct(p.n)}</span>
       </li>
     {/each}
