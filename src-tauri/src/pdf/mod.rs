@@ -358,7 +358,6 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
         "categories_rate": categories_rate,
         "months": months,
         "tables": tables,
-        "dense": units > 40,
     });
     let mut extra = logo(conn)?;
     extra.push(("donut", donut_svg(&counts)));

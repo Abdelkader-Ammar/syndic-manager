@@ -127,7 +127,8 @@
 
 // Collections per month
 #section(l.months_title)
-#let bar-h = 110pt
+// Taller chart when there are few categories above it, so page 1 is filled.
+#let bar-h = calc.max(110pt, 200pt - calc.max(0, d.categories_rate.len() - 5) * 22pt)
 #grid(
   columns: (1fr,) * 12,
   column-gutter: 6pt,
@@ -147,42 +148,60 @@
 
 // One table per category
 #pagebreak()
-#text(14pt, weight: "semibold", l.detail_title)
-#v(4pt)
 
-// Large residences get tighter rows so the detail stays on two pages.
-#let row-y = if d.dense { 3pt } else { 5pt }
-#for c in d.tables {
-  v(if d.dense { 10pt } else { 14pt })
-  block(breakable: false, {
-    grid(
+// Detail by category. Row height is computed so the tables fill the two following pages
+// (between 3pt and 9pt of padding per row); small residences simply use the larger rows.
+#let gap = 16pt
+#let after-heading = 6pt
+#context {
+  set block(spacing: 0pt)
+  set par(spacing: 0pt)
+  let title = text(14pt, weight: "semibold", l.detail_title)
+  let title-h = measure(title).height + 8pt
+  let line-h = measure(text("Dg")).height
+  let heading-h = measure(text(10.5pt, weight: "semibold", "Dg")).height
+  let rows = d.tables.map(c => c.rows.len()).sum(default: 0)
+  let cats = d.tables.len()
+  let avail = 2 * (page.height - 40pt - 52pt)
+  // One header repeated at the page break, plus room for one row and one heading lost to it.
+  let fixed = title-h + cats * (gap + heading-h + after-heading) + heading-h + gap
+  let slots = rows + 2 * cats + 2
+  let row-h = (avail - fixed) / slots
+  let row-y = calc.min(9pt, calc.max(3pt, (row-h - line-h) / 2))
+
+  title
+  v(8pt)
+  for c in d.tables {
+    v(gap)
+    block(breakable: false, grid(
       columns: (auto, 1fr),
       column-gutter: 6pt,
       align: horizon,
       circle(radius: 3.5pt, fill: rgb(c.color), stroke: none),
       text(10.5pt, weight: "semibold", c.name),
+    ))
+    v(after-heading)
+    table(
+      columns: (auto, 1fr, auto, auto, auto, auto),
+      inset: (x: 6pt, y: row-y),
+      stroke: (_, y) => (bottom: 0.5pt + hairline),
+      fill: (_, y) => if y == 0 { surface } else if c.rows.at(y - 1, default: (owing: false)).owing { owing-fill },
+      align: (x, _) => if x >= 2 and x <= 4 { right + horizon } else { left + horizon },
+      table.header(
+        ..(l.col_unit, l.col_owner, l.col_due, l.col_paid, l.col_remaining, l.col_status).map(h => text(8pt, weight: "semibold", fill: ink-2, h)),
+      ),
+      ..c.rows.map(r => (
+        text(font: "IBM Plex Mono", 8.5pt, r.code),
+        r.owner,
+        r.due,
+        r.paid,
+        if r.owing { text(weight: "semibold", r.remaining) } else { r.remaining },
+        if r.owing { text(weight: "semibold", r.status) } else { text(fill: ink-2, r.status) },
+      )).flatten(),
+      table.footer(
+        repeat: false,
+        text(weight: "semibold", l.total), [], text(weight: "semibold", c.total.due), text(weight: "semibold", c.total.paid), text(weight: "semibold", c.total.remaining), [],
+      ),
     )
-  })
-  v(4pt)
-  table(
-    columns: (auto, 1fr, auto, auto, auto, auto),
-    inset: (x: 6pt, y: row-y),
-    stroke: (_, y) => (bottom: 0.5pt + hairline),
-    fill: (_, y) => if y == 0 { surface } else if c.rows.at(y - 1, default: (owing: false)).owing { owing-fill },
-    align: (x, _) => if x >= 2 and x <= 4 { right + horizon } else { left + horizon },
-    table.header(
-      ..(l.col_unit, l.col_owner, l.col_due, l.col_paid, l.col_remaining, l.col_status).map(h => text(8pt, weight: "semibold", fill: ink-2, h)),
-    ),
-    ..c.rows.map(r => (
-      text(font: "IBM Plex Mono", 8.5pt, r.code),
-      r.owner,
-      r.due,
-      r.paid,
-      if r.owing { text(weight: "semibold", r.remaining) } else { r.remaining },
-      if r.owing { text(weight: "semibold", r.status) } else { text(fill: ink-2, r.status) },
-    )).flatten(),
-    table.footer(
-      text(weight: "semibold", l.total), [], text(weight: "semibold", c.total.due), text(weight: "semibold", c.total.paid), text(weight: "semibold", c.total.remaining), [],
-    ),
-  )
+  }
 }
