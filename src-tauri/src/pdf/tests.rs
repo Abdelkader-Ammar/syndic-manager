@@ -140,3 +140,116 @@ fn real_report() {
     let pdf = report(&c, 2026, "2026-12-17").unwrap();
     keep("real-report.pdf", &pdf);
 }
+
+/// Builds a demo residence with invented names (README screenshots):
+/// `SYNDIC_DEMO_DIR=… cargo test demo_residence -- --ignored`. Writes `syndic.db` and sample PDFs.
+#[test]
+#[ignore]
+fn demo_residence() {
+    let dir =
+        std::path::PathBuf::from(std::env::var_os("SYNDIC_DEMO_DIR").expect("SYNDIC_DEMO_DIR"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("syndic.db");
+    let _ = std::fs::remove_file(&path);
+    let c = open(&path).unwrap();
+    let values: BTreeMap<String, String> = [
+        ("community_name", "Résidence Les Oliviers"),
+        ("address", "12 rue des Jasmins"),
+        ("city", "Sfax"),
+        ("phone", "74 000 000"),
+        ("rib", "00 000 0000000000000 00"),
+        ("receipt_prefix", "RO"),
+        ("accent_color", "#E8772E"),
+        ("language", "fr"),
+        ("setup_done", "1"),
+    ]
+    .iter()
+    .map(|(k, v)| (k.to_string(), v.to_string()))
+    .collect();
+    settings::set_many(&c, &values).unwrap();
+    for y in [2025, 2026] {
+        years::ensure(&c, y).unwrap();
+    }
+    let villas = categories::create(&c, "Villas", "#2F7D4F").unwrap();
+    let flats = categories::create(&c, "Appartements", "#C2621A").unwrap();
+    categories::set_group_by_block(&c, flats, true).unwrap();
+    for y in [2025, 2026] {
+        categories::set_fee(&c, y, villas, 300_000).unwrap();
+        categories::set_fee(&c, y, flats, 120_000).unwrap();
+    }
+    let first = [
+        "Amira", "Youssef", "Salma", "Karim", "Ines", "Mehdi", "Nour", "Sami", "Leila", "Hatem",
+        "Rim", "Walid",
+    ];
+    let last = [
+        "Ben Salah",
+        "Trabelsi",
+        "Gharbi",
+        "Jaziri",
+        "Mansour",
+        "Chaabane",
+        "Ferchichi",
+        "Hamdi",
+        "Kallel",
+        "Ayari",
+    ];
+    let mut codes: Vec<(String, i64)> = (1..=6).map(|i| (format!("V-{i}"), villas)).collect();
+    for b in ["A", "B", "C"] {
+        for f in ["R", "1", "2"] {
+            for n in 1..=2 {
+                codes.push((format!("{b}-{f}-{n}"), flats));
+            }
+        }
+    }
+    for (i, (code, cat)) in codes.iter().enumerate() {
+        let name = format!("{} {}", first[i % first.len()], last[(i * 7) % last.len()]);
+        let owner = owners::find_or_create(&c, &name).unwrap();
+        let id = units::create(
+            &c,
+            &units::UnitInput {
+                code: code.clone(),
+                block: String::new(),
+                category_id: *cat,
+                owner_id: Some(owner),
+                active: true,
+            },
+        )
+        .unwrap();
+        let fee = if *cat == villas { 300_000 } else { 120_000 };
+        let pay = |year: i32, amount: i64, month: usize| {
+            payments::create(
+                &c,
+                &payments::PaymentInput {
+                    unit_id: id,
+                    fiscal_year: year,
+                    amount,
+                    paid_on: format!("{year}-{month:02}-{:02}", 3 + (i * 5) % 24),
+                    method: ["Virement", "Espèces", "Chèque"][i % 3].into(),
+                    reference: None,
+                    note: None,
+                    payer_name: None,
+                },
+            )
+            .unwrap();
+        };
+        if i % 7 != 3 {
+            pay(2025, fee, 1 + i % 11);
+        }
+        match i % 5 {
+            0 | 1 => pay(2026, fee, 1 + (i * 3) % 11),
+            2 => pay(2026, fee / 2, 2 + i % 9),
+            3 => {
+                pay(2026, fee / 2, 1 + i % 6);
+                pay(2026, fee / 2, 7 + i % 5);
+            }
+            _ => {}
+        }
+    }
+    let first_payment = payments::list_year(&c, 2026).unwrap().last().unwrap().id;
+    std::fs::write(dir.join("recu.pdf"), receipt(&c, first_payment).unwrap()).unwrap();
+    std::fs::write(
+        dir.join("rapport.pdf"),
+        report(&c, 2026, "2026-12-17").unwrap(),
+    )
+    .unwrap();
+}

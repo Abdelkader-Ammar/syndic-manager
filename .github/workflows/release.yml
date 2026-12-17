@@ -1,0 +1,57 @@
+name: Release
+
+# Pushing a tag such as v1.2.0 builds the Windows installer and publishes a GitHub release
+# whose notes are that version's section of CHANGELOG.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Release notes from CHANGELOG.md
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && index($0, "## [") == 1 { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then echo "No CHANGELOG section for $version" >&2; exit 1; fi
+          {
+            echo 'notes<<EOF'
+            cat release-notes.md
+            printf '\nInstallez **Syndic.Manager_%s_x64-setup.exe** ci-dessous.\n' "$version"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+        id: notes
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Syndic Manager ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.notes }}
+          releaseDraft: false
+          prerelease: false

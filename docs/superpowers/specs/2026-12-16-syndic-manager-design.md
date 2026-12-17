@@ -416,8 +416,8 @@ clean up); the receipt list lives in Recettes › Journal and in each unit's pan
 5. ✅ Documents: receipt (old layout) and Rapport du syndic generated in Rust, in-app preview,
    Windows print dialog, save as, open folder; report overwritten per year. → `v0.3.0`
 6. ✅ Aperçu with live figures, donut and category bars, latest payments.
-7. Paramètres complete: backup/restore, receipt settings, currency. → `v0.4.0`
-8. Icon, installer polish, release workflow, README with screenshots. → `v1.0.0`
+7. ✅ Paramètres complete: backup/restore, receipt settings, currency. → `v0.4.0`
+8. ✅ Icon, installer polish, release workflow, README with screenshots. → `v1.0.0`
 Later: Dépenses module, auto-updater (`tauri-plugin-updater` with signed GitHub releases), other
 income, code signing.
 
