@@ -13,10 +13,13 @@
   import { formatDate } from '../lib/format'
   import { i18n, t } from '../lib/i18n/index.svelte'
   import { methodLabel, STATUS_COLOR, statusLabel } from '../lib/labels'
-  import { app } from '../lib/stores/app.svelte'
+  import { app, type IncomeView } from '../lib/stores/app.svelte'
 
-  type View = 'plan' | 'owners' | 'journal' | 'history'
-  let view = $state<View>('plan')
+  type View = IncomeView
+  let view = $state<View>(app.incomeView)
+  $effect(() => {
+    app.incomeView = view
+  })
   let query = $state('')
   let category = $state<number | 'all'>('all')
   let status = $state<Status | 'all'>('all')
@@ -159,7 +162,7 @@
                     <span class="w-full truncate text-xs text-fg-2">{firstName(u.ownerName)}</span>
                     <span class="mt-0.5 flex w-full items-center justify-between gap-2">
                       <StatusBadge status={u.status} compact />
-                      {#if u.remaining > 0 && u.status !== 'unpaid'}<span class="font-mono text-[11px] text-fg-3 tabular-nums">{app.money(u.remaining, false)}</span>{/if}
+                      {#if u.remaining > 0 && u.status !== 'unpaid'}<span class="text-[11px] text-fg-3 tabular-nums">{app.money(u.remaining, false)}</span>{/if}
                     </span>
                   </button>
                 {/each}
@@ -190,7 +193,7 @@
           <span class="flex flex-wrap gap-1">
             {#each o.units as code (code)}<span class="rounded-[4px] bg-raised px-1.5 py-0.5 font-mono text-[11px] text-fg-2">{code}</span>{/each}
           </span>
-          <span class="font-mono text-xs text-fg-3 tabular-nums">{app.money(o.paid)} / {app.money(o.due)}</span>
+          <span class="text-xs text-fg-3 tabular-nums">{app.money(o.paid)} / {app.money(o.due)}</span>
         </button>
       {:else}
         <p class="col-span-full rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">{t('common.no_results', { q: query })}</p>
@@ -221,7 +224,7 @@
             {#each shownPayments as p (p.id)}
               <tr class={p.voided ? 'text-fg-3' : ''}>
                 <td class="pl-6 font-mono text-[13px] {p.voided ? 'line-through' : ''}">{p.receiptNo}</td>
-                <td class="font-mono text-[13px] tabular-nums">{formatDate(p.paidOn, i18n.locale)}</td>
+                <td class="text-[13px] tabular-nums">{formatDate(p.paidOn, i18n.locale)}</td>
                 <td><button class="font-mono hover:underline" onclick={() => openUnit(p.unitId)}>{p.unitCode}</button></td>
                 <td class="max-w-56 truncate">{p.payerName ?? '—'}</td>
                 <td class="text-fg-2">{p.voided ? t('status.voided') : methodLabel(p.method)}</td>
@@ -239,7 +242,7 @@
           </tbody>
         </table>
       </div>
-      <p class="border-t border-line px-6 py-3 text-right font-mono text-[13px] text-fg-2 tabular-nums">
+      <p class="border-t border-line px-6 py-3 text-right text-[13px] text-fg-2 tabular-nums">
         {t('journal.total', { n: shownPayments.filter((p) => !p.voided).length, amount: app.money(journalTotal) })}
       </p>
     {/if}
@@ -255,7 +258,7 @@
             <tr>
               <th class="sticky left-0 z-[2] w-28 bg-card pl-6">{t('history.col_unit')}</th>
               <th>{t('history.col_owner')}</th>
-              {#each history.years as y (y)}<th class="w-36 font-mono">{y}</th>{/each}
+              {#each history.years as y (y)}<th class="w-36 ">{y}</th>{/each}
             </tr>
           </thead>
           <tbody>
@@ -272,7 +275,7 @@
                     {:else}
                       <span class="flex flex-col">
                         <StatusBadge status={c.status} compact />
-                        {#if c.dates.length}<span class="font-mono text-[11px] text-fg-3 tabular-nums">{c.dates.map((d) => formatDate(d, i18n.locale)).join(', ')}</span>{/if}
+                        {#if c.dates.length}<span class="text-[11px] text-fg-3 tabular-nums">{c.dates.map((d) => formatDate(d, i18n.locale)).join(', ')}</span>{/if}
                       </span>
                     {/if}
                   </td>
@@ -294,7 +297,7 @@
       {#each [['sheet.due', sheetOwner.due], ['sheet.paid', sheetOwner.paid], ['sheet.arrears', sheetOwner.arrears]] as const as [label, value] (label)}
         <div class="rounded-control border border-line px-3 py-2.5">
           <dt class="text-xs text-fg-2">{t(label)}</dt>
-          <dd class="mt-1 font-mono text-sm font-medium tabular-nums">{app.money(value)}</dd>
+          <dd class="mt-1 text-sm font-medium tabular-nums">{app.money(value)}</dd>
         </div>
       {/each}
     </dl>
@@ -305,7 +308,7 @@
           <button class="row flex w-full items-center justify-between gap-3 rounded-control px-2 py-2.5 text-left hover:bg-raised" onclick={() => openUnit(u.unitId)}>
             <span class="font-mono text-sm">{u.code}</span>
             <span class="flex items-center gap-3">
-              {#if u.remaining > 0}<span class="font-mono text-xs text-fg-3 tabular-nums">{t('income.remaining', { amount: app.money(u.remaining) })}</span>{/if}
+              {#if u.remaining > 0}<span class="text-xs text-fg-3 tabular-nums">{t('income.remaining', { amount: app.money(u.remaining) })}</span>{/if}
               <StatusBadge status={u.status} compact />
             </span>
           </button>

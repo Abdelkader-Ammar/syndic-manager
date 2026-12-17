@@ -46,7 +46,7 @@
       {#each [['sheet.due', balance.due], ['sheet.paid', balance.paid], ['sheet.remaining', balance.remaining], ['sheet.arrears', balance.arrears]] as const as [label, value] (label)}
         <div class="rounded-control border border-line px-3 py-2.5">
           <dt class="text-xs text-fg-2">{t(label)}</dt>
-          <dd class="mt-1 font-mono text-[15px] font-medium tabular-nums {label === 'sheet.arrears' && value > 0 ? 'text-neg' : 'text-fg'}">{app.money(value)}</dd>
+          <dd class="mt-1 text-[15px] font-medium tabular-nums {label === 'sheet.arrears' && value > 0 ? 'text-neg' : 'text-fg'}">{app.money(value)}</dd>
         </div>
       {/each}
     </dl>
@@ -65,8 +65,8 @@
         <li class="flex items-center gap-3 py-2.5 {p.voided ? 'opacity-60' : ''}">
           <div class="min-w-0 flex-1">
             <div class="flex items-baseline gap-2">
-              <span class="font-mono text-sm tabular-nums {p.voided ? 'line-through' : ''}">{app.money(p.amount)}</span>
-              <span class="font-mono text-xs text-fg-3">{p.fiscalYear}</span>
+              <span class="text-sm tabular-nums {p.voided ? 'line-through' : ''}">{app.money(p.amount)}</span>
+              <span class="text-xs text-fg-3">{p.fiscalYear}</span>
             </div>
             <div class="truncate text-xs text-fg-3">
               <span class="font-mono">N° {p.receiptNo}</span> · {formatDate(p.paidOn, i18n.locale)} · {methodLabel(p.method)}

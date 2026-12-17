@@ -95,7 +95,7 @@
         <tbody>
           {#each years as y (y.year)}
             <tr>
-              <td class="pl-6 font-mono tabular-nums">{y.year}</td>
+              <td class="pl-6 tabular-nums">{y.year}</td>
               <td class="text-fg-2">{y.closed ? t('years.closed') : t('years.open')}</td>
               <td class="pr-6">
                 <div class="flex justify-end">

@@ -156,6 +156,46 @@ export interface YearSummary {
   unitsExempt: number
 }
 
+export interface CategoryProgress {
+  id: number
+  name: string
+  color: string
+  units: number
+  due: number
+  collected: number
+  remaining: number
+  unpaid: number
+}
+
+export interface RecentPayment {
+  id: number
+  receiptNo: string
+  unitId: number
+  unitCode: string
+  payerName: string | null
+  amount: number
+  paidOn: string
+}
+
+export interface FollowUp {
+  unitId: number
+  code: string
+  ownerName: string | null
+  remaining: number
+  arrears: number
+}
+
+export interface Overview {
+  summary: YearSummary
+  /** Collected per calendar month, January first. */
+  monthly: number[]
+  previous: { year: number; due: number; monthly: number[] } | null
+  categories: CategoryProgress[]
+  recent: RecentPayment[]
+  toFollow: FollowUp[]
+  toFollowCount: number
+}
+
 export interface Payment {
   id: number
   unitId: number
@@ -276,6 +316,7 @@ export const api = {
   unitBalances: (year: number) => invoke<UnitBalance[]>('unit_balances', { year }),
   ownerSummaries: (year: number) => invoke<OwnerSummary[]>('owner_summaries', { year }),
   yearSummary: (year: number) => invoke<YearSummary>('year_summary', { year }),
+  yearOverview: (year: number) => invoke<Overview>('year_overview', { year }),
   paymentHistory: () => invoke<History>('payment_history'),
   openPreviousYear: () => invoke<number>('open_previous_year'),
 }

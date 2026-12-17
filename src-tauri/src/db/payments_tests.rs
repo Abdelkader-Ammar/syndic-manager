@@ -278,3 +278,59 @@ fn open_previous_adds_year_before_earliest_with_fees() {
     assert_eq!(years::open_previous(&f.c).unwrap(), 2023);
     assert_eq!(years::list(&f.c).unwrap(), vec![2026, 2025, 2024, 2023]);
 }
+
+#[test]
+fn overview_months_categories_recent_and_follow_up() {
+    let f = fixture();
+    let mut p = pay(f.v1, 2026, 60_000);
+    p.paid_on = "2026-02-10".into();
+    payments::create(&f.c, &p).unwrap();
+    let mut p = pay(f.v1, 2026, 40_000);
+    p.paid_on = "2026-05-03".into();
+    payments::create(&f.c, &p).unwrap();
+    // Paid early for 2026 (December 2025): counted in January of the 2026 chart.
+    let mut p = pay(f.v2, 2026, 30_000);
+    p.paid_on = "2025-12-20".into();
+    let early = payments::create(&f.c, &p).unwrap();
+    // Voided payments never count.
+    let gone = payments::create(&f.c, &pay(f.v2, 2026, 5_000)).unwrap();
+    payments::void(&f.c, gone.id, "Erreur").unwrap();
+    payments::create(&f.c, &pay(f.v1, 2025, 90_000)).unwrap();
+
+    let o = ledger::overview(&f.c, 2026).unwrap();
+    assert_eq!(o.monthly.len(), 12);
+    assert_eq!(o.monthly[0], 30_000);
+    assert_eq!(o.monthly[1], 60_000);
+    assert_eq!(o.monthly[4], 40_000);
+    assert_eq!(o.monthly.iter().sum::<i64>(), o.summary.collected);
+
+    let prev = o.previous.expect("2025 exists");
+    assert_eq!(prev.year, 2025);
+    assert_eq!(prev.due, 180_000);
+    assert_eq!(prev.monthly[2], 90_000);
+
+    assert_eq!(o.categories.len(), 1);
+    let c = &o.categories[0];
+    assert_eq!(
+        (c.id, c.units, c.due, c.collected, c.remaining, c.unpaid),
+        (f.villas, 2, 200_000, 130_000, 70_000, 1)
+    );
+
+    assert_eq!(o.recent.len(), 3);
+    assert_eq!(o.recent[0].paid_on, "2026-05-03");
+    assert_eq!(o.recent[2].receipt_no, early.receipt_no);
+
+    // V-2 owes 70 DT this year and 90 DT from 2025.
+    assert_eq!(o.to_follow_count, 1);
+    assert_eq!(o.to_follow[0].code, "V-2");
+    assert_eq!(
+        (o.to_follow[0].remaining, o.to_follow[0].arrears),
+        (70_000, 90_000)
+    );
+}
+
+#[test]
+fn overview_of_first_year_has_no_previous() {
+    let f = fixture();
+    assert!(ledger::overview(&f.c, 2025).unwrap().previous.is_none());
+}

@@ -113,7 +113,7 @@
       {#each steps as s, i (s)}
         <li class="flex h-9 items-center gap-3 text-sm {i === index ? 'font-medium text-fg' : i < index ? 'text-fg-2' : 'text-fg-3'}">
           <span
-            class="dot grid size-6 shrink-0 place-items-center rounded-full font-mono text-xs
+            class="dot grid size-6 shrink-0 place-items-center rounded-full text-xs
               {i < index ? 'bg-accent text-on-accent' : i === index ? 'border border-accent text-accent-ink' : 'border border-line-strong'}"
           >
             {#if i < index}<Check size={14} strokeWidth={2} />{:else}{i + 1}{/if}
@@ -207,9 +207,9 @@
             <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.done_title')}</h1>
             <dl class="mt-8 grid max-w-md grid-cols-[1fr_auto] gap-y-3 rounded-card border border-line bg-card px-6 py-5 text-sm shadow-sm">
               <dt class="text-fg-2">{t('setup.summary_residence')}</dt><dd class="text-fg">{name}</dd>
-              {#if mode === 'create'}<dt class="text-fg-2">{t('setup.summary_categories')}</dt><dd class="font-mono text-fg tabular-nums">{categories.length}</dd>{/if}
-              <dt class="text-fg-2">{t('setup.summary_units')}</dt><dd class="font-mono text-fg tabular-nums">{unitCount}</dd>
-              <dt class="text-fg-2">{t('setup.summary_year')}</dt><dd class="font-mono text-fg tabular-nums">{app.year}</dd>
+              {#if mode === 'create'}<dt class="text-fg-2">{t('setup.summary_categories')}</dt><dd class="text-fg tabular-nums">{categories.length}</dd>{/if}
+              <dt class="text-fg-2">{t('setup.summary_units')}</dt><dd class="text-fg tabular-nums">{unitCount}</dd>
+              <dt class="text-fg-2">{t('setup.summary_year')}</dt><dd class="text-fg tabular-nums">{app.year}</dd>
             </dl>
           {/if}
           {#if error}<p class="mt-4 text-sm text-neg" role="alert">{error}</p>{/if}

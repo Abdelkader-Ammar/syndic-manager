@@ -40,7 +40,7 @@
     onclick={() => (open = !open)}
   >
     <span class="hidden text-fg-2 @lg:inline">{t('topbar.fiscal_year')}</span>
-    <span class="font-mono font-medium tabular-nums text-fg">{app.year}</span>
+    <span class="font-medium tabular-nums text-fg">{app.year}</span>
     <ChevronDown size={16} strokeWidth={1.5} class="text-fg-3" />
   </button>
 
@@ -60,7 +60,7 @@
               {y === app.year ? 'text-fg' : 'text-fg-2'}"
             onclick={() => choose(y)}
           >
-            <span class="font-mono tabular-nums">{y}</span>
+            <span class="tabular-nums">{y}</span>
             {#if y === app.year}<Check size={16} strokeWidth={1.5} class="text-accent-ink" />{/if}
           </button>
         </li>

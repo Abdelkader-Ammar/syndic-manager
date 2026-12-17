@@ -63,7 +63,7 @@
         e.currentTarget.blur()
       }
     }}
-    class="input h-9 w-full rounded-control border bg-card pr-11 pl-3 text-right font-mono text-sm tabular-nums text-fg placeholder:text-fg-3
+    class="input h-9 w-full rounded-control border bg-card pr-11 pl-3 text-right text-sm tabular-nums text-fg placeholder:text-fg-3
       {invalid ? 'border-neg' : 'border-line-strong'}"
   />
   <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-fg-3">{app.settings.currency_label ?? 'DT'}</span>

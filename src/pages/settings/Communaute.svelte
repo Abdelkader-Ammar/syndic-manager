@@ -137,7 +137,7 @@
       <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-control border border-line bg-bg px-4 py-3">
         <span class="inline-flex h-8 items-center rounded-control bg-accent px-3 text-[13px] font-medium text-on-accent">{t('common.save')}</span>
         <span class="text-sm font-medium text-accent-ink">{t('residence.preview_link')}</span>
-        <span class="ml-auto font-mono text-xs tabular-nums text-fg-3">{t('residence.contrast', { ratio: ratioText })}</span>
+        <span class="ml-auto text-xs tabular-nums text-fg-3">{t('residence.contrast', { ratio: ratioText })}</span>
       </div>
 
       <div class="mt-6 text-[13px] font-medium text-fg-2">{t('residence.theme')}</div>

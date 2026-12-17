@@ -103,7 +103,7 @@
         {#each [['import.summary_units', report.unitCount], ['import.summary_owners', report.owners.length], ['import.summary_categories', report.categories.length], ['import.summary_payments', paymentCount]] as const as [label, value] (label)}
           <div class="rounded-card border border-line bg-card px-4 py-3">
             <dt class="text-[13px] text-fg-2">{t(label)}</dt>
-            <dd class="mt-1 font-mono text-xl font-medium tabular-nums text-fg">{value}</dd>
+            <dd class="mt-1 text-xl font-medium tabular-nums text-fg">{value}</dd>
           </div>
         {/each}
       </dl>
@@ -148,7 +148,7 @@
             <tbody>
               {#each report.years as y (y.year)}
                 <tr>
-                  <td class="pl-5 font-mono tabular-nums">{y.year}</td>
+                  <td class="pl-5 tabular-nums">{y.year}</td>
                   <td class="num">{y.count}</td>
                   <td class="num pr-5">{app.money(y.total)}</td>
                 </tr>

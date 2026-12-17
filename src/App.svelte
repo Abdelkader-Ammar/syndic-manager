@@ -32,6 +32,15 @@
     app.narrow = viewport < NARROW
   })
 
+  // Fade out the boot screen painted by index.html once there is something to show.
+  $effect(() => {
+    if (!app.ready && !app.fatal) return
+    const boot = document.getElementById('boot')
+    if (!boot) return
+    boot.classList.add('done')
+    setTimeout(() => boot.remove(), 250)
+  })
+
   let leaveOpen = $state(false)
   $effect(() => {
     leaveOpen = app.pendingLeave !== null
@@ -81,12 +90,7 @@
     </div>
   </div>
 {:else if !app.ready}
-  <div class="splash grid h-full place-items-center" role="status" aria-busy="true">
-    <div class="flex w-48 flex-col items-center gap-4">
-      <div class="text-sm font-medium text-fg-2">Syndic Manager</div>
-      <div class="bar h-0.5 w-full overflow-hidden rounded-full bg-raised"><span class="block h-full w-1/3 rounded-full bg-accent"></span></div>
-    </div>
-  </div>
+  <!-- The boot screen from index.html stays up until this point. -->
 {:else if !app.setupDone || app.wizardActive}
   <Setup />
   <Toasts />
@@ -115,30 +119,3 @@
   </Dialog>
 {/if}
 
-<style>
-  /* The boot screen only appears if loading takes longer than ~200 ms. */
-  .splash {
-    animation: appear 0ms 200ms both;
-  }
-  .bar span {
-    animation: slide 1.1s var(--ease-out) infinite;
-  }
-  @keyframes appear {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes slide {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(300%);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .bar span {
-      animation-duration: 3s;
-    }
-  }
-</style>

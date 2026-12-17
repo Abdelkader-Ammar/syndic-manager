@@ -318,3 +318,180 @@ pub fn history(conn: &Connection) -> AppResult<History> {
         rows,
     })
 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviousYear {
+    pub year: i32,
+    pub due: i64,
+    pub monthly: Vec<i64>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CategoryProgress {
+    pub id: i64,
+    pub name: String,
+    pub color: String,
+    pub units: usize,
+    pub due: i64,
+    pub collected: i64,
+    pub remaining: i64,
+    /// Units still owing something this year (unpaid or partial).
+    pub unpaid: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentPayment {
+    pub id: i64,
+    pub receipt_no: String,
+    pub unit_id: i64,
+    pub unit_code: String,
+    pub payer_name: Option<String>,
+    pub amount: i64,
+    pub paid_on: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowUp {
+    pub unit_id: i64,
+    pub code: String,
+    pub owner_name: Option<String>,
+    pub remaining: i64,
+    pub arrears: i64,
+}
+
+/// Everything the Aperçu page and the syndic report show for one fiscal year.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Overview {
+    pub summary: YearSummary,
+    /// Collected per calendar month (January first). Payments made before the year count in
+    /// January, after it in December.
+    pub monthly: Vec<i64>,
+    pub previous: Option<PreviousYear>,
+    pub categories: Vec<CategoryProgress>,
+    pub recent: Vec<RecentPayment>,
+    /// Largest amounts owed (this year + earlier years), at most `FOLLOW_UP_LIMIT`.
+    pub to_follow: Vec<FollowUp>,
+    pub to_follow_count: usize,
+}
+
+const RECENT_LIMIT: i64 = 6;
+const FOLLOW_UP_LIMIT: usize = 6;
+
+fn monthly(conn: &Connection, year: i32) -> AppResult<Vec<i64>> {
+    let mut out = vec![0i64; 12];
+    let mut stmt = conn.prepare(
+        "SELECT paid_on, amount FROM payments WHERE voided_at IS NULL AND fiscal_year = ?1",
+    )?;
+    for r in stmt.query_map([year], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+    })? {
+        let (date, amount) = r?;
+        let y: i32 = date.get(0..4).and_then(|s| s.parse().ok()).unwrap_or(year);
+        let m: usize = date.get(5..7).and_then(|s| s.parse().ok()).unwrap_or(1);
+        let index = match y.cmp(&year) {
+            std::cmp::Ordering::Less => 0,
+            std::cmp::Ordering::Greater => 11,
+            std::cmp::Ordering::Equal => m.clamp(1, 12) - 1,
+        };
+        out[index] += amount;
+    }
+    Ok(out)
+}
+
+pub fn overview(conn: &Connection, year: i32) -> AppResult<Overview> {
+    let summary = year_summary(conn, year)?;
+    let balances = unit_balances(conn, year)?;
+
+    let mut categories: Vec<CategoryProgress> = vec![];
+    for b in &balances {
+        let i = match categories.iter().position(|c| c.id == b.category_id) {
+            Some(i) => i,
+            None => {
+                categories.push(CategoryProgress {
+                    id: b.category_id,
+                    name: b.category_name.clone(),
+                    color: b.category_color.clone(),
+                    units: 0,
+                    due: 0,
+                    collected: 0,
+                    remaining: 0,
+                    unpaid: 0,
+                });
+                categories.len() - 1
+            }
+        };
+        let c = &mut categories[i];
+        c.units += 1;
+        c.due += b.due;
+        c.collected += b.paid;
+        c.remaining += b.remaining;
+        if matches!(b.status, Status::Unpaid | Status::Partial) {
+            c.unpaid += 1;
+        }
+    }
+
+    let mut owing: Vec<FollowUp> = balances
+        .iter()
+        .filter(|b| b.remaining + b.arrears > 0)
+        .map(|b| FollowUp {
+            unit_id: b.unit_id,
+            code: b.code.clone(),
+            owner_name: b.owner_name.clone(),
+            remaining: b.remaining,
+            arrears: b.arrears,
+        })
+        .collect();
+    owing.sort_by_key(|f| std::cmp::Reverse(f.remaining + f.arrears));
+    let to_follow_count = owing.len();
+    owing.truncate(FOLLOW_UP_LIMIT);
+
+    let mut stmt = conn.prepare(
+        "SELECT p.id, p.receipt_no, p.unit_id, u.code, p.payer_name, p.amount, p.paid_on
+         FROM payments p JOIN units u ON u.id = p.unit_id
+         WHERE p.voided_at IS NULL AND p.fiscal_year = ?1
+         ORDER BY p.paid_on DESC, p.id DESC LIMIT ?2",
+    )?;
+    let recent = stmt
+        .query_map(rusqlite::params![year, RECENT_LIMIT], |r| {
+            Ok(RecentPayment {
+                id: r.get(0)?,
+                receipt_no: r.get(1)?,
+                unit_id: r.get(2)?,
+                unit_code: r.get(3)?,
+                payer_name: r.get(4)?,
+                amount: r.get(5)?,
+                paid_on: r.get(6)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let has_previous: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM fiscal_years WHERE year = ?1)",
+        [year - 1],
+        |r| r.get(0),
+    )?;
+    let previous = if has_previous {
+        Some(PreviousYear {
+            year: year - 1,
+            due: unit_balances(conn, year - 1)?.iter().map(|b| b.due).sum(),
+            monthly: monthly(conn, year - 1)?,
+        })
+    } else {
+        None
+    };
+
+    Ok(Overview {
+        summary,
+        monthly: monthly(conn, year)?,
+        previous,
+        categories,
+        recent,
+        to_follow: owing,
+        to_follow_count,
+    })
+}

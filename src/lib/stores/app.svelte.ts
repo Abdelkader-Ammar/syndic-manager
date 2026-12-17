@@ -4,6 +4,7 @@ import { formatMoney } from '../format'
 import { i18n, setLocale } from '../i18n/index.svelte'
 import { applyTheme, watchSystemTheme } from '../theme/theme'
 
+export type IncomeView = 'plan' | 'owners' | 'journal' | 'history'
 export type Page = 'apercu' | 'recettes' | 'depenses' | 'parametres'
 export type SettingsSection = 'communaute' | 'categories' | 'logements' | 'exercices' | 'affichage' | 'donnees' | 'apropos'
 
@@ -34,6 +35,8 @@ class AppStore {
   /** Number of units, so actions that need one (new payment) can be disabled. */
   unitCount = $state(0)
   /** Open request for the payment dialog (new payment, optionally for a unit, or edit). */
+  /** Last Recettes view, so links from other pages can open a given one. */
+  incomeView = $state<IncomeView>('plan')
   paymentRequest = $state<{ unitId: number | null; payment: Payment | null } | null>(null)
   /** Set by a page with unsaved edits: navigation then asks before leaving. */
   leaveGuard = $state(false)
@@ -86,6 +89,20 @@ class AppStore {
   }
 
   /** Formats millimes with the community's currency settings and the interface language. */
+  /** Opens Recettes on a given view. */
+  openIncome(view: IncomeView) {
+    this.go(() => {
+      this.incomeView = view
+      this.page = 'recettes'
+    })
+  }
+
+  /** Whole amounts without decimals (figures, charts); amounts with millimes keep them. */
+  moneyShort(millimes: number, withLabel = true) {
+    const decimals = millimes % 1000 === 0 ? 0 : Number(this.settings.currency_decimals ?? 3)
+    return formatMoney(millimes, { decimals, label: withLabel ? (this.settings.currency_label ?? 'DT') : '', locale: i18n.locale })
+  }
+
   money(millimes: number, withLabel = true) {
     return formatMoney(millimes, {
       decimals: Number(this.settings.currency_decimals ?? 3),

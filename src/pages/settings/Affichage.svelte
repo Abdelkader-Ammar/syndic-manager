@@ -45,7 +45,7 @@
         <button class="step grid size-9 place-items-center rounded-control border border-line-strong bg-card text-fg-2 hover:bg-raised disabled:opacity-40" aria-label={t('display.zoom_out')} disabled={atMin} onclick={() => app.zoomStep(-1)}>
           <Minus size={16} strokeWidth={1.5} />
         </button>
-        <button class="step h-9 min-w-20 rounded-control px-2 font-mono text-sm tabular-nums text-fg hover:bg-raised" onclick={() => app.setZoom(1)} title="Ctrl 0">
+        <button class="step h-9 min-w-20 rounded-control px-2 text-sm tabular-nums text-fg hover:bg-raised" onclick={() => app.setZoom(1)} title="Ctrl 0">
           {pct(app.zoom)}
         </button>
         <button class="step grid size-9 place-items-center rounded-control border border-line-strong bg-card text-fg-2 hover:bg-raised disabled:opacity-40" aria-label={t('display.zoom_in')} disabled={atMax} onclick={() => app.zoomStep(1)}>

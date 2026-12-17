@@ -71,3 +71,8 @@ pub fn payment_history(state: State<'_, AppState>) -> AppResult<ledger::History>
 pub fn open_previous_year(state: State<'_, AppState>) -> AppResult<i32> {
     years::open_previous(&*state.conn()?)
 }
+
+#[tauri::command]
+pub fn year_overview(state: State<'_, AppState>, year: i32) -> AppResult<ledger::Overview> {
+    ledger::overview(&*state.conn()?, year)
+}

@@ -118,7 +118,7 @@
       {#each [['hist.to_import', String(report.payments)], ['hist.total', app.money(report.total)], ['hist.units_matched', String(report.unitsMatched)], ['hist.duplicates', String(report.duplicates.length)]] as const as [label, value] (label)}
         <div class="rounded-card border border-line bg-card px-4 py-3">
           <dt class="text-[13px] text-fg-2">{t(label)}</dt>
-          <dd class="mt-1 font-mono text-lg font-medium tabular-nums text-fg">{value}</dd>
+          <dd class="mt-1 text-lg font-medium tabular-nums text-fg">{value}</dd>
         </div>
       {/each}
     </dl>

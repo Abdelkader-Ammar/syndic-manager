@@ -96,6 +96,7 @@ pub fn run() {
             commands::payments::unit_balances,
             commands::payments::owner_summaries,
             commands::payments::year_summary,
+            commands::payments::year_overview,
             commands::payments::payment_history,
             commands::payments::open_previous_year,
         ])
