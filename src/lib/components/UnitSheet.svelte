@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Ban, Pencil, Plus } from '@lucide/svelte'
+  import { Ban, FileText, Pencil, Plus } from '@lucide/svelte'
   import { api, type Payment, type UnitBalance } from '../api'
   import { formatDate } from '../format'
   import { i18n, t } from '../i18n/index.svelte'
@@ -73,6 +73,7 @@
               {#if p.voided}· <span class="text-neg">{t('status.voided')}</span>{/if}
             </div>
           </div>
+          <IconButton icon={FileText} label={t('journal.receipt', { receipt: p.receiptNo })} onclick={() => app.openDocument({ kind: 'receipt', id: p.id }, t('doc.receipt_title', { receipt: p.receiptNo }))} />
           {#if !p.voided}
             <IconButton icon={Pencil} label={t('journal.edit', { receipt: p.receiptNo })} onclick={() => app.editPayment(p)} />
             <IconButton icon={Ban} tone="danger" label={t('journal.void', { receipt: p.receiptNo })} onclick={() => { voiding = p; voidOpen = true }} />

@@ -2,4 +2,5 @@
 
 pub mod data_url;
 pub mod dues;
+pub mod money;
 pub mod units;

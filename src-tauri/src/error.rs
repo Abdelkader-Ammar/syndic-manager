@@ -17,6 +17,9 @@ pub enum AppError {
     Validation(String),
     #[error("error.startup|detail={0}")]
     Startup(String),
+    /// A document (receipt, report) could not be rendered.
+    #[error("error.pdf|detail={0}")]
+    Pdf(String),
 }
 
 /// Builds a message key with parameters: `key|name=value|...`.

@@ -435,6 +435,23 @@ export const fr = {
   'err.payment.unknown_year': 'L\'exercice {year} n\'existe pas',
   'err.payment.unknown_unit': 'Logement introuvable',
   'err.payment.voided': 'Un paiement annulé ne peut pas être modifié',
+  'doc.receipt_title': "Reçu {receipt}",
+  'doc.report_title': "Rapport du syndic {year}",
+  'doc.rendering': "Préparation du document…",
+  'doc.print': "Imprimer",
+  'doc.save_as': "Enregistrer sous…",
+  'doc.open_folder': "Ouvrir le dossier",
+  'doc.saved': "Document enregistré",
+  'doc.print_fallback': "Impression indisponible ici : utilisez l'icône d'impression de l'aperçu",
+  'err.document.locked': "Le fichier est ouvert dans une autre application. Fermez-le puis réessayez : {path}",
+  'err.document.missing': "Fichier introuvable",
+  'err.error.pdf': "Le document n'a pas pu être généré : {detail}",
+  'journal.receipt': "Reçu {receipt}",
+  'payment.show_receipt': "Afficher le reçu",
+  'topbar.report': "Rapport du syndic",
+  'topbar.report_hint': "Génère « Rapport du syndic {year}.pdf » et remplace la version précédente",
+  'units.block_title': "Bloc {block}",
+  'units.no_block': "Sans bloc",
 } as const
 
 export type Key = keyof typeof fr

@@ -196,6 +196,17 @@ export interface Overview {
   toFollowCount: number
 }
 
+/** A printable document: a payment receipt or the syndic report for a year. */
+export type DocRef = { kind: 'receipt'; id: number } | { kind: 'report'; year: number }
+
+export interface RenderedDoc {
+  /** PDF, base64. */
+  data: string
+  /** Where the file was written (the report only). */
+  path: string | null
+  fileName: string
+}
+
 export interface Payment {
   id: number
   unitId: number
@@ -317,6 +328,9 @@ export const api = {
   ownerSummaries: (year: number) => invoke<OwnerSummary[]>('owner_summaries', { year }),
   yearSummary: (year: number) => invoke<YearSummary>('year_summary', { year }),
   yearOverview: (year: number) => invoke<Overview>('year_overview', { year }),
+  renderDocument: (doc: DocRef) => invoke<RenderedDoc>('render_document', { doc }),
+  saveDocument: (doc: DocRef, path: string) => invoke<string>('save_document', { doc, path }),
+  revealInFolder: (path: string) => invoke<void>('reveal_in_folder', { path }),
   paymentHistory: () => invoke<History>('payment_history'),
   openPreviousYear: () => invoke<number>('open_previous_year'),
 }

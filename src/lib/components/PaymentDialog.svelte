@@ -21,6 +21,23 @@
   let payer = $state('')
   let note = $state('')
   let busy = $state(false)
+  /** Open the receipt right after recording a payment (remembered on this computer). */
+  const RECEIPT_PREF = 'syndic.showReceipt'
+  let showReceipt = $state(readPref())
+  function readPref() {
+    try {
+      return localStorage.getItem(RECEIPT_PREF) !== '0'
+    } catch {
+      return true
+    }
+  }
+  $effect(() => {
+    try {
+      localStorage.setItem(RECEIPT_PREF, showReceipt ? '1' : '0')
+    } catch {
+      // Storage unavailable: the choice lasts for this session only.
+    }
+  })
   let error = $state<string | null>(null)
 
   const editing = $derived(app.paymentRequest?.payment ?? null)
@@ -80,9 +97,11 @@
     try {
       const input = { unitId, fiscalYear: year, amount, paidOn, method, reference: reference || null, note: note || null, payerName: payer || null }
       const p = editing ? await api.updatePayment(editing.id, input) : await api.createPayment(input)
+      const created = !editing
       app.toast(t(editing ? 'payment.updated' : 'payment.saved', { receipt: p.receiptNo }))
       close()
       await app.changed()
+      if (created && showReceipt) app.openDocument({ kind: 'receipt', id: p.id }, t('doc.receipt_title', { receipt: p.receiptNo }))
     } catch (e) {
       error = errorText(e)
     } finally {
@@ -132,6 +151,12 @@
     {#if error}<p class="text-sm text-neg sm:col-span-2" role="alert">{error}</p>{/if}
   </div>
   {#snippet footer()}
+    {#if !editing}
+      <label class="mr-auto flex cursor-pointer items-center gap-2 text-[13px] text-fg-2">
+        <input type="checkbox" class="size-4 accent-[var(--accent)]" bind:checked={showReceipt} />
+        {t('payment.show_receipt')}
+      </label>
+    {/if}
     <Button variant="ghost" onclick={close} disabled={busy}>{t('common.cancel')}</Button>
     <Button variant="primary" onclick={save} loading={busy} disabled={unitId === null || amount === null}>{t('common.save')}</Button>
   {/snippet}

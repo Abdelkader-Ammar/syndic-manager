@@ -1,5 +1,5 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { api, errorText, type AppInfo, type Payment, type Settings } from '../api'
+import { api, errorText, type AppInfo, type DocRef, type Payment, type Settings } from '../api'
 import { formatMoney } from '../format'
 import { i18n, setLocale } from '../i18n/index.svelte'
 import { applyTheme, watchSystemTheme } from '../theme/theme'
@@ -37,6 +37,8 @@ class AppStore {
   /** Open request for the payment dialog (new payment, optionally for a unit, or edit). */
   /** Last Recettes view, so links from other pages can open a given one. */
   incomeView = $state<IncomeView>('plan')
+  /** Document shown in the preview dialog. */
+  documentRequest = $state<{ doc: DocRef; title: string } | null>(null)
   paymentRequest = $state<{ unitId: number | null; payment: Payment | null } | null>(null)
   /** Set by a page with unsaved edits: navigation then asks before leaving. */
   leaveGuard = $state(false)
@@ -89,6 +91,10 @@ class AppStore {
   }
 
   /** Formats millimes with the community's currency settings and the interface language. */
+  openDocument(doc: DocRef, title: string) {
+    this.documentRequest = { doc, title }
+  }
+
   /** Opens Recettes on a given view. */
   openIncome(view: IncomeView) {
     this.go(() => {

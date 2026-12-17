@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Building2, ClipboardPaste, Pencil, Plus, Search, Users } from '@lucide/svelte'
+  import { Building2, ChevronRight, ClipboardPaste, Pencil, Plus, Search, Users } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import { api, errorText, type Category, type ImportSummary, type Owner, type Unit } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
@@ -30,6 +30,15 @@
   const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const q = $derived(fold(query.trim()))
   const shownUnits = $derived(q ? units.filter((u) => fold(`${u.code} ${u.block} ${u.categoryName} ${u.ownerName ?? ''}`).includes(q)) : units)
+  /** Units grouped by block, blocks in natural order (A2 before A10), units in list order. */
+  const blocks = $derived.by(() => {
+    const map = new Map<string, Unit[]>()
+    for (const x of shownUnits) map.set(x.block, [...(map.get(x.block) ?? []), x])
+    return [...map.entries()]
+      .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, undefined, { numeric: true })))
+      .map(([name, list]) => ({ name, units: list }))
+  })
+  let collapsed = $state<Record<string, boolean>>({})
   const shownOwners = $derived(q ? owners.filter((o) => fold(`${o.fullName} ${o.phone ?? ''} ${o.email ?? ''}`).includes(q)) : owners)
 
   // ---- paste
@@ -187,7 +196,6 @@
           <thead>
             <tr>
               <th class="w-32 pl-6">{t('units.col_unit')}</th>
-              <th class="w-24">{t('units.col_block')}</th>
               <th>{t('units.col_category')}</th>
               <th>{t('units.col_owner')}</th>
               <th class="w-24">{t('units.col_status')}</th>
@@ -195,17 +203,34 @@
             </tr>
           </thead>
           <tbody>
-            {#each shownUnits as x (x.id)}
+            {#each blocks as b (b.name)}
+              {@const open = q !== '' || !collapsed[b.name]}
+              <tr class="block-row">
+                <td colspan="5" class="p-0">
+                  <button
+                    class="flex h-10 w-full items-center gap-2 pr-4 pl-5 text-left text-[13px] transition-colors duration-150 hover:bg-raised"
+                    aria-expanded={open}
+                    onclick={() => (collapsed[b.name] = !collapsed[b.name])}
+                  >
+                    <ChevronRight size={16} strokeWidth={1.5} class="shrink-0 text-fg-3 transition-transform duration-150 {open ? 'rotate-90' : ''}" />
+                    <span class="font-medium text-fg">{b.name ? t('units.block_title', { block: b.name }) : t('units.no_block')}</span>
+                    <span class="text-fg-3">{tn('overview.units', b.units.length)}</span>
+                  </button>
+                </td>
+              </tr>
+              {#if open}
+            {#each b.units as x (x.id)}
               <tr class={x.active ? '' : 'text-fg-3'}>
-                <td class="pl-6 font-mono">{x.code}</td>
-                <td class="font-mono text-fg-2">{x.block}</td>
+                <td class="pl-11 font-mono">{x.code}</td>
                 <td><span class="flex items-center gap-2.5"><span class="size-2 shrink-0 rounded-full" style="background:{x.categoryColor}"></span>{x.categoryName}</span></td>
                 <td class={x.ownerName ? '' : 'text-fg-3'}>{x.ownerName ?? t('units.no_owner')}</td>
                 <td class="text-fg-2">{x.active ? t('units.active') : t('units.inactive')}</td>
                 <td class="pr-4"><IconButton icon={Pencil} label={t('units.edit', { code: x.code })} onclick={() => editUnit(x)} /></td>
               </tr>
+            {/each}
+              {/if}
             {:else}
-              <tr><td colspan="6" class="pl-6 text-fg-3">{t('common.no_results', { q: query })}</td></tr>
+              <tr><td colspan="5" class="pl-6 text-fg-3">{t('common.no_results', { q: query })}</td></tr>
             {/each}
           </tbody>
         </table>

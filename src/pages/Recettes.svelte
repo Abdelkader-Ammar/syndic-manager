@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Ban, Building2, Pencil, Search } from '@lucide/svelte'
+  import { Ban, Building2, FileText, Pencil, Search } from '@lucide/svelte'
   import { api, type History, type OwnerSummary, type Payment, type Status, type UnitBalance } from '../lib/api'
   import Button from '../lib/components/Button.svelte'
   import EmptyState from '../lib/components/EmptyState.svelte'
@@ -217,7 +217,7 @@
               <th>{t('journal.col_payer')}</th>
               <th>{t('journal.col_method')}</th>
               <th class="num">{t('journal.col_amount')}</th>
-              <th class="w-24 pr-4"></th>
+              <th class="w-32 pr-4"></th>
             </tr>
           </thead>
           <tbody>
@@ -230,12 +230,13 @@
                 <td class="text-fg-2">{p.voided ? t('status.voided') : methodLabel(p.method)}</td>
                 <td class="num {p.voided ? 'line-through' : ''}">{app.money(p.amount)}</td>
                 <td class="pr-4">
+                  <span class="flex justify-end">
+                    <IconButton icon={FileText} label={t('journal.receipt', { receipt: p.receiptNo })} onclick={() => app.openDocument({ kind: 'receipt', id: p.id }, t('doc.receipt_title', { receipt: p.receiptNo }))} />
                   {#if !p.voided}
-                    <span class="flex justify-end">
                       <IconButton icon={Pencil} label={t('journal.edit', { receipt: p.receiptNo })} onclick={() => app.editPayment(p)} />
                       <IconButton icon={Ban} tone="danger" label={t('journal.void', { receipt: p.receiptNo })} onclick={() => { voiding = p; voidOpen = true }} />
-                    </span>
                   {/if}
+                  </span>
                 </td>
               </tr>
             {/each}

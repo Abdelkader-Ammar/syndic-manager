@@ -89,8 +89,12 @@
   }
   .data-table .num {
     text-align: right;
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+  /* Group header inside a table (e.g. a block of units). */
+  .data-table tr.block-row td {
+    height: auto;
+    background: var(--bg);
   }
   .select {
     height: 36px;

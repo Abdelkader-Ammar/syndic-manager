@@ -8,11 +8,13 @@
     title: string
     description?: string
     width?: number
+    /** Body without padding that fills a fixed-height dialog (document preview). */
+    flush?: boolean
     children: Snippet
     footer?: Snippet
     onclose?: () => void
   }
-  let { open = $bindable(), title, description, width = 480, children, footer, onclose }: Props = $props()
+  let { open = $bindable(), title, description, width = 480, flush = false, children, footer, onclose }: Props = $props()
 
   let el: HTMLDialogElement
 
@@ -31,13 +33,13 @@
 <dialog
   bind:this={el}
   class="dialog m-auto max-h-[85vh] rounded-panel border border-line bg-card p-0 text-fg shadow-float"
-  style="width: min({width}px, calc(100vw - 32px))"
+  style="width: min({width}px, calc(100vw - 32px)){flush ? '; height: 88vh; max-height: 88vh' : ''}"
   aria-labelledby="dialog-title"
   onclose={() => open && close()}
   onclick={(e) => e.target === el && close()}
 >
   {#if open}
-    <div class="flex max-h-[85vh] flex-col">
+    <div class="flex flex-col {flush ? 'h-full' : 'max-h-[85vh]'}">
       <header class="flex items-start justify-between gap-4 border-b border-line px-6 pt-5 pb-4">
         <div>
           <h2 id="dialog-title" class="text-[15px] font-medium">{title}</h2>
@@ -47,7 +49,7 @@
           <X size={16} strokeWidth={1.5} />
         </button>
       </header>
-      <div class="min-h-0 overflow-y-auto overscroll-contain px-6 py-5">{@render children()}</div>
+      <div class="min-h-0 {flush ? 'flex-1' : 'overflow-y-auto overscroll-contain px-6 py-5'}">{@render children()}</div>
       {#if footer}
         <footer class="flex items-center justify-end gap-2 border-t border-line px-6 py-3.5">{@render footer()}</footer>
       {/if}

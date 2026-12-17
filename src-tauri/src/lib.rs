@@ -3,6 +3,7 @@ mod db;
 mod domain;
 mod error;
 mod import;
+mod pdf;
 mod state;
 
 use rusqlite::Connection;
@@ -97,6 +98,9 @@ pub fn run() {
             commands::payments::owner_summaries,
             commands::payments::year_summary,
             commands::payments::year_overview,
+            commands::documents::render_document,
+            commands::documents::save_document,
+            commands::documents::reveal_in_folder,
             commands::payments::payment_history,
             commands::payments::open_previous_year,
         ])

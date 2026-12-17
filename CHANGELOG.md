@@ -7,6 +7,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Receipts as PDF, in the original app's layout (logo, residence, bill-to, receipt details, line
+  item, totals, bank details), "ANNULÉ" watermark on voided receipts. Opened from the payments
+  list, a unit's panel, or right after recording a payment ("Afficher le reçu").
+- Rapport du syndic: one PDF per fiscal year with summary figures, units by status, collection
+  rate per category, collections per month, and a table per category. Written to
+  `Documents\Syndic Manager\Rapport du syndic <année>.pdf` and replaced at each generation.
+- Document preview inside the app with Imprimer, Enregistrer sous… and Ouvrir le dossier.
+- Aperçu: cumulative collections chart against the year's dues and the previous year, units by
+  status, progress per category, latest payments, and the units to follow up.
+- Paramètres › Logements: units grouped by block, each block collapsible.
+- Launch screen shown from the first frame while the app loads.
+
+### Changed
+- Interface type is IBM Plex Sans (codes and receipt numbers in IBM Plex Mono).
+- Recettes views renamed "Paiements" (this year's payments) and "Toutes les années" (history grid).
+
 - Payments: record (Ctrl N or "Nouveau paiement"), edit and void with a reason, for any fiscal
   year. Receipt numbers `PREFIX-YEAR-0001`, never reused; voided payments stay in the history.
 - Recettes: residence plan by category and block with status per unit, owners view, payment

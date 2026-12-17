@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus } from '@lucide/svelte'
+  import { FileText, Plus } from '@lucide/svelte'
   import { t } from '../i18n/index.svelte'
   import { app } from '../stores/app.svelte'
   import Button from './Button.svelte'
@@ -12,6 +12,17 @@
   <h1 class="min-w-0 flex-1 truncate text-[15px] font-medium text-fg">{title}</h1>
   <div class="flex shrink-0 items-center gap-2">
     <YearSelect />
+    {#if app.page === 'apercu' || app.page === 'recettes'}
+      <Button
+        disabled={app.unitCount === 0}
+        title={t('topbar.report_hint', { year: app.year })}
+        aria-label={t('topbar.report')}
+        onclick={() => app.openDocument({ kind: 'report', year: app.year }, t('doc.report_title', { year: app.year }))}
+      >
+        <FileText size={16} strokeWidth={1.5} />
+        <span class="hidden @3xl:inline">{t('topbar.report')}</span>
+      </Button>
+    {/if}
     <Button
       variant="primary"
       disabled={app.unitCount === 0}
