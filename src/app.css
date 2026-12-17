@@ -115,3 +115,23 @@
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
 }
+
+/*
+ * Cards entering after a tab or page switch: a short fade and 6px rise, staggered by --i
+ * (capped so long lists never wait). Transform and opacity only.
+ */
+.rise {
+  animation: rise 320ms var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 16) * 18ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}

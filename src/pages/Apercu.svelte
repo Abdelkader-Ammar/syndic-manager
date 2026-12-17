@@ -79,23 +79,23 @@
 
 <div class="grid grid-cols-1 gap-4 @lg:grid-cols-2 @5xl:grid-cols-4">
   <StatCard
-    label={t('overview.collected')}
+    label={t('overview.collected')} index={0}
     amount={s?.collected ?? null}
     meta={s && s.due > 0 ? t('overview.rate', { rate: percent(s.collected, s.due) }) : t('overview.fiscal_year', { year: app.year })}
     {loading}
   />
   <StatCard
-    label={t('overview.outstanding')}
+    label={t('overview.outstanding')} index={1}
     amount={s?.outstanding ?? null}
     meta={app.unitCount ? tn('overview.unpaid', owing) : t('overview.no_units')}
     {loading}
   />
-  <StatCard label={t('overview.balance')} amount={s?.balance ?? null} meta={t('overview.carry_included')} {loading} />
-  <StatCard label={t('overview.arrears')} amount={s?.arrears ?? null} meta={t('overview.previous_years')} {loading} />
+  <StatCard label={t('overview.balance')} index={2} amount={s?.balance ?? null} meta={t('overview.carry_included')} {loading} />
+  <StatCard label={t('overview.arrears')} index={3} amount={s?.arrears ?? null} meta={t('overview.previous_years')} {loading} />
 </div>
 
 <div class="mt-4 grid grid-cols-1 gap-4 @5xl:grid-cols-3">
-  <section class="card flex flex-col @5xl:col-span-2">
+  <section style="--i: 4" class="card rise flex flex-col @5xl:col-span-2">
     <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 pt-4">
       <div class="min-w-0">
         <h2 class="text-[15px] font-medium text-fg">{t('overview.chart_title')}</h2>
@@ -119,7 +119,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section style="--i: 5" class="card rise">
     <header class="px-5 pt-4">
       <h2 class="text-[15px] font-medium text-fg">{t('overview.status_title')}</h2>
       <p class="mt-0.5 text-[13px] text-fg-3">{tn('overview.units', app.unitCount)}</p>
@@ -135,7 +135,7 @@
 </div>
 
 <div class="mt-4 grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
-  <section class="card">
+  <section style="--i: 6" class="card rise">
     <header class="px-5 pt-4 pb-2">
       <h2 class="text-[15px] font-medium text-fg">{t('overview.by_category')}</h2>
     </header>
@@ -166,7 +166,7 @@
     {/if}
   </section>
 
-  <section class="card">
+  <section style="--i: 7" class="card rise">
     <header class="flex items-center justify-between px-5 pt-4 pb-2">
       <h2 class="text-[15px] font-medium text-fg">{t('overview.recent')}</h2>
       <button class="link flex items-center gap-1 text-[13px] font-medium text-accent-ink" onclick={() => app.openIncome('journal')}>
@@ -196,7 +196,7 @@
     {/if}
   </section>
 
-  <section class="card @3xl:col-span-2 @6xl:col-span-1">
+  <section style="--i: 8" class="card rise @3xl:col-span-2 @6xl:col-span-1">
     <header class="flex items-center justify-between px-5 pt-4 pb-2">
       <h2 class="text-[15px] font-medium text-fg">{t('overview.follow')}</h2>
       {#if data && data.toFollowCount}<span class="text-xs tabular-nums text-fg-3">{tn('overview.units', data.toFollowCount)}</span>{/if}

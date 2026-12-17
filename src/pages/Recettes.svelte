@@ -50,6 +50,8 @@
     (!q || fold(`${b.code} ${b.ownerName ?? ''} ${b.block}`).includes(q))
 
   const shownUnits = $derived((balances ?? []).filter(unitMatches))
+  /** Position of each tile, for the staggered entrance. */
+  const order = $derived(new Map(shownUnits.map((u, i) => [u.unitId, i])))
   /** Category → block → units, in the database order. Blocks only for categories set "Par bloc". */
   const plan = $derived.by(() => {
     const groups: { id: number; name: string; color: string; blocks: { name: string; units: UnitBalance[] }[] }[] = []
@@ -132,6 +134,8 @@
   </div>
 </div>
 
+<!-- Re-mounted on each view switch so the cards play their entrance. -->
+{#key view}
 {#if balances !== null && balances.length === 0}
   <div class="rounded-card border border-line bg-card shadow-sm">
     <EmptyState icon={Building2} title={t('income.empty_title')} text={t('income.empty_text')}>
@@ -162,8 +166,8 @@
               <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
                 {#each block.units as u (u.unitId)}
                   <button
-                    class="tile flex flex-col items-start gap-1 rounded-control border border-line bg-card px-3 py-2.5 text-left shadow-sm hover:border-line-strong"
-                    style="border-left: 3px solid {STATUS_COLOR[u.status]}"
+                    class="tile rise flex flex-col items-start gap-1 rounded-control border border-line bg-card px-3 py-2.5 text-left shadow-sm hover:border-line-strong"
+                    style="border-left: 3px solid {STATUS_COLOR[u.status]}; --i: {order.get(u.unitId) ?? 0}"
                     onclick={() => openUnit(u.unitId)}
                   >
                     <span class="font-mono text-sm font-medium text-fg">{u.code}</span>
@@ -187,9 +191,10 @@
     <div class="rounded-card border border-line bg-card"><SkeletonRows rows={6} cols={4} /></div>
   {:else}
     <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
-      {#each shownOwners as o (o.ownerId)}
+      {#each shownOwners as o, i (o.ownerId)}
         <button
-          class="tile flex flex-col gap-2 rounded-card border border-line bg-card p-4 text-left shadow-sm hover:border-line-strong"
+          class="tile rise flex flex-col gap-2 rounded-card border border-line bg-card p-4 text-left shadow-sm hover:border-line-strong"
+          style="--i: {i}"
           onclick={() => {
             sheetOwner = o
             ownerSheetOpen = true
@@ -210,7 +215,7 @@
     </div>
   {/if}
 {:else if view === 'journal'}
-  <section class="overflow-hidden rounded-card border border-line bg-card shadow-sm">
+  <section class="rise overflow-hidden rounded-card border border-line bg-card shadow-sm">
     {#if payments === null}
       <SkeletonRows rows={6} cols={6} />
     {:else if shownPayments.length === 0}
@@ -258,7 +263,7 @@
     {/if}
   </section>
 {:else}
-  <section class="overflow-hidden rounded-card border border-line bg-card shadow-sm">
+  <section class="rise overflow-hidden rounded-card border border-line bg-card shadow-sm">
     {#if history === null}
       <SkeletonRows rows={8} cols={5} />
     {:else}
@@ -314,6 +319,7 @@
     {/if}
   </section>
 {/if}
+{/key}
 
 <UnitSheet bind:open={unitSheetOpen} unitId={sheetUnit} />
 
