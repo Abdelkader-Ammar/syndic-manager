@@ -30,14 +30,27 @@
   const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const q = $derived(fold(query.trim()))
   const shownUnits = $derived(q ? units.filter((u) => fold(`${u.code} ${u.block} ${u.categoryName} ${u.ownerName ?? ''}`).includes(q)) : units)
-  /** Units grouped by block, blocks in natural order (A2 before A10), units in list order. */
+  /**
+   * Units by category (in category order); categories set "Par bloc" are split into blocks
+   * in natural order (A2 before A10). Units keep their list order.
+   */
   const blocks = $derived.by(() => {
-    const map = new Map<string, Unit[]>()
-    for (const x of shownUnits) map.set(x.block, [...(map.get(x.block) ?? []), x])
-    return [...map.entries()]
-      .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, undefined, { numeric: true })))
-      .map(([name, list]) => ({ name, units: list }))
+    const out: { key: string; name: string; category: string; color: string; units: Unit[] }[] = []
+    for (const c of categories) {
+      const mine = shownUnits.filter((x) => x.categoryId === c.id)
+      if (!mine.length) continue
+      if (!c.groupByBlock) {
+        out.push({ key: `${c.id}`, name: '', category: c.name, color: c.color, units: mine })
+        continue
+      }
+      const names = [...new Set(mine.map((x) => x.block))].sort((a, b) =>
+        a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, undefined, { numeric: true }),
+      )
+      for (const n of names) out.push({ key: `${c.id}:${n}`, name: n, category: c.name, color: c.color, units: mine.filter((x) => x.block === n) })
+    }
+    return out
   })
+  const grouped = (b: { key: string }) => b.key.includes(':')
   let collapsed = $state<Record<string, boolean>>({})
   const shownOwners = $derived(q ? owners.filter((o) => fold(`${o.fullName} ${o.phone ?? ''} ${o.email ?? ''}`).includes(q)) : owners)
 
@@ -196,24 +209,29 @@
           <thead>
             <tr>
               <th class="w-32 pl-6">{t('units.col_unit')}</th>
-              <th>{t('units.col_category')}</th>
               <th>{t('units.col_owner')}</th>
               <th class="w-24">{t('units.col_status')}</th>
               <th class="w-14 pr-4"></th>
             </tr>
           </thead>
           <tbody>
-            {#each blocks as b (b.name)}
-              {@const open = q !== '' || !collapsed[b.name]}
+            {#each blocks as b (b.key)}
+              {@const open = q !== '' || !collapsed[b.key]}
               <tr class="block-row">
-                <td colspan="5" class="p-0">
+                <td colspan="4" class="p-0">
                   <button
                     class="flex h-10 w-full items-center gap-2 pr-4 pl-5 text-left text-[13px] transition-colors duration-150 hover:bg-raised"
                     aria-expanded={open}
-                    onclick={() => (collapsed[b.name] = !collapsed[b.name])}
+                    onclick={() => (collapsed[b.key] = !collapsed[b.key])}
                   >
                     <ChevronRight size={16} strokeWidth={1.5} class="shrink-0 text-fg-3 transition-transform duration-150 {open ? 'rotate-90' : ''}" />
-                    <span class="font-medium text-fg">{b.name ? t('units.block_title', { block: b.name }) : t('units.no_block')}</span>
+                    <span class="size-2 shrink-0 rounded-full" style="background:{b.color}"></span>
+                    {#if grouped(b)}
+                      <span class="font-medium text-fg">{b.name ? t('units.block_title', { block: b.name }) : t('units.no_block')}</span>
+                      <span class="text-fg-2">{b.category}</span>
+                    {:else}
+                      <span class="font-medium text-fg">{b.category}</span>
+                    {/if}
                     <span class="text-fg-3">{tn('overview.units', b.units.length)}</span>
                   </button>
                 </td>
@@ -222,7 +240,6 @@
             {#each b.units as x (x.id)}
               <tr class={x.active ? '' : 'text-fg-3'}>
                 <td class="pl-11 font-mono">{x.code}</td>
-                <td><span class="flex items-center gap-2.5"><span class="size-2 shrink-0 rounded-full" style="background:{x.categoryColor}"></span>{x.categoryName}</span></td>
                 <td class={x.ownerName ? '' : 'text-fg-3'}>{x.ownerName ?? t('units.no_owner')}</td>
                 <td class="text-fg-2">{x.active ? t('units.active') : t('units.inactive')}</td>
                 <td class="pr-4"><IconButton icon={Pencil} label={t('units.edit', { code: x.code })} onclick={() => editUnit(x)} /></td>
@@ -230,7 +247,7 @@
             {/each}
               {/if}
             {:else}
-              <tr><td colspan="5" class="pl-6 text-fg-3">{t('common.no_results', { q: query })}</td></tr>
+              <tr><td colspan="4" class="pl-6 text-fg-3">{t('common.no_results', { q: query })}</td></tr>
             {/each}
           </tbody>
         </table>

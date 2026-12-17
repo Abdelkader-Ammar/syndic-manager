@@ -50,14 +50,15 @@
     (!q || fold(`${b.code} ${b.ownerName ?? ''} ${b.block}`).includes(q))
 
   const shownUnits = $derived((balances ?? []).filter(unitMatches))
-  /** Category → block → units, in the database order. */
+  /** Category → block → units, in the database order. Blocks only for categories set "Par bloc". */
   const plan = $derived.by(() => {
     const groups: { id: number; name: string; color: string; blocks: { name: string; units: UnitBalance[] }[] }[] = []
     for (const b of shownUnits) {
       let g = groups.find((x) => x.id === b.categoryId)
       if (!g) groups.push((g = { id: b.categoryId, name: b.categoryName, color: b.categoryColor, blocks: [] }))
-      let block = g.blocks.find((x) => x.name === b.block)
-      if (!block) g.blocks.push((block = { name: b.block, units: [] }))
+      const blockName = b.groupByBlock ? b.block : ''
+      let block = g.blocks.find((x) => x.name === blockName)
+      if (!block) g.blocks.push((block = { name: blockName, units: [] }))
       block.units.push(b)
     }
     return groups
@@ -273,13 +274,17 @@
           <tbody>
             {#each shownHistory as r, i (r.unitId)}
               {@const prev = shownHistory[i - 1]}
-              {#if !prev || prev.block !== r.block || prev.categoryName !== r.categoryName}
+              {#if !prev || prev.categoryName !== r.categoryName || (r.groupByBlock && prev.block !== r.block)}
                 <tr class="block-row">
                   <td colspan={2 + history.years.length} class="py-2 pl-6 text-[13px]">
                     <span class="sticky left-6 flex items-center gap-2">
                       <span class="size-2 shrink-0 rounded-full" style="background:{r.categoryColor}"></span>
-                      <span class="font-medium text-fg">{r.block ? t('units.block_title', { block: r.block }) : t('units.no_block')}</span>
-                      <span class="text-fg-3">{r.categoryName}</span>
+                      {#if r.groupByBlock}
+                        <span class="font-medium text-fg">{r.block ? t('units.block_title', { block: r.block }) : t('units.no_block')}</span>
+                        <span class="text-fg-3">{r.categoryName}</span>
+                      {:else}
+                        <span class="font-medium text-fg">{r.categoryName}</span>
+                      {/if}
                     </span>
                   </td>
                 </tr>

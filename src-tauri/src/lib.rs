@@ -65,6 +65,7 @@ pub fn run() {
             commands::residence::list_categories,
             commands::residence::create_category,
             commands::residence::update_category,
+            commands::residence::set_category_grouping,
             commands::residence::delete_category,
             commands::residence::set_category_fee,
             commands::residence::list_owners,

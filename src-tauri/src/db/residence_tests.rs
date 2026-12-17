@@ -224,3 +224,24 @@ fn logo_rejects_unknown_mime() {
     let (_t, c) = fresh();
     assert!(is_validation(assets::set_logo(&c, "application/pdf", &[1])));
 }
+
+#[test]
+fn block_grouping_is_off_by_default_and_set_per_category() {
+    let (_t, c) = fresh();
+    let flats = categories::create(&c, "Logement collectif", "#000000").unwrap();
+    let villas = categories::create(&c, "Villas", "#000000").unwrap();
+    assert!(
+        categories::list(&c, 2026)
+            .unwrap()
+            .iter()
+            .all(|x| !x.group_by_block)
+    );
+    categories::set_group_by_block(&c, flats, true).unwrap();
+    let list = categories::list(&c, 2026).unwrap();
+    assert!(list.iter().find(|x| x.id == flats).unwrap().group_by_block);
+    assert!(!list.iter().find(|x| x.id == villas).unwrap().group_by_block);
+    units::create(&c, &unit("A-1-1", "", flats)).unwrap();
+    years::ensure(&c, 2026).unwrap();
+    let b = &ledger::unit_balances(&c, 2026).unwrap()[0];
+    assert!(b.group_by_block);
+}

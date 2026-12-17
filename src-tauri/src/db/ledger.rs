@@ -14,6 +14,7 @@ struct UnitInfo {
     category_id: i64,
     category_name: String,
     category_color: String,
+    group_by_block: bool,
     owner_id: Option<i64>,
     owner_name: Option<String>,
     active: bool,
@@ -56,7 +57,7 @@ fn matrix(conn: &Connection) -> AppResult<Matrix> {
         .collect::<Result<Vec<i32>, _>>()?;
 
     let mut stmt = conn.prepare(
-        "SELECT u.id, u.code, u.block, u.category_id, c.name, c.color, u.owner_id, o.full_name, u.active
+        "SELECT u.id, u.code, u.block, u.category_id, c.name, c.color, u.owner_id, o.full_name, u.active, c.group_by_block
          FROM units u JOIN categories c ON c.id = u.category_id LEFT JOIN owners o ON o.id = u.owner_id
          ORDER BY c.sort_order, u.block, u.sort_order, u.code",
     )?;
@@ -72,6 +73,7 @@ fn matrix(conn: &Connection) -> AppResult<Matrix> {
                 owner_id: r.get(6)?,
                 owner_name: r.get(7)?,
                 active: r.get(8)?,
+                group_by_block: r.get(9)?,
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
@@ -127,6 +129,7 @@ pub struct UnitBalance {
     pub category_id: i64,
     pub category_name: String,
     pub category_color: String,
+    pub group_by_block: bool,
     pub owner_id: Option<i64>,
     pub owner_name: Option<String>,
     pub active: bool,
@@ -152,6 +155,7 @@ pub fn unit_balances(conn: &Connection, year: i32) -> AppResult<Vec<UnitBalance>
                 category_id: u.category_id,
                 category_name: u.category_name.clone(),
                 category_color: u.category_color.clone(),
+                group_by_block: u.group_by_block,
                 owner_id: u.owner_id,
                 owner_name: u.owner_name.clone(),
                 active: u.active,
@@ -279,6 +283,7 @@ pub struct HistoryRow {
     pub owner_name: Option<String>,
     pub category_name: String,
     pub category_color: String,
+    pub group_by_block: bool,
     pub cells: Vec<HistoryCell>,
 }
 
@@ -301,6 +306,7 @@ pub fn history(conn: &Connection) -> AppResult<History> {
             owner_name: u.owner_name.clone(),
             category_name: u.category_name.clone(),
             category_color: u.category_color.clone(),
+            group_by_block: u.group_by_block,
             cells: m
                 .years
                 .iter()

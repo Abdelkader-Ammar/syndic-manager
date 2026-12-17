@@ -15,6 +15,8 @@ pub struct Category {
     /// Yearly fee in millimes for the requested year, if one is set.
     pub fee: Option<i64>,
     pub unit_count: i64,
+    /// Units of this category are shown block by block (Bloc A, Bloc B…).
+    pub group_by_block: bool,
 }
 
 /// Muted colours given to categories created implicitly (Excel paste, legacy import).
@@ -25,7 +27,7 @@ pub const PALETTE: &[&str] = &[
 pub fn list(conn: &Connection, year: i32) -> AppResult<Vec<Category>> {
     let mut stmt = conn.prepare(
         "SELECT c.id, c.name, c.color, c.sort_order, f.amount,
-                (SELECT count(*) FROM units u WHERE u.category_id = c.id)
+                (SELECT count(*) FROM units u WHERE u.category_id = c.id), c.group_by_block
          FROM categories c
          LEFT JOIN year_fees f ON f.category_id = c.id AND f.year = ?1
          ORDER BY c.sort_order, c.id",
@@ -38,6 +40,7 @@ pub fn list(conn: &Connection, year: i32) -> AppResult<Vec<Category>> {
             sort_order: r.get(3)?,
             fee: r.get(4)?,
             unit_count: r.get(5)?,
+            group_by_block: r.get(6)?,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -93,6 +96,14 @@ pub fn update(conn: &Connection, id: i64, name: &str, color: &str) -> AppResult<
     conn.execute(
         "UPDATE categories SET name = ?1, color = ?2 WHERE id = ?3",
         params![name, color, id],
+    )?;
+    Ok(())
+}
+
+pub fn set_group_by_block(conn: &Connection, id: i64, on: bool) -> AppResult<()> {
+    conn.execute(
+        "UPDATE categories SET group_by_block = ?1 WHERE id = ?2",
+        params![on, id],
     )?;
     Ok(())
 }

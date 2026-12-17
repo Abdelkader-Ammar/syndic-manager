@@ -20,6 +20,11 @@ pub fn create_category(state: State<'_, AppState>, name: String, color: String) 
 }
 
 #[tauri::command]
+pub fn set_category_grouping(state: State<'_, AppState>, id: i64, on: bool) -> AppResult<()> {
+    categories::set_group_by_block(&*state.conn()?, id, on)
+}
+
+#[tauri::command]
 pub fn update_category(
     state: State<'_, AppState>,
     id: i64,

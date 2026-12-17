@@ -452,6 +452,9 @@ export const fr = {
   'topbar.report_hint': "Génère « Rapport du syndic {year}.pdf » et remplace la version précédente",
   'units.block_title': "Bloc {block}",
   'units.no_block': "Sans bloc",
+  'categories.col_by_block': "Par bloc",
+  'categories.by_block_hint': "Afficher les logements bloc par bloc (Bloc A, Bloc B…), selon le bloc de chaque logement",
+  'categories.by_block_label': "Regrouper « {name} » par bloc",
 } as const
 
 export type Key = keyof typeof fr

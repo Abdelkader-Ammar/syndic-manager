@@ -202,3 +202,15 @@ fn snapshot_writes_a_named_copy_next_to_the_database() {
         .unwrap();
     assert_eq!(name, "Copie");
 }
+
+/// Opens a real database copy: `SYNDIC_MIGRATE_DB=… cargo test migrate_real_copy -- --ignored`.
+#[test]
+#[ignore]
+fn migrate_real_copy() {
+    let path =
+        std::path::PathBuf::from(std::env::var_os("SYNDIC_MIGRATE_DB").expect("SYNDIC_MIGRATE_DB"));
+    open(&path).unwrap();
+    let dir = path.parent().unwrap();
+    println!("{:?}", backups_in(dir));
+    assert_eq!(backups_in(dir).len(), 1);
+}

@@ -437,4 +437,7 @@ export const en: Record<Key, string> = {
   'topbar.report_hint': "Creates “Rapport du syndic {year}.pdf” and replaces the previous copy",
   'units.block_title': "Block {block}",
   'units.no_block': "No block",
+  'categories.col_by_block': "By block",
+  'categories.by_block_hint': "Show units block by block (Block A, Block B…), using each unit’s block",
+  'categories.by_block_label': "Group “{name}” by block",
 }

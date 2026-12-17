@@ -17,7 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Document preview inside the app with Imprimer, Enregistrer sous… and Ouvrir le dossier.
 - Aperçu: cumulative collections chart against the year's dues and the previous year, units by
   status, progress per category, latest payments, and the units to follow up.
-- Paramètres › Logements: units grouped by block, each block collapsible.
+- "Par bloc" switch per category (Paramètres › Catégories): its units are shown block by block
+  (Bloc A, Bloc B…) in Recettes, Toutes les années and Paramètres › Logements; other categories
+  stay in one group.
 - Launch screen shown from the first frame while the app loads.
 
 ### Changed

@@ -8,6 +8,7 @@
   import Field from '../../lib/components/Field.svelte'
   import IconButton from '../../lib/components/IconButton.svelte'
   import MoneyInput from '../../lib/components/MoneyInput.svelte'
+  import Switch from '../../lib/components/Switch.svelte'
   import SkeletonRows from '../../lib/components/SkeletonRows.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { CATEGORY_COLORS } from '../../lib/palette'
@@ -25,6 +26,17 @@
   let error = $state<string | null>(null)
   let busy = $state(false)
   let confirmDelete = $state(false)
+
+  async function setGrouping(c: Category, on: boolean) {
+    c.groupByBlock = on
+    try {
+      await api.setCategoryGrouping(c.id, on)
+      app.changed()
+    } catch (e) {
+      c.groupByBlock = !on
+      app.toast(errorText(e), 'error')
+    }
+  }
 
   async function load() {
     list = await api.listCategories(app.year)
@@ -108,6 +120,7 @@
           <tr>
             <th class="pl-6">{t('categories.col_name')}</th>
             <th class="num w-28">{t('categories.col_units')}</th>
+            <th class="w-28 text-center" title={t('categories.by_block_hint')}>{t('categories.col_by_block')}</th>
             <th class="num w-52">{t('categories.col_fee', { year: app.year })}</th>
             <th class="w-14 pr-4"></th>
           </tr>
@@ -119,6 +132,7 @@
                 <span class="flex items-center gap-2.5"><span class="size-2.5 shrink-0 rounded-full" style="background:{c.color}"></span>{c.name}</span>
               </td>
               <td class="num text-fg-2">{c.unitCount}</td>
+              <td class="text-center"><Switch checked={c.groupByBlock} label={t('categories.by_block_label', { name: c.name })} onchange={(on) => setGrouping(c, on)} /></td>
               <td class="py-1.5">
                 <div class="flex justify-end">
                   <MoneyInput compact label={t('categories.fee_label', { name: c.name })} value={c.fee} oncommit={(v) => setFee(c, v)} />

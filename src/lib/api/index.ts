@@ -17,6 +17,8 @@ export interface Category {
   sortOrder: number
   fee: number | null
   unitCount: number
+  /** Units shown block by block (Bloc A, Bloc B…). */
+  groupByBlock: boolean
 }
 
 export interface Owner {
@@ -120,6 +122,7 @@ export interface UnitBalance {
   categoryId: number
   categoryName: string
   categoryColor: string
+  groupByBlock: boolean
   ownerId: number | null
   ownerName: string | null
   active: boolean
@@ -252,6 +255,7 @@ export interface History {
     ownerName: string | null
     categoryName: string
     categoryColor: string
+    groupByBlock: boolean
     cells: HistoryCell[]
   }[]
 }
@@ -296,6 +300,7 @@ export const api = {
   listCategories: (year: number) => invoke<Category[]>('list_categories', { year }),
   createCategory: (name: string, color: string) => invoke<number>('create_category', { name, color }),
   updateCategory: (id: number, name: string, color: string) => invoke<void>('update_category', { id, name, color }),
+  setCategoryGrouping: (id: number, on: boolean) => invoke<void>('set_category_grouping', { id, on }),
   deleteCategory: (id: number) => invoke<void>('delete_category', { id }),
   setCategoryFee: (year: number, categoryId: number, amount: number) =>
     invoke<void>('set_category_fee', { year, categoryId, amount }),
