@@ -44,13 +44,36 @@ pub fn get_all(conn: &Connection) -> AppResult<BTreeMap<String, String>> {
     Ok(out)
 }
 
-/// Writes all values in one transaction. Fails without writing anything if any key is unknown.
+/// Checks the values that end up on receipts and amounts.
+fn validate(key: &str, value: &str) -> AppResult<()> {
+    let v = value.trim();
+    match key {
+        "receipt_prefix"
+            if v.is_empty() || v.len() > 8 || !v.chars().all(|c| c.is_ascii_alphanumeric()) =>
+        {
+            Err(AppError::validation("setting.prefix", &[]))
+        }
+        "currency_label" if v.is_empty() || v.chars().count() > 6 => {
+            Err(AppError::validation("setting.currency_label", &[]))
+        }
+        "currency_decimals" if !matches!(v, "0" | "2" | "3") => {
+            Err(AppError::validation("setting.decimals", &[]))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Writes all values in one transaction. Fails without writing anything if any key is unknown
+/// or a value is invalid.
 pub fn set_many(conn: &Connection, values: &BTreeMap<String, String>) -> AppResult<()> {
     if let Some(bad) = values
         .keys()
         .find(|k| !SETTING_KEYS.iter().any(|(known, _)| known == k))
     {
         return Err(AppError::InvalidSetting(bad.clone()));
+    }
+    for (k, v) in values {
+        validate(k, v)?;
     }
     super::savepoint(conn, || {
         let mut stmt = conn.prepare(

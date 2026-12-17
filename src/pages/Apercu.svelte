@@ -90,8 +90,8 @@
     meta={app.unitCount ? tn('overview.unpaid', owing) : t('overview.no_units')}
     {loading}
   />
-  <StatCard label={t('overview.balance')} index={2} amount={s?.balance ?? null} meta={t('overview.carry_included')} {loading} />
-  <StatCard label={t('overview.arrears')} index={3} amount={s?.arrears ?? null} meta={t('overview.previous_years')} {loading} />
+  <StatCard label={t('overview.balance')} index={2} amount={s?.balance ?? null} {loading} />
+  <StatCard label={t('overview.arrears')} index={3} amount={s?.arrears ?? null} {loading} />
 </div>
 
 <div class="mt-4 grid grid-cols-1 gap-4 @5xl:grid-cols-3">
@@ -99,7 +99,6 @@
     <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 pt-4">
       <div class="min-w-0">
         <h2 class="text-[15px] font-medium text-fg">{t('overview.chart_title')}</h2>
-        <p class="mt-0.5 text-[13px] text-fg-3">{t('overview.chart_desc')}</p>
       </div>
       {#if data}
         <ul class="flex items-center gap-4 text-xs text-fg-2">
@@ -122,7 +121,6 @@
   <section style="--i: 5" class="card rise">
     <header class="px-5 pt-4">
       <h2 class="text-[15px] font-medium text-fg">{t('overview.status_title')}</h2>
-      <p class="mt-0.5 text-[13px] text-fg-3">{tn('overview.units', app.unitCount)}</p>
     </header>
     <div class="px-5 pt-5 pb-5">
       {#if loading && !data}
@@ -149,14 +147,11 @@
               <span class="size-2 shrink-0 translate-y-[-1px] rounded-full" style="background: {c.color}"></span>
               <span class="min-w-0 flex-1 truncate text-fg">{c.name}</span>
               <span class="font-medium tabular-nums text-fg">{app.moneyShort(c.collected, false)}</span>
-              <span class="text-xs tabular-nums text-fg-3">/ {app.moneyShort(c.due)}</span>
+              <span class="text-fg-2 tabular-nums">/ {app.moneyShort(c.due)}</span>
+              <span class="w-11 text-right font-medium tabular-nums text-fg">{c.due > 0 ? percent(c.collected, c.due) : '—'}</span>
             </div>
             <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
               <div class="grow h-full rounded-full bg-accent" style="width: {c.due > 0 ? Math.min(100, (c.collected / c.due) * 100) : 0}%; animation-delay: {i * 60}ms"></div>
-            </div>
-            <div class="mt-1.5 flex justify-between text-xs text-fg-3">
-              <span class="tabular-nums">{c.due > 0 ? percent(c.collected, c.due) : t('overview.cat_none')}</span>
-              <span>{tn('overview.units', c.units)}{c.unpaid ? ` · ${tn('overview.cat_unpaid', c.unpaid)}` : ''}</span>
             </div>
           </li>
         {:else}
@@ -182,7 +177,6 @@
             <span class="w-14 shrink-0 truncate font-mono text-[13px] text-fg">{p.unitCode}</span>
             <div class="min-w-0 flex-1">
               <div class="truncate text-sm text-fg">{p.payerName ?? '—'}</div>
-              <div class="truncate font-mono text-[11px] text-fg-3">{p.receiptNo}</div>
             </div>
             <div class="text-right">
               <div class="text-sm font-medium tabular-nums text-fg">{app.moneyShort(p.amount)}</div>
@@ -199,7 +193,6 @@
   <section style="--i: 8" class="card rise @3xl:col-span-2 @6xl:col-span-1">
     <header class="flex items-center justify-between px-5 pt-4 pb-2">
       <h2 class="text-[15px] font-medium text-fg">{t('overview.follow')}</h2>
-      {#if data && data.toFollowCount}<span class="text-xs tabular-nums text-fg-3">{tn('overview.units', data.toFollowCount)}</span>{/if}
     </header>
     {#if loading && !data}
       <SkeletonRows rows={5} cols={3} />

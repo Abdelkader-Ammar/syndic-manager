@@ -123,7 +123,7 @@
     </div>
     <div class="flex flex-col gap-1.5">
       <label for="pay-year" class="text-[13px] font-medium text-fg-2">{t('payment.year')}</label>
-      <select id="pay-year" class="select " bind:value={year}>
+      <select id="pay-year" class="select" bind:value={year} disabled={!!editing} title={editing ? t('payment.year_locked_hint') : undefined}>
         {#each app.years as y (y)}<option value={y}>{y}</option>{/each}
       </select>
     </div>

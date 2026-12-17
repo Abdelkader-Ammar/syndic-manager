@@ -334,3 +334,14 @@ fn overview_of_first_year_has_no_previous() {
     let f = fixture();
     assert!(ledger::overview(&f.c, 2025).unwrap().previous.is_none());
 }
+
+#[test]
+fn edit_cannot_move_a_payment_to_another_year() {
+    let f = fixture();
+    let p = payments::create(&f.c, &pay(f.v1, 2026, 50_000)).unwrap();
+    assert!(is_validation(
+        payments::update(&f.c, p.id, &pay(f.v1, 2025, 50_000)),
+        "payment.year_locked"
+    ));
+    assert!(payments::update(&f.c, p.id, &pay(f.v1, 2026, 60_000)).is_ok());
+}

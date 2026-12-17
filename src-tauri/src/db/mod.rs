@@ -1,6 +1,7 @@
 //! SQLite access: opening, migrating and backing up the single data file.
 
 pub mod assets;
+pub mod backup;
 pub mod categories;
 pub mod ledger;
 pub mod migrations;
@@ -10,6 +11,8 @@ pub mod settings;
 pub mod units;
 pub mod years;
 
+#[cfg(test)]
+mod backup_tests;
 #[cfg(test)]
 mod payments_tests;
 #[cfg(test)]

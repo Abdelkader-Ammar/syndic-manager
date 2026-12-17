@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Building2, CalendarRange, Database, Info, Landmark, Monitor, Tags } from '@lucide/svelte'
+  import { Building2, CalendarRange, Database, FileText, Info, Landmark, Monitor, Tags } from '@lucide/svelte'
   import type { Component } from 'svelte'
   import { t, type Key } from '../lib/i18n/index.svelte'
   import { app, type SettingsSection } from '../lib/stores/app.svelte'
@@ -7,6 +7,7 @@
   import Affichage from './settings/Affichage.svelte'
   import Categories from './settings/Categories.svelte'
   import Communaute from './settings/Communaute.svelte'
+  import Documents from './settings/Documents.svelte'
   import Donnees from './settings/Donnees.svelte'
   import Exercices from './settings/Exercices.svelte'
   import Logements from './settings/Logements.svelte'
@@ -16,6 +17,7 @@
     { id: 'categories', label: 'settings.categories', icon: Tags, component: Categories },
     { id: 'logements', label: 'settings.units', icon: Building2, component: Logements },
     { id: 'exercices', label: 'settings.years', icon: CalendarRange, component: Exercices },
+    { id: 'documents', label: 'settings.documents', icon: FileText, component: Documents },
     { id: 'affichage', label: 'settings.display', icon: Monitor, component: Affichage },
     { id: 'donnees', label: 'settings.data', icon: Database, component: Donnees },
     { id: 'apropos', label: 'settings.about', icon: Info, component: APropos },

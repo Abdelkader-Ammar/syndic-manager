@@ -186,10 +186,15 @@ pub fn create(conn: &Connection, input: &PaymentInput) -> AppResult<Payment> {
     get(conn, id)
 }
 
-/// Edits a payment; the receipt number never changes. Voided payments cannot be edited.
+/// Edits a payment; the receipt number never changes. Voided payments cannot be edited, and the
+/// fiscal year is fixed because it is part of the receipt number (void and record again instead).
 pub fn update(conn: &Connection, id: i64, input: &PaymentInput) -> AppResult<Payment> {
-    if get(conn, id)?.voided {
+    let current = get(conn, id)?;
+    if current.voided {
         return Err(AppError::validation("payment.voided", &[]));
+    }
+    if current.fiscal_year != input.fiscal_year {
+        return Err(AppError::validation("payment.year_locked", &[]));
     }
     validate(conn, input)?;
     conn.execute(

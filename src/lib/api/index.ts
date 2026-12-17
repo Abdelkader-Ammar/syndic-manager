@@ -199,6 +199,16 @@ export interface Overview {
   toFollowCount: number
 }
 
+/** A copy of the database the app made by itself (before an upgrade, import or restore). */
+export interface SavedCopy {
+  path: string
+  name: string
+  kind: 'upgrade' | 'import' | 'restore'
+  /** Unix seconds. */
+  created: number
+  size: number
+}
+
 /** A printable document: a payment receipt or the syndic report for a year. */
 export type DocRef = { kind: 'receipt'; id: number } | { kind: 'report'; year: number }
 
@@ -341,6 +351,10 @@ export const api = {
   ownerSummaries: (year: number) => invoke<OwnerSummary[]>('owner_summaries', { year }),
   yearSummary: (year: number) => invoke<YearSummary>('year_summary', { year }),
   yearOverview: (year: number) => invoke<Overview>('year_overview', { year }),
+  createBackup: (path: string) => invoke<string>('create_backup', { path }),
+  listBackups: () => invoke<SavedCopy[]>('list_backups'),
+  restoreBackup: (path: string) => invoke<string>('restore_backup', { path }),
+  receiptPreview: (prefix: string, year: number) => invoke<string>('receipt_preview', { prefix, year }),
   renderDocument: (doc: DocRef) => invoke<RenderedDoc>('render_document', { doc }),
   saveDocument: (doc: DocRef, path: string) => invoke<string>('save_document', { doc, path }),
   revealInFolder: (path: string) => invoke<void>('reveal_in_folder', { path }),

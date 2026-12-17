@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Tween } from 'svelte/motion'
   import type { Status, YearSummary } from '../api'
-  import { i18n, t } from '../i18n/index.svelte'
+  import { t } from '../i18n/index.svelte'
   import { STATUS_COLOR, statusLabel } from '../labels'
   import { dur, ease } from '../motion'
   import CountUp from './CountUp.svelte'
@@ -43,8 +43,6 @@
   })
 
   let hover = $state<Status | null>(null)
-  const pct = (n: number) =>
-    new Intl.NumberFormat(i18n.locale === 'fr' ? 'fr-FR' : 'en-GB', { style: 'percent', maximumFractionDigits: 0 }).format(total ? n / total : 0)
 </script>
 
 <div class="flex flex-wrap items-center gap-x-8 gap-y-5">
@@ -84,7 +82,6 @@
         <span class="size-2.5 shrink-0 rounded-full" style="background: {STATUS_COLOR[p.status]}"></span>
         <span class="flex-1 truncate text-fg-2">{statusLabel(p.status)}</span>
         <span class="font-medium text-fg"><CountUp value={p.n} /></span>
-        <span class="w-10 text-right text-xs tabular-nums text-fg-3">{pct(p.n)}</span>
       </li>
     {/each}
   </ul>

@@ -6,7 +6,7 @@ import { applyTheme, watchSystemTheme } from '../theme/theme'
 
 export type IncomeView = 'plan' | 'owners' | 'journal' | 'history'
 export type Page = 'apercu' | 'recettes' | 'depenses' | 'parametres'
-export type SettingsSection = 'communaute' | 'categories' | 'logements' | 'exercices' | 'affichage' | 'donnees' | 'apropos'
+export type SettingsSection = 'communaute' | 'categories' | 'logements' | 'exercices' | 'documents' | 'affichage' | 'donnees' | 'apropos'
 
 export interface Toast {
   id: number

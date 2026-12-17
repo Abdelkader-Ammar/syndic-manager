@@ -1,6 +1,7 @@
 //! Thin IPC layer: no SQL here, only calls into `db` / `domain`.
 
 pub mod assets;
+pub mod backup;
 pub mod documents;
 pub mod import;
 pub mod payments;

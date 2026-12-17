@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Backups: "Créer une sauvegarde…" writes the whole residence to one file; "Restaurer" puts back
+  that file or any automatic copy (made before updates, imports and restores), after saving the
+  current data first.
+- Paramètres › Reçus et monnaie: receipt number prefix with the next number shown, receipt footer,
+  currency symbol and decimals (3, 2 or 0), and the folder where documents are written.
 - Receipts as PDF, in the original app's layout (logo, residence, bill-to, receipt details, line
   item, totals, bank details), "ANNULÉ" watermark on voided receipts. Opened from the payments
   list, a unit's panel, or right after recording a payment ("Afficher le reçu").
@@ -23,6 +28,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Launch screen shown from the first frame while the app loads.
 
 ### Changed
+- A payment's fiscal year can no longer be changed when editing it (it is part of the receipt
+  number); void it and record it again instead.
+- Aperçu: fewer secondary lines; collection rate shown next to each category.
 - Interface type is IBM Plex Sans (codes and receipt numbers in IBM Plex Mono).
 - Recettes views renamed "Paiements" (this year's payments) and "Toutes les années" (history grid).
 
