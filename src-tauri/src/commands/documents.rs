@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State};
 
 /// Folder created next to the user's documents when no folder is set in Paramètres.
-const DOCUMENTS_FOLDER: &str = "Syndic Manager";
+const DOCUMENTS_FOLDER: &str = "Syndika";
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]

@@ -1,6 +1,6 @@
 [package]
 name = "syndic-manager"
-version = "1.0.0"
+version = "1.1.0"
 description = "Gestion des cotisations, reçus et bilan d'une résidence"
 authors = ["Abdelkader Ammar"]
 license = "MIT"

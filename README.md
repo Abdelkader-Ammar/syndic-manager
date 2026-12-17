@@ -1,4 +1,6 @@
-# Syndic Manager
+<img src="docs/logo.png" width="80" alt="" />
+
+# Syndika
 
 Application Windows pour gérer les cotisations annuelles d'une résidence : qui a payé, ce qui reste
 à encaisser, les reçus et le rapport du syndic de chaque exercice. Tout reste sur votre ordinateur.
@@ -29,7 +31,7 @@ Application Windows pour gérer les cotisations annuelles d'une résidence : qui
 
 ## Installation
 
-1. Téléchargez `Syndic.Manager_<version>_x64-setup.exe` depuis la page
+1. Téléchargez `Syndika_<version>_x64-setup.exe` depuis la page
    [Releases](../../releases/latest).
 2. Lancez-le. L'installation se fait pour l'utilisateur courant, sans droits administrateur.
 3. Au premier lancement, l'assistant vous guide : identité de la résidence, cotisations, logements.
@@ -45,7 +47,7 @@ ordinateur ». Cliquez sur **Informations complémentaires** puis **Exécuter qu
 - **Paramètres › Données** : créez une sauvegarde à garder hors de l'ordinateur, ou restaurez-en une.
 - Avant chaque mise à jour du format, import ou restauration, une copie est faite automatiquement à
   côté du fichier ; elle apparaît dans la liste « Restaurer ».
-- Les documents sont enregistrés dans `Documents\Syndic Manager` (modifiable dans
+- Les documents sont enregistrés dans `Documents\Syndika` (modifiable dans
   **Paramètres › Reçus et monnaie**).
 
 ## Développement

@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
+### Changed
+- The app is now called **Syndika**, with a new icon (a Tunisian door) that fills the whole tile.
+  Your data stays where it was (`%APPDATA%\SyndicManager`).
+- New documents are written to `Documents\Syndika`.
+
 ## [1.0.0] - 2026-12-17
 
 First release.

@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Syndic Manager",
+  "productName": "Syndika",
   "version": "../package.json",
   "identifier": "com.abdelkaderammar.syndicmanager",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Syndic Manager",
+        "title": "Syndika",
         "width": 1280,
         "height": 800,
         "minWidth": 1100,

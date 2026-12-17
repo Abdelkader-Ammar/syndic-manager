@@ -12,6 +12,7 @@ use std::path::Path;
 use tauri::Manager;
 
 /// Folder name under %APPDATA% that holds the user's data.
+/// Kept from the first release (when the app was called Syndic Manager) so existing data is found.
 const DATA_FOLDER: &str = "SyndicManager";
 pub(crate) const DB_FILE: &str = "syndic.db";
 
@@ -110,5 +111,5 @@ pub fn run() {
             commands::payments::open_previous_year,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Syndic Manager");
+        .expect("error while running Syndika");
 }

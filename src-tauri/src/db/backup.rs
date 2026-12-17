@@ -71,7 +71,7 @@ pub fn list_copies(db_path: &Path) -> AppResult<Vec<SavedCopy>> {
     Ok(out)
 }
 
-/// Opens `src` read-only and checks it is a Syndic Manager database this version can read.
+/// Opens `src` read-only and checks it is a Syndika database this version can read.
 fn open_valid(src: &Path) -> AppResult<Connection> {
     let invalid = || AppError::validation("backup.invalid", &[]);
     let c = Connection::open_with_flags(src, OpenFlags::SQLITE_OPEN_READ_ONLY)

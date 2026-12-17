@@ -1,4 +1,4 @@
-# One-time developer setup for Syndic Manager on Windows.
+# One-time developer setup for Syndika on Windows.
 # Installs what is missing (Visual Studio C++ Build Tools, Rust, Node.js) with winget, then npm ci.
 # Usage:  powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 

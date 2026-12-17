@@ -41,7 +41,7 @@ jobs:
           {
             echo 'notes<<EOF'
             cat release-notes.md
-            printf '\nInstallez **Syndic.Manager_%s_x64-setup.exe** ci-dessous.\n' "$version"
+            printf '\nInstallez **Syndika_%s_x64-setup.exe** ci-dessous.\n' "$version"
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
         id: notes
@@ -51,7 +51,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: Syndic Manager ${{ github.ref_name }}
+          releaseName: Syndika ${{ github.ref_name }}
           releaseBody: ${{ steps.notes.outputs.notes }}
           releaseDraft: false
           prerelease: false

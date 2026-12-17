@@ -6,7 +6,7 @@
 
 <section class="max-w-[760px] rounded-card border border-line bg-card shadow-sm">
   <header class="border-b border-line px-6 py-4">
-    <h2 class="text-[15px] font-medium text-fg">Syndic Manager</h2>
+    <h2 class="text-[15px] font-medium text-fg">Syndika</h2>
     <p class="mt-0.5 text-sm text-fg-2">{t('about.description')}</p>
   </header>
   <dl class="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-x-4 gap-y-3 px-6 py-5 text-sm">

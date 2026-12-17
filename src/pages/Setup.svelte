@@ -107,7 +107,7 @@
 
 <div class="@container flex h-full">
   <aside class="hidden w-[260px] shrink-0 flex-col border-r border-line bg-sidebar px-6 py-8 @4xl:flex">
-    <div class="text-sm font-medium text-fg">Syndic Manager</div>
+    <div class="text-sm font-medium text-fg">Syndika</div>
     <div class="text-xs text-fg-3">{t('setup.subtitle')}</div>
     <ol class="mt-10 flex flex-col gap-1">
       {#each steps as s, i (s)}
