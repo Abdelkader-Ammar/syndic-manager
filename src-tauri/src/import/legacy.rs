@@ -56,10 +56,12 @@ pub struct LegacyReport {
     pub unit_count: usize,
     pub owners: Vec<OwnerGroup>,
     pub categories: Vec<CategoryPreview>,
-    /// Payments that will be imported, per fiscal year.
-    pub years: Vec<YearTotal>,
-    /// Years for which the user can confirm fees (payment years + current year).
-    pub fee_years: Vec<i32>,
+    /// Payments that will be imported, grouped by the year of their date.
+    pub dates_by_year: Vec<YearTotal>,
+    /// Fiscal year every group goes to unless the user says otherwise: the most frequent payment
+    /// year. The old app kept one year per file, so payments dated the year before are usually
+    /// paid in advance (e.g. December 2025 for 2026).
+    pub proposed_year: i32,
     /// Sum of every payment in the old database, in millimes.
     pub legacy_total: i64,
     /// Part of `legacy_total` that will not be imported (see warnings).
@@ -67,6 +69,14 @@ pub struct LegacyReport {
     pub warnings: Vec<String>,
     /// Set when the import cannot run; the UI shows it instead of the import button.
     pub blocking: Option<String>,
+}
+
+/// The fiscal year chosen for the payments dated in `date_year`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YearChoice {
+    pub date_year: i32,
+    pub fiscal_year: i32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -350,17 +360,54 @@ fn plan(src: &Source) -> Plan<'_> {
     out
 }
 
-fn year_totals(planned: &[Planned]) -> Vec<YearTotal> {
+/// Most frequent year among the payments (the later one on a tie); `fallback` when there are none.
+fn main_year(planned: &[Planned], fallback: i32) -> i32 {
+    by_date_year(planned)
+        .iter()
+        .max_by_key(|y| (y.count, y.year))
+        .map(|y| y.year)
+        .unwrap_or(fallback)
+}
+
+/// Fiscal year for each payment: the user's choice for its date year, else the file's main year.
+fn fiscal_years(planned: &[Planned], choices: &[YearChoice]) -> AppResult<Vec<i32>> {
+    for c in choices {
+        if !(1990..=2100).contains(&c.fiscal_year) {
+            return Err(AppError::validation(
+                "import.bad_year",
+                &[("year", &c.fiscal_year.to_string())],
+            ));
+        }
+    }
+    let default = main_year(planned, current_year());
+    Ok(planned
+        .iter()
+        .map(|p| {
+            choices
+                .iter()
+                .find(|c| c.date_year == p.year)
+                .map_or(default, |c| c.fiscal_year)
+        })
+        .collect())
+}
+
+/// Count and total per year for `(year, amount)` pairs, oldest year first.
+fn totals(items: impl IntoIterator<Item = (i32, i64)>) -> Vec<YearTotal> {
     let mut by_year: BTreeMap<i32, (usize, i64)> = BTreeMap::new();
-    for p in planned {
-        let e = by_year.entry(p.year).or_default();
+    for (year, amount) in items {
+        let e = by_year.entry(year).or_default();
         e.0 += 1;
-        e.1 += p.source.amount;
+        e.1 += amount;
     }
     by_year
         .into_iter()
         .map(|(year, (count, total))| YearTotal { year, count, total })
         .collect()
+}
+
+/// Payments grouped by the year of their date.
+fn by_date_year(planned: &[Planned]) -> Vec<YearTotal> {
+    totals(planned.iter().map(|p| (p.year, p.source.amount)))
 }
 
 fn proposed_fee(kind: &str, settings: &HashMap<String, String>) -> Option<i64> {
@@ -437,11 +484,6 @@ fn target_is_empty(target: &Connection) -> AppResult<bool> {
 pub fn inspect(src: &Connection, target: &Connection) -> AppResult<LegacyReport> {
     let source = read_source(src)?;
     let plan = plan(&source);
-    let years = year_totals(&plan.payments);
-    let mut fee_years: Vec<i32> = years.iter().map(|y| y.year).collect();
-    fee_years.push(current_year());
-    fee_years.sort_unstable();
-    fee_years.dedup();
     Ok(LegacyReport {
         community_name: source
             .settings
@@ -451,8 +493,8 @@ pub fn inspect(src: &Connection, target: &Connection) -> AppResult<LegacyReport>
         unit_count: source.residents.len(),
         owners: owner_groups(&source),
         categories: category_previews(&source),
-        years,
-        fee_years,
+        dates_by_year: by_date_year(&plan.payments),
+        proposed_year: main_year(&plan.payments, current_year()),
         legacy_total: plan.legacy_total,
         excluded_total: plan.excluded_total,
         warnings: plan.warnings,
@@ -460,13 +502,24 @@ pub fn inspect(src: &Connection, target: &Connection) -> AppResult<LegacyReport>
     })
 }
 
-pub fn apply(src: &Connection, target: &Connection, fees: &[FeeChoice]) -> AppResult<ImportResult> {
+pub fn apply(
+    src: &Connection,
+    target: &Connection,
+    fees: &[FeeChoice],
+    years: &[YearChoice],
+) -> AppResult<ImportResult> {
     if !target_is_empty(target)? {
         return Err(AppError::Validation(NOT_EMPTY.into()));
     }
     let source = read_source(src)?;
     let plan = plan(&source);
-    let expected = year_totals(&plan.payments);
+    let fiscal = fiscal_years(&plan.payments, years)?;
+    let expected = totals(
+        plan.payments
+            .iter()
+            .zip(&fiscal)
+            .map(|(p, y)| (*y, p.source.amount)),
+    );
     let previews = category_previews(&source);
 
     let tx = target.unchecked_transaction()?;
@@ -534,7 +587,7 @@ pub fn apply(src: &Connection, target: &Connection, fees: &[FeeChoice]) -> AppRe
 
     // Payments, receipt numbers kept verbatim
     let now = now_iso();
-    for p in &plan.payments {
+    for (p, fiscal_year) in plan.payments.iter().zip(&fiscal) {
         let s = p.source;
         let (unit_id, payer) = &unit_ids[&s.resident_id];
         let receipt_no = s
@@ -546,7 +599,7 @@ pub fn apply(src: &Connection, target: &Connection, fees: &[FeeChoice]) -> AppRe
             "INSERT INTO payments(unit_id, fiscal_year, amount, paid_on, method, note, payer_name, receipt_no,
                                   created_at, updated_at, legacy_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10)",
-            params![unit_id, p.year, s.amount, p.paid_on, map_method(&s.method), s.note, payer, receipt_no, created, s.id],
+            params![unit_id, fiscal_year, s.amount, p.paid_on, map_method(&s.method), s.note, payer, receipt_no, created, s.id],
         )?;
         result.payments += 1;
     }
@@ -717,12 +770,8 @@ fn find_unit(target: &Connection, code: &str) -> AppResult<Option<(i64, Option<S
 pub fn inspect_history(src: &Connection, target: &Connection) -> AppResult<HistoryReport> {
     let source = read_source(src)?;
     let plan = plan(&source);
-    let dates_by_year = year_totals(&plan.payments);
-    let proposed_year = dates_by_year
-        .iter()
-        .max_by_key(|y| (y.count, y.year))
-        .map(|y| y.year)
-        .unwrap_or(current_year() - 1);
+    let dates_by_year = by_date_year(&plan.payments);
+    let proposed_year = main_year(&plan.payments, current_year() - 1);
 
     let code_of: HashMap<i64, &str> = source
         .residents

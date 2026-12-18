@@ -264,7 +264,7 @@ export const fr = {
   'import.fees_title': 'Cotisations',
   'import.col_fee_year': 'Cotisation {year}',
   'import.owners_title': 'Propriétaires de plusieurs logements',
-  'import.payments_title': 'Paiements par exercice',
+  'import.payments_title': 'Paiements',
   'import.col_year': 'Exercice',
   'import.col_count': 'Paiements',
   'import.col_total': 'Total',
@@ -491,6 +491,10 @@ export const fr = {
   'update.check': 'Rechercher les mises à jour',
   'update.up_to_date': 'Vous avez la dernière version',
   'update.install_version': 'Installer {version}',
+  'import.col_paid_in': 'Payés en',
+  'import.fiscal_for': 'Exercice des paiements de {year}',
+  'import.advance_note': "Les paiements faits en avance comptent dans l'exercice choisi.",
+  'err.import.bad_year': 'Exercice invalide : {year}',
 } as const
 
 export type Key = keyof typeof fr

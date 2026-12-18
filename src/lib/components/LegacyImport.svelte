@@ -1,7 +1,7 @@
 <script lang="ts">
   import { CircleAlert, CircleCheck, FileUp } from '@lucide/svelte'
   import { open as openDialog } from '@tauri-apps/plugin-dialog'
-  import { api, errorText, type FeeChoice, type ImportResult, type LegacyReport } from '../api'
+  import { api, errorText, type FeeChoice, type ImportResult, type LegacyReport, type YearChoice } from '../api'
   import { t, tMessage } from '../i18n/index.svelte'
   import { app } from '../stores/app.svelte'
   import Button from './Button.svelte'
@@ -17,9 +17,26 @@
   let error = $state<string | null>(null)
   /** Fee per `category|year`, in millimes. */
   let fees = $state<Record<string, number | null>>({})
+  /** Fiscal year chosen for each year of payment date (advance payments go to the main year). */
+  let fiscalFor = $state<Record<number, number>>({})
 
   const feeKey = (category: string, year: number) => `${category}|${year}`
-  const paymentCount = $derived(report?.years.reduce((n, y) => n + y.count, 0) ?? 0)
+  const paymentCount = $derived(report?.datesByYear.reduce((n, y) => n + y.count, 0) ?? 0)
+  /** Fiscal years that will exist after the import, plus the current one: their fees are asked. */
+  const feeYears = $derived(report ? [...new Set([...Object.values(fiscalFor), new Date().getFullYear()])].sort((a, b) => a - b) : [])
+  /** Years offered in each "Exercice" selector. */
+  const yearOptions = $derived.by(() => {
+    if (!report) return []
+    const seen = report.datesByYear.map((y) => y.year).concat(report.proposedYear)
+    const from = Math.min(...seen) - 1
+    const to = Math.max(...seen, new Date().getFullYear()) + 1
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  })
+  // A fiscal year picked later gets the proposed fees, like the ones shown first.
+  $effect(() => {
+    if (!report) return
+    for (const c of report.categories) for (const y of feeYears) if (!(feeKey(c.name, y) in fees)) fees[feeKey(c.name, y)] = c.proposedFee
+  })
   const importedTotal = $derived(report ? report.legacyTotal - report.excludedTotal : 0)
   const multiOwners = $derived(report?.owners.filter((o) => o.units.length > 1) ?? [])
 
@@ -36,7 +53,8 @@
     report = null
     try {
       const r = await api.inspectLegacy(picked)
-      fees = Object.fromEntries(r.categories.flatMap((c) => r.feeYears.map((y) => [feeKey(c.name, y), c.proposedFee])))
+      fiscalFor = Object.fromEntries(r.datesByYear.map((y) => [y.year, r.proposedYear]))
+      fees = {}
       report = r
     } catch (e) {
       error = errorText(e)
@@ -52,12 +70,13 @@
     error = null
     try {
       const choices: FeeChoice[] = Object.entries(fees)
-        .filter(([, amount]) => amount !== null)
+        .filter(([key, amount]) => amount !== null && feeYears.includes(Number(key.slice(key.lastIndexOf('|') + 1))))
         .map(([key, amount]) => {
           const i = key.lastIndexOf('|')
           return { category: key.slice(0, i), year: Number(key.slice(i + 1)), amount: amount! }
         })
-      const result = await api.applyLegacy(path, choices)
+      const years: YearChoice[] = Object.entries(fiscalFor).map(([dateYear, fiscalYear]) => ({ dateYear: Number(dateYear), fiscalYear }))
+      const result = await api.applyLegacy(path, choices, years)
       onimported?.(result)
     } catch (e) {
       error = errorText(e)
@@ -116,7 +135,7 @@
               <tr>
                 <th class="pl-5">{t('categories.col_name')}</th>
                 <th class="num w-24">{t('categories.col_units')}</th>
-                {#each report.feeYears as y (y)}<th class="num w-48 pr-5">{t('import.col_fee_year', { year: y })}</th>{/each}
+                {#each feeYears as y (y)}<th class="num w-48 pr-5">{t('import.col_fee_year', { year: y })}</th>{/each}
               </tr>
             </thead>
             <tbody>
@@ -128,7 +147,7 @@
                     ></td
                   >
                   <td class="num text-fg-2">{c.unitCount}</td>
-                  {#each report.feeYears as y (y)}
+                  {#each feeYears as y (y)}
                     <td class="py-1.5 pr-5">
                       <div class="flex justify-end">
                         <MoneyInput compact label={t('import.col_fee_year', { year: y })} bind:value={fees[feeKey(c.name, y)]} />
@@ -144,27 +163,40 @@
 
       <section class="overflow-hidden rounded-card border border-line bg-card">
         <h3 class="border-b border-line px-5 py-3 text-sm font-medium text-fg">{t('import.payments_title')}</h3>
-        {#if report.years.length === 0}
+        {#if report.datesByYear.length === 0}
           <p class="px-5 py-3.5 text-sm text-fg-3">{t('import.no_payments')}</p>
         {:else}
           <table class="data-table">
-            <thead
-              ><tr
-                ><th class="pl-5">{t('import.col_year')}</th><th class="num">{t('import.col_count')}</th><th class="num pr-5"
-                  >{t('import.col_total')}</th
-                ></tr
-              ></thead
-            >
+            <thead>
+              <tr>
+                <th class="pl-5">{t('import.col_paid_in')}</th>
+                <th class="num">{t('import.col_count')}</th>
+                <th class="num">{t('import.col_total')}</th>
+                <th class="w-40 pr-5">{t('import.col_year')}</th>
+              </tr>
+            </thead>
             <tbody>
-              {#each report.years as y (y.year)}
+              {#each report.datesByYear as y (y.year)}
                 <tr>
                   <td class="pl-5 tabular-nums">{y.year}</td>
                   <td class="num">{y.count}</td>
-                  <td class="num pr-5">{app.money(y.total)}</td>
+                  <td class="num">{app.money(y.total)}</td>
+                  <td class="py-1.5 pr-5">
+                    <select
+                      class="select h-8 w-full tabular-nums"
+                      aria-label={t('import.fiscal_for', { year: y.year })}
+                      bind:value={fiscalFor[y.year]}
+                    >
+                      {#each yearOptions as o (o)}<option value={o}>{o}</option>{/each}
+                    </select>
+                  </td>
                 </tr>
               {/each}
             </tbody>
           </table>
+          {#if report.datesByYear.some((y) => fiscalFor[y.year] !== y.year)}
+            <p class="border-t border-line px-5 py-3 text-[13px] text-fg-2">{t('import.advance_note')}</p>
+          {/if}
           <p class="flex items-center gap-2 border-t border-line px-5 py-3 text-[13px] {report.excludedTotal ? 'text-warn' : 'text-fg-2'}">
             {#if report.excludedTotal}
               <CircleAlert size={14} strokeWidth={1.5} class="shrink-0" />

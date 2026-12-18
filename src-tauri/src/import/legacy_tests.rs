@@ -163,8 +163,9 @@ fn report_merges_owner_spellings() {
 fn report_years_and_totals_match_legacy_sum() {
     let (_t, src, target) = setup(&standard_payments());
     let r = inspect(&src, &target).unwrap();
+    assert_eq!(r.proposed_year, 2026);
     assert_eq!(
-        r.years,
+        r.dates_by_year,
         vec![
             YearTotal {
                 year: 2025,
@@ -193,7 +194,7 @@ fn report_flags_bad_dates_and_orphans_and_non_positive() {
     ]);
     let r = inspect(&src, &target).unwrap();
     assert_eq!(
-        r.years,
+        r.dates_by_year,
         vec![YearTotal {
             year: 2026,
             count: 2,
@@ -224,7 +225,7 @@ fn report_blocks_when_target_not_empty() {
     .unwrap();
     assert!(inspect(&src, &target).unwrap().blocking.is_some());
     assert!(matches!(
-        apply(&src, &target, &[]),
+        apply(&src, &target, &[], &[]),
         Err(AppError::Validation(_))
     ));
 }
@@ -235,7 +236,7 @@ fn apply_preserves_receipt_numbers_and_amounts() {
         p(1, 100.0, "2026-02-03", Some("VJ-202602-0001")),
         p(4, 80.0, "2026-03-01", None),
     ]);
-    let res = apply(&src, &target, &[]).unwrap();
+    let res = apply(&src, &target, &[], &[]).unwrap();
     assert_eq!(
         (res.units, res.owners, res.categories, res.payments),
         (4, 3, 4, 2)
@@ -293,9 +294,10 @@ fn apply_sets_counters_years_fees_settings() {
         year: 2026,
         amount: 100_000,
     }];
-    apply(&src, &target, &fees).unwrap();
+    apply(&src, &target, &fees, &[]).unwrap();
 
-    assert_eq!(db::years::list(&target).unwrap(), vec![2026, 2025]);
+    // The payment dated 2025-12-30 is an advance payment: it counts in 2026 with the others.
+    assert_eq!(db::years::list(&target).unwrap(), vec![2026]);
     let cats = db::categories::list(&target, 2026).unwrap();
     assert_eq!(
         cats.iter()
@@ -311,7 +313,7 @@ fn apply_sets_counters_years_fees_settings() {
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(counter, 2);
+    assert_eq!(counter, 3);
     let s = db::settings::get_all(&target).unwrap();
     assert_eq!(s["community_name"], "RESIDENCE TEST");
     assert_eq!(s["receipt_prefix"], "VJ");
@@ -327,7 +329,7 @@ fn apply_keeps_existing_community_name() {
         &[("community_name".to_string(), "Mon nom".to_string())].into(),
     )
     .unwrap();
-    apply(&src, &target, &[]).unwrap();
+    apply(&src, &target, &[], &[]).unwrap();
     assert_eq!(
         db::settings::get_all(&target).unwrap()["community_name"],
         "Mon nom"
@@ -350,7 +352,7 @@ fn apply_maps_methods() {
         mk("Versement"),
         mk("Autre"),
     ]);
-    apply(&src, &target, &[]).unwrap();
+    apply(&src, &target, &[], &[]).unwrap();
     let methods: Vec<String> = target
         .prepare("SELECT method FROM payments ORDER BY legacy_id")
         .unwrap()
@@ -367,9 +369,9 @@ fn apply_maps_methods() {
 #[test]
 fn apply_twice_refused() {
     let (_t, src, target) = setup(&standard_payments());
-    apply(&src, &target, &[]).unwrap();
+    apply(&src, &target, &[], &[]).unwrap();
     assert!(matches!(
-        apply(&src, &target, &[]),
+        apply(&src, &target, &[], &[]),
         Err(AppError::Validation(_))
     ));
 }
@@ -380,7 +382,7 @@ fn apply_rounds_real_amounts() {
         p(1, 79.9999999, "2026-01-01", Some("A")),
         p(2, 1300.0, "2026-01-01", Some("B")),
     ]);
-    apply(&src, &target, &[]).unwrap();
+    apply(&src, &target, &[], &[]).unwrap();
     let total: i64 = target
         .query_row("SELECT sum(amount) FROM payments", [], |r| r.get(0))
         .unwrap();
@@ -397,7 +399,7 @@ fn copy_to_temp_leaves_original_untouched() {
     {
         let src = open_source(&copy).unwrap();
         let target = db::open(&t.path().join("app.db")).unwrap();
-        apply(&src, &target, &[]).unwrap();
+        apply(&src, &target, &[], &[]).unwrap();
     }
     assert_ne!(copy, path);
     assert_eq!(std::fs::read(&path).unwrap(), before);
@@ -432,10 +434,10 @@ fn real_legacy_db_dry_run() {
         println!("  owner with {} units: {:?}", o.units.len(), o.units);
     }
     println!(
-        "years={:?} legacy_total={} excluded={} warnings={:?}",
-        r.years, r.legacy_total, r.excluded_total, r.warnings
+        "dates_by_year={:?} proposed_year={} legacy_total={} excluded={} warnings={:?}",
+        r.dates_by_year, r.proposed_year, r.legacy_total, r.excluded_total, r.warnings
     );
-    let res = apply(&src, &target, &[]).unwrap();
+    let res = apply(&src, &target, &[], &[]).unwrap();
     println!(
         "applied: units={} owners={} categories={} payments={}",
         res.units, res.owners, res.categories, res.payments
@@ -460,7 +462,7 @@ fn history_setup(
         SETTINGS,
     );
     let target = db::open(&t.path().join("app.db")).unwrap();
-    apply(&open_source(&p2026).unwrap(), &target, &[]).unwrap();
+    apply(&open_source(&p2026).unwrap(), &target, &[], &[]).unwrap();
     let p2025 = legacy_db_named(
         t.path(),
         "2025.db",
@@ -603,4 +605,62 @@ fn history_creates_year_sets_fees_and_leaves_settings() {
         b.iter().find(|u| u.code == "I-1").unwrap().status,
         Status::Paid
     );
+}
+
+fn fiscal_year_of(target: &Connection, receipt: &str) -> i32 {
+    target
+        .query_row(
+            "SELECT fiscal_year FROM payments WHERE receipt_no = ?1",
+            [receipt],
+            |r| r.get(0),
+        )
+        .unwrap()
+}
+
+#[test]
+fn advance_payments_count_in_the_main_year_by_default() {
+    let (_t, src, target) = setup(&standard_payments());
+    let res = apply(&src, &target, &[], &[]).unwrap();
+    assert_eq!(fiscal_year_of(&target, "VJ-202512-0003"), 2026);
+    assert_eq!(
+        res.years,
+        vec![YearTotal {
+            year: 2026,
+            count: 3,
+            total: 280_000
+        }]
+    );
+}
+
+#[test]
+fn each_date_year_can_go_to_a_chosen_fiscal_year() {
+    let (_t, src, target) = setup(&standard_payments());
+    let choices = [
+        YearChoice {
+            date_year: 2025,
+            fiscal_year: 2025,
+        },
+        YearChoice {
+            date_year: 2026,
+            fiscal_year: 2026,
+        },
+    ];
+    let res = apply(&src, &target, &[], &choices).unwrap();
+    assert_eq!(fiscal_year_of(&target, "VJ-202512-0003"), 2025);
+    assert_eq!(fiscal_year_of(&target, "VJ-202602-0001"), 2026);
+    assert_eq!(res.years.len(), 2);
+}
+
+#[test]
+fn an_impossible_fiscal_year_is_refused() {
+    let (_t, src, target) = setup(&standard_payments());
+    let choices = [YearChoice {
+        date_year: 2025,
+        fiscal_year: 25,
+    }];
+    assert!(matches!(
+        apply(&src, &target, &[], &choices),
+        Err(AppError::Validation(m)) if m.starts_with("import.bad_year")
+    ));
+    assert_eq!(db::years::list(&target).unwrap(), Vec::<i32>::new());
 }

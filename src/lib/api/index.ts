@@ -91,12 +91,20 @@ export interface LegacyReport {
   unitCount: number
   owners: { name: string; units: string[] }[]
   categories: { name: string; color: string; unitCount: number; proposedFee: number | null }[]
-  years: YearTotal[]
-  feeYears: number[]
+  /** Payments grouped by the year of their date. */
+  datesByYear: YearTotal[]
+  /** Fiscal year each group goes to unless changed (advance payments count in the main year). */
+  proposedYear: number
   legacyTotal: number
   excludedTotal: number
   warnings: string[]
   blocking: string | null
+}
+
+/** Fiscal year chosen for the payments dated in `dateYear`. */
+export interface YearChoice {
+  dateYear: number
+  fiscalYear: number
 }
 
 export interface FeeChoice {
@@ -337,7 +345,7 @@ export const api = {
   clearLogo: () => invoke<void>('clear_logo'),
 
   inspectLegacy: (path: string) => invoke<LegacyReport>('inspect_legacy', { path }),
-  applyLegacy: (path: string, fees: FeeChoice[]) => invoke<ImportResult>('apply_legacy', { path, fees }),
+  applyLegacy: (path: string, fees: FeeChoice[], years: YearChoice[]) => invoke<ImportResult>('apply_legacy', { path, fees, years }),
   inspectHistory: (path: string) => invoke<HistoryReport>('inspect_history', { path }),
   applyHistory: (path: string, year: number, fees: FeeChoice[]) => invoke<HistoryResult>('apply_history', { path, year, fees }),
 

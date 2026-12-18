@@ -2,7 +2,7 @@
 
 use crate::error::AppResult;
 use crate::import::legacy::{
-    self, FeeChoice, HistoryReport, HistoryResult, ImportResult, LegacyReport,
+    self, FeeChoice, HistoryReport, HistoryResult, ImportResult, LegacyReport, YearChoice,
 };
 use crate::state::AppState;
 use std::path::PathBuf;
@@ -31,9 +31,10 @@ pub fn apply_legacy(
     state: State<'_, AppState>,
     path: String,
     fees: Vec<FeeChoice>,
+    years: Vec<YearChoice>,
 ) -> AppResult<ImportResult> {
     let target = state.conn()?;
-    with_copy(&path, |src| legacy::apply(src, &target, &fees))
+    with_copy(&path, |src| legacy::apply(src, &target, &fees, &years))
 }
 
 #[tauri::command]

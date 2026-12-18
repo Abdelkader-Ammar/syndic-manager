@@ -252,7 +252,7 @@ export const en: Record<Key, string> = {
   'import.fees_title': 'Fees',
   'import.col_fee_year': '{year} fee',
   'import.owners_title': 'Owners of several units',
-  'import.payments_title': 'Payments by fiscal year',
+  'import.payments_title': 'Payments',
   'import.col_year': 'Fiscal year',
   'import.col_count': 'Payments',
   'import.col_total': 'Total',
@@ -475,4 +475,8 @@ export const en: Record<Key, string> = {
   'update.check': 'Check for Updates',
   'update.up_to_date': 'You have the latest version',
   'update.install_version': 'Install {version}',
+  'import.col_paid_in': 'Paid in',
+  'import.fiscal_for': 'Fiscal year for payments made in {year}',
+  'import.advance_note': 'Payments made in advance count in the fiscal year chosen.',
+  'err.import.bad_year': 'Invalid fiscal year: {year}',
 }
