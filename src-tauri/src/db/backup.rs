@@ -22,7 +22,8 @@ pub fn write_copy(conn: &Connection, dest: &Path) -> AppResult<()> {
 pub struct SavedCopy {
     pub path: String,
     pub name: String,
-    /// `upgrade` (before a new version), `import` (before an import), `restore` (before a restore).
+    /// `upgrade` (before a new version), `import` (before an import), `restore` (before a restore),
+    /// `delete` (before a fiscal year was deleted).
     pub kind: String,
     /// Unix seconds.
     pub created: i64,
@@ -51,6 +52,8 @@ pub fn list_copies(db_path: &Path) -> AppResult<Vec<SavedCopy>> {
             "import"
         } else if rest.starts_with("avant-restauration") {
             "restore"
+        } else if rest.starts_with("avant-suppression") {
+            "delete"
         } else {
             continue;
         };

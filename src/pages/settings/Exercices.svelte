@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { CalendarPlus, FileClock, History } from '@lucide/svelte'
+  import { CalendarPlus, FileClock, History, Trash2 } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import { api, errorText, type FiscalYear } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
   import Dialog from '../../lib/components/Dialog.svelte'
   import HistoryImport from '../../lib/components/HistoryImport.svelte'
+  import IconButton from '../../lib/components/IconButton.svelte'
   import MoneyInput from '../../lib/components/MoneyInput.svelte'
   import SkeletonRows from '../../lib/components/SkeletonRows.svelte'
   import { t } from '../../lib/i18n/index.svelte'
@@ -61,6 +62,39 @@
     app.toast(t('hist.done', { payments: r.payments, year: r.year }))
   }
 
+  // ---- delete a fiscal year: confirmed by typing the sentence shown in the dialog
+  let deleting = $state<FiscalYear | null>(null)
+  let deleteOpen = $state(false)
+  let typed = $state('')
+  let removing = $state(false)
+  const phrase = $derived(deleting ? t('years.delete_phrase', { year: deleting.year }) : '')
+  const squash = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
+  const phraseOk = $derived(!!deleting && squash(typed) === squash(phrase))
+
+  function askDelete(y: FiscalYear) {
+    deleting = y
+    typed = ''
+    deleteOpen = true
+  }
+
+  async function removeYear() {
+    if (!deleting || !phraseOk) return
+    const year = deleting.year
+    removing = true
+    try {
+      await api.deleteFiscalYear(year)
+      deleteOpen = false
+      await Promise.all([load(), app.refreshYears()])
+      if (app.year === year) app.year = app.years[0]
+      await app.changed()
+      app.toast(t('years.deleted', { year }))
+    } catch (e) {
+      app.toast(errorText(e), 'error')
+    } finally {
+      removing = false
+    }
+  }
+
   async function setOpening(year: number, amount: number) {
     try {
       await api.setOpeningBalance(year, amount)
@@ -93,7 +127,7 @@
           <tr
             ><th class="pl-6">{t('years.col_year')}</th><th>{t('years.col_status')}</th><th class="num w-56 pr-6"
               >{t('years.col_opening')}</th
-            ></tr
+            ><th class="w-14 pr-4"></th></tr
           >
         </thead>
         <tbody>
@@ -114,6 +148,15 @@
                     <span class="text-sm text-fg-3" title={t('years.carry_hint')}>{t('years.carry')}</span>
                   {/if}
                 </div>
+              </td>
+              <td class="pr-4">
+                <IconButton
+                  icon={Trash2}
+                  tone="danger"
+                  label={t('years.delete', { year: y.year })}
+                  disabled={years.length === 1}
+                  onclick={() => askDelete(y)}
+                />
               </td>
             </tr>
           {/each}
@@ -155,5 +198,31 @@
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (confirm = false)} disabled={opening}>{t('common.cancel')}</Button>
     <Button variant="primary" onclick={openNext} loading={opening}>{t('years.open_next', { year: next })}</Button>
+  {/snippet}
+</Dialog>
+
+<Dialog bind:open={deleteOpen} title={t('years.delete', { year: deleting?.year ?? '' })} onclose={() => (deleting = null)}>
+  {#if deleting}
+    <p class="text-sm text-fg-2">
+      {t('years.delete_text', { payments: deleting.payments, total: app.money(deleting.total) })}
+    </p>
+    <p class="mt-3 text-sm text-fg-2">{t('years.delete_backup')}</p>
+    <label class="mt-5 block text-sm text-fg" for="delete-confirm">
+      {t('years.delete_type')} <span class="font-mono font-medium select-all">{phrase}</span>
+    </label>
+    <input
+      id="delete-confirm"
+      class="input mt-2 h-9 w-full rounded-control border border-line-strong bg-card px-3 font-mono text-sm text-fg"
+      autocomplete="off"
+      spellcheck="false"
+      bind:value={typed}
+      onkeydown={(e) => e.key === 'Enter' && phraseOk && removeYear()}
+    />
+  {/if}
+  {#snippet footer()}
+    <Button variant="ghost" onclick={() => (deleteOpen = false)} disabled={removing}>{t('common.cancel')}</Button>
+    <Button variant="danger" onclick={removeYear} loading={removing} disabled={!phraseOk}>
+      {t('years.delete', { year: deleting?.year ?? '' })}
+    </Button>
   {/snippet}
 </Dialog>

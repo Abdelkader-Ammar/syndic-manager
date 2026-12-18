@@ -64,7 +64,12 @@
     }
   }
 
-  const KIND: Record<string, Key> = { upgrade: 'backup.kind_upgrade', import: 'backup.kind_import', restore: 'backup.kind_restore' }
+  const KIND: Record<string, Key> = {
+    upgrade: 'backup.kind_upgrade',
+    import: 'backup.kind_import',
+    restore: 'backup.kind_restore',
+    delete: 'backup.kind_delete',
+  }
   const when = (secs: number) =>
     new Intl.DateTimeFormat(i18n.locale === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(
       new Date(secs * 1000),

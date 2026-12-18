@@ -479,4 +479,13 @@ export const en: Record<Key, string> = {
   'import.fiscal_for': 'Fiscal year for payments made in {year}',
   'import.advance_note': 'Payments made in advance count in the fiscal year chosen.',
   'err.import.bad_year': 'Invalid fiscal year: {year}',
+  'years.delete': 'Delete fiscal year {year}',
+  'years.delete_text': 'This fiscal year, its {payments} payments ({total}), its fees and its receipts will be deleted.',
+  'years.delete_backup': 'A copy of your data is made first; restore it from Paramètres › Données.',
+  'years.delete_type': 'To confirm, type:',
+  'years.delete_phrase': 'delete fiscal year {year}',
+  'years.deleted': 'Fiscal year {year} deleted',
+  'backup.kind_delete': 'Before deleting a fiscal year',
+  'err.year.last': 'The last fiscal year cannot be deleted',
+  'err.year.unknown': 'Fiscal year {year} not found',
 }

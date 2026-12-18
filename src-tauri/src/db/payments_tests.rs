@@ -345,3 +345,51 @@ fn edit_cannot_move_a_payment_to_another_year() {
     ));
     assert!(payments::update(&f.c, p.id, &pay(f.v1, 2026, 60_000)).is_ok());
 }
+
+#[test]
+fn deleting_a_year_removes_everything_recorded_in_it() {
+    let f = fixture();
+    let kept = payments::create(&f.c, &pay(f.v1, 2026, 50_000)).unwrap();
+    payments::create(&f.c, &pay(f.v1, 2025, 90_000)).unwrap();
+    let voided = payments::create(&f.c, &pay(f.v2, 2025, 10_000)).unwrap();
+    payments::void(&f.c, voided.id, "Erreur").unwrap();
+
+    assert_eq!(years::delete(&f.c, 2025).unwrap(), 2);
+    assert_eq!(years::list(&f.c).unwrap(), vec![2026]);
+    assert!(payments::list_year(&f.c, 2025).unwrap().is_empty());
+    assert_eq!(payments::list_year(&f.c, 2026).unwrap()[0].id, kept.id);
+    let fees: i64 =
+        f.c.query_row(
+            "SELECT count(*) FROM year_fees WHERE year = 2025",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(fees, 0);
+    let counters: i64 =
+        f.c.query_row(
+            "SELECT count(*) FROM receipt_counters WHERE year = 2025",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(counters, 0);
+}
+
+#[test]
+fn deleting_the_earliest_year_keeps_its_opening_balance() {
+    let f = fixture();
+    years::set_opening_balance(&f.c, 2025, 1_500_000).unwrap();
+    years::delete(&f.c, 2025).unwrap();
+    let d = years::list_detailed(&f.c).unwrap();
+    assert_eq!((d[0].year, d[0].opening_balance), (2026, 1_500_000));
+}
+
+#[test]
+fn the_last_year_and_unknown_years_cannot_be_deleted() {
+    let f = fixture();
+    assert!(is_validation(years::delete(&f.c, 2019), "year.unknown"));
+    years::delete(&f.c, 2025).unwrap();
+    assert!(is_validation(years::delete(&f.c, 2026), "year.last"));
+    assert_eq!(years::list(&f.c).unwrap(), vec![2026]);
+}

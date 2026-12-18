@@ -132,3 +132,16 @@ pub fn complete_setup(
     db::settings::set_many(&conn, &[("setup_done".to_string(), "1".to_string())].into())?;
     db::settings::get_all(&conn)
 }
+
+/// Deletes a fiscal year and everything recorded in it, after saving a copy of the database
+/// (`syndic.db.avant-suppression-<ts>`, listed under Paramètres › Données › Restaurer).
+#[tauri::command]
+pub fn delete_fiscal_year(state: State<'_, AppState>, year: i32) -> AppResult<i64> {
+    let conn = state.conn()?;
+    db::snapshot(
+        &conn,
+        &state.data_dir.join(crate::DB_FILE),
+        "avant-suppression",
+    )?;
+    years::delete(&conn, year)
+}

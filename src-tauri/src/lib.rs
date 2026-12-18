@@ -85,6 +85,7 @@ pub fn run() {
             commands::residence::import_paste,
             commands::residence::list_fiscal_years,
             commands::residence::open_next_year,
+            commands::residence::delete_fiscal_year,
             commands::residence::set_opening_balance,
             commands::residence::complete_setup,
             commands::assets::get_logo,

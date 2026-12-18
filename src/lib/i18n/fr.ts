@@ -495,6 +495,15 @@ export const fr = {
   'import.fiscal_for': 'Exercice des paiements de {year}',
   'import.advance_note': "Les paiements faits en avance comptent dans l'exercice choisi.",
   'err.import.bad_year': 'Exercice invalide : {year}',
+  'years.delete': "Supprimer l'exercice {year}",
+  'years.delete_text': 'Cet exercice, ses {payments} paiements ({total}), ses cotisations et ses reçus seront supprimés.',
+  'years.delete_backup': 'Une copie de vos données est faite avant ; elle se restaure depuis Paramètres › Données.',
+  'years.delete_type': 'Pour confirmer, tapez :',
+  'years.delete_phrase': 'supprimer exercice {year}',
+  'years.deleted': 'Exercice {year} supprimé',
+  'backup.kind_delete': "Avant la suppression d'un exercice",
+  'err.year.last': 'Le dernier exercice ne peut pas être supprimé',
+  'err.year.unknown': 'Exercice {year} introuvable',
 } as const
 
 export type Key = keyof typeof fr

@@ -78,6 +78,9 @@ export interface FiscalYear {
   year: number
   openingBalance: number
   closed: boolean
+  /** Payments recorded in the year (voided included) and the total of the valid ones. */
+  payments: number
+  total: number
 }
 
 export interface YearTotal {
@@ -211,7 +214,7 @@ export interface Overview {
 export interface SavedCopy {
   path: string
   name: string
-  kind: 'upgrade' | 'import' | 'restore'
+  kind: 'upgrade' | 'import' | 'restore' | 'delete'
   /** Unix seconds. */
   created: number
   size: number
@@ -337,6 +340,7 @@ export const api = {
 
   listFiscalYears: () => invoke<FiscalYear[]>('list_fiscal_years'),
   openNextYear: () => invoke<number>('open_next_year'),
+  deleteFiscalYear: (year: number) => invoke<number>('delete_fiscal_year', { year }),
   setOpeningBalance: (year: number, amount: number) => invoke<void>('set_opening_balance', { year, amount }),
   completeSetup: () => invoke<Settings>('complete_setup'),
 

@@ -4,7 +4,8 @@
   import Spinner from './Spinner.svelte'
 
   interface Props extends HTMLButtonAttributes {
-    variant?: 'primary' | 'secondary' | 'ghost'
+    /** `danger` is for the confirm button of a destructive action. */
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
     size?: 'sm' | 'md'
     /** Shows a spinner and blocks clicks while an action runs; the label stays so the width does not jump. */
     loading?: boolean
@@ -22,6 +23,7 @@
     {variant === 'primary' ? 'bg-accent text-on-accent shadow-sm' : ''}
     {variant === 'secondary' ? 'border border-line-strong bg-card text-fg shadow-sm hover:bg-raised' : ''}
     {variant === 'ghost' ? 'text-fg-2 hover:bg-raised hover:text-fg' : ''}
+    {variant === 'danger' ? 'bg-neg text-white shadow-sm' : ''}
     {loading ? 'is-loading' : ''}
     {cls}"
 >
