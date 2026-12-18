@@ -4,6 +4,7 @@
   import Button from './lib/components/Button.svelte'
   import Dialog from './lib/components/Dialog.svelte'
   import DocumentViewer from './lib/components/DocumentViewer.svelte'
+  import UpdateBanner from './lib/components/UpdateBanner.svelte'
   import PaymentDialog from './lib/components/PaymentDialog.svelte'
   import Sidebar from './lib/components/Sidebar.svelte'
   import Toasts from './lib/components/Toasts.svelte'
@@ -112,6 +113,7 @@
   <Toasts />
   <PaymentDialog />
   <DocumentViewer />
+  <UpdateBanner />
   <Dialog bind:open={leaveOpen} title={t('common.leave_title')} onclose={() => app.cancelLeave()}>
     <p class="text-sm text-fg-2">{t('common.leave_text')}</p>
     {#snippet footer()}

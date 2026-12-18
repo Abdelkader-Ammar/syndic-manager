@@ -37,6 +37,9 @@ Application Windows pour gérer les cotisations annuelles d'une résidence : qui
 3. Au premier lancement, l'assistant vous guide : identité de la résidence, cotisations, logements.
    Vous pouvez aussi importer la base de l'ancienne application Syndic.
 
+Ensuite, Syndika se met à jour tout seul : au démarrage, il vérifie s'il existe une nouvelle version
+et propose de l'installer (aussi depuis **Paramètres › À propos**).
+
 L'installeur n'est pas signé : Windows SmartScreen peut afficher « Windows a protégé votre
 ordinateur ». Cliquez sur **Informations complémentaires** puis **Exécuter quand même**.
 
@@ -75,6 +78,10 @@ Tauri 2, Rust (SQLite, Typst pour les PDF), Svelte 5 et Tailwind. Architecture e
    [CHANGELOG](CHANGELOG.md).
 2. `git tag v1.2.0 && git push origin v1.2.0` : GitHub construit l'installeur et publie la version
    avec les notes du CHANGELOG.
+3. Les installations existantes la proposent automatiquement. GitHub signe l'installeur avec la clé
+   privée enregistrée dans les secrets du dépôt (`TAURI_SIGNING_PRIVATE_KEY` et son mot de passe) ;
+   la clé publique est dans `src-tauri/tauri.conf.json`. Sans cette clé, plus aucune mise à jour ne
+   peut être publiée : gardez-en une copie hors de l'ordinateur.
 
 ## Licence
 

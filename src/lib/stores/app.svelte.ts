@@ -1,4 +1,6 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { check, type Update } from '@tauri-apps/plugin-updater'
 import { api, errorText, type AppInfo, type DocRef, type Payment, type Settings } from '../api'
 import { formatMoney } from '../format'
 import { i18n, setLocale } from '../i18n/index.svelte'
@@ -13,6 +15,8 @@ export interface Toast {
   text: string
   tone: 'neutral' | 'error'
 }
+
+export type UpdateState = 'idle' | 'checking' | 'none' | 'available' | 'installing' | 'error'
 
 export const ZOOM_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 export const SIDEBAR = { min: 200, max: 360, default: 248, collapsed: 64 }
@@ -55,6 +59,56 @@ class AppStore {
   private persistTimer: ReturnType<typeof setTimeout> | undefined
   private pending: Settings = {}
 
+  // ---- updates (signed installers from the latest GitHub release)
+  updateState = $state<UpdateState>('idle')
+  updateInfo = $state<{ version: string; notes: string } | null>(null)
+  updateProgress = $state(0)
+  updateDismissed = $state(false)
+  private pendingUpdate: Update | null = null
+
+  /** Looks for a newer release. Silent on failure unless the person asked (no network, etc.). */
+  async checkForUpdate(manual = false) {
+    if (this.updateState === 'checking' || this.updateState === 'installing') return
+    this.updateState = 'checking'
+    try {
+      const update = await check()
+      this.pendingUpdate = update
+      if (update) {
+        this.updateInfo = { version: update.version, notes: update.body ?? '' }
+        this.updateState = 'available'
+        if (manual) this.updateDismissed = false
+      } else {
+        this.updateState = 'none'
+      }
+    } catch (e) {
+      this.updateState = manual ? 'error' : 'idle'
+      if (manual) this.toast(errorText(e), 'error')
+    }
+  }
+
+  /** Downloads, verifies the signature, installs and restarts on the new version. */
+  async installUpdate() {
+    const update = this.pendingUpdate
+    if (!update) return
+    this.updateState = 'installing'
+    this.updateProgress = 0
+    let total = 0
+    let received = 0
+    try {
+      await update.downloadAndInstall((event) => {
+        if (event.event === 'Started') total = event.data.contentLength ?? 0
+        else if (event.event === 'Progress') {
+          received += event.data.chunkLength
+          this.updateProgress = total ? Math.min(1, received / total) : 0
+        }
+      })
+      await relaunch()
+    } catch (e) {
+      this.updateState = 'available'
+      this.toast(errorText(e), 'error')
+    }
+  }
+
   async init() {
     try {
       const [settings, years, info, logo] = await Promise.all([
@@ -77,6 +131,8 @@ class AppStore {
       this.sidebarCollapsed = settings.sidebar_collapsed === '1'
       await this.setZoom(Number(settings.ui_zoom) || 1, false)
       this.ready = true
+      // Development builds are never updated from GitHub.
+      if (import.meta.env.PROD) setTimeout(() => this.checkForUpdate(), 4000)
     } catch (e) {
       this.fatal = errorText(e)
     }

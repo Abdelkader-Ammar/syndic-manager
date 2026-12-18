@@ -38,6 +38,9 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
+        // Updates come from the latest GitHub release, checked against the public key in tauri.conf.json.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             // SYNDIC_DATA_DIR lets developers run against a throwaway folder instead of real data.
             let data_dir = match std::env::var_os("SYNDIC_DATA_DIR") {

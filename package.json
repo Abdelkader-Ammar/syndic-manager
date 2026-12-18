@@ -33,6 +33,8 @@
     "@lucide/svelte": "^1.93.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "culori": "^4.0.2"
   }
 }

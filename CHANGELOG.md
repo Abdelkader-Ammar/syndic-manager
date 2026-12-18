@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Automatic updates: Syndika checks GitHub for a newer version at startup and from
+  Paramètres › À propos, shows what's new, then downloads, verifies the signature, installs and
+  restarts. Installers are signed; an update with a bad signature is refused.
+
 ## [1.1.1] - 2026-12-17
 
 ### Changed

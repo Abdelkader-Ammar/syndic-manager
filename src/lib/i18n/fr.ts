@@ -491,6 +491,15 @@ export const fr = {
   'err.setting.decimals': "0, 2 ou 3 décimales",
   'err.payment.year_locked': "L'exercice d'un paiement ne peut pas changer : annulez-le puis enregistrez-le sur le bon exercice",
   'payment.year_locked_hint': "Pour changer d'exercice, annulez ce paiement et enregistrez-en un nouveau",
+  'update.available': "Syndika {version} est disponible",
+  'update.show_notes': "Voir les nouveautés",
+  'update.hide_notes': "Masquer les nouveautés",
+  'update.installing': "Téléchargement et installation… L'application redémarrera.",
+  'update.later': "Plus tard",
+  'update.install': "Installer",
+  'update.check': "Rechercher les mises à jour",
+  'update.up_to_date': "Vous avez la dernière version",
+  'update.install_version': "Installer {version}",
 } as const
 
 export type Key = keyof typeof fr

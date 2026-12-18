@@ -476,4 +476,13 @@ export const en: Record<Key, string> = {
   'err.setting.decimals': "0, 2 or 3 decimals",
   'err.payment.year_locked': "A payment's fiscal year cannot change: void it and record it again in the right year",
   'payment.year_locked_hint': "To change the fiscal year, void this payment and record a new one",
+  'update.available': "Syndika {version} is available",
+  'update.show_notes': "What's new",
+  'update.hide_notes': "Hide what's new",
+  'update.installing': "Downloading and installing… The app will restart.",
+  'update.later': "Later",
+  'update.install': "Install",
+  'update.check': "Check for Updates",
+  'update.up_to_date': "You have the latest version",
+  'update.install_version': "Install {version}",
 }
