@@ -46,7 +46,9 @@
       {#each [['sheet.due', balance.due], ['sheet.paid', balance.paid], ['sheet.remaining', balance.remaining], ['sheet.arrears', balance.arrears]] as const as [label, value] (label)}
         <div class="rounded-control border border-line px-3 py-2.5">
           <dt class="text-xs text-fg-2">{t(label)}</dt>
-          <dd class="mt-1 text-[15px] font-medium tabular-nums {label === 'sheet.arrears' && value > 0 ? 'text-neg' : 'text-fg'}">{app.money(value)}</dd>
+          <dd class="mt-1 text-[15px] font-medium tabular-nums {label === 'sheet.arrears' && value > 0 ? 'text-neg' : 'text-fg'}">
+            {app.money(value)}
+          </dd>
         </div>
       {/each}
     </dl>
@@ -73,10 +75,22 @@
               {#if p.voided}· <span class="text-neg">{t('status.voided')}</span>{/if}
             </div>
           </div>
-          <IconButton icon={FileText} label={t('journal.receipt', { receipt: p.receiptNo })} onclick={() => app.openDocument({ kind: 'receipt', id: p.id }, t('doc.receipt_title', { receipt: p.receiptNo }))} />
+          <IconButton
+            icon={FileText}
+            label={t('journal.receipt', { receipt: p.receiptNo })}
+            onclick={() => app.openDocument({ kind: 'receipt', id: p.id }, t('doc.receipt_title', { receipt: p.receiptNo }))}
+          />
           {#if !p.voided}
             <IconButton icon={Pencil} label={t('journal.edit', { receipt: p.receiptNo })} onclick={() => app.editPayment(p)} />
-            <IconButton icon={Ban} tone="danger" label={t('journal.void', { receipt: p.receiptNo })} onclick={() => { voiding = p; voidOpen = true }} />
+            <IconButton
+              icon={Ban}
+              tone="danger"
+              label={t('journal.void', { receipt: p.receiptNo })}
+              onclick={() => {
+                voiding = p
+                voidOpen = true
+              }}
+            />
           {/if}
         </li>
       {/each}

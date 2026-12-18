@@ -29,9 +29,13 @@
 
 <style>
   .seg {
-    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
   .seg.on {
-    box-shadow: 0 0 0 1px var(--line), var(--shadow-sm);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-sm);
   }
 </style>

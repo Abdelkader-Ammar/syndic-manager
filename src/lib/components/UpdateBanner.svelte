@@ -6,13 +6,14 @@
 
   // Shown when a newer signed release exists; never blocks the app.
   let showNotes = $state(false)
-  const visible = $derived(
-    !app.updateDismissed && (app.updateState === 'available' || app.updateState === 'installing') && app.updateInfo,
-  )
+  const visible = $derived(!app.updateDismissed && (app.updateState === 'available' || app.updateState === 'installing') && app.updateInfo)
 </script>
 
 {#if visible && app.updateInfo}
-  <div class="banner fixed bottom-6 left-6 z-40 w-[min(360px,calc(100vw-48px))] rounded-card border border-line bg-card p-4 shadow-float" role="status">
+  <div
+    class="banner fixed bottom-6 left-6 z-40 w-[min(360px,calc(100vw-48px))] rounded-card border border-line bg-card p-4 shadow-float"
+    role="status"
+  >
     <div class="flex items-start gap-3">
       <span class="grid size-8 shrink-0 place-items-center rounded-control bg-accent-soft text-accent-ink">
         <Download size={16} strokeWidth={1.5} />
@@ -27,10 +28,18 @@
       </div>
     </div>
     {#if showNotes && app.updateInfo.notes}
-      <pre class="mt-3 max-h-48 overflow-y-auto overscroll-contain rounded-control bg-raised p-3 font-sans text-[13px] whitespace-pre-wrap text-fg-2">{app.updateInfo.notes}</pre>
+      <pre
+        class="mt-3 max-h-48 overflow-y-auto overscroll-contain rounded-control bg-raised p-3 font-sans text-[13px] whitespace-pre-wrap text-fg-2">{app
+          .updateInfo.notes}</pre>
     {/if}
     {#if app.updateState === 'installing'}
-      <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(app.updateProgress * 100)}>
+      <div
+        class="mt-3 h-1.5 overflow-hidden rounded-full bg-raised"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(app.updateProgress * 100)}
+      >
         <div class="fill h-full origin-left rounded-full bg-accent" style="transform: scaleX({app.updateProgress})"></div>
       </div>
       <p class="mt-2 text-[13px] text-fg-2">{t('update.installing')}</p>

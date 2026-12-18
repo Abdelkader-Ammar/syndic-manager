@@ -72,7 +72,11 @@
         {:else}
           <table class="data-table">
             <thead>
-              <tr><th class="w-14">{t('paste.col_line')}</th><th>{t('units.col_unit')}</th><th>{t('units.col_owner')}</th><th>{t('units.col_category')}</th></tr>
+              <tr
+                ><th class="w-14">{t('paste.col_line')}</th><th>{t('units.col_unit')}</th><th>{t('units.col_owner')}</th><th
+                  >{t('units.col_category')}</th
+                ></tr
+              >
             </thead>
             <tbody>
               {#each preview.rows as r (r.line)}
@@ -91,7 +95,10 @@
         <ul class="mt-2 space-y-1">
           {#each preview.errors as e (e.line)}
             <li class="flex items-center gap-2 text-xs text-neg">
-              <CircleAlert size={14} strokeWidth={1.5} class="shrink-0" />{t('paste.line_error', { line: e.line, message: tMessage(e.message) })}
+              <CircleAlert size={14} strokeWidth={1.5} class="shrink-0" />{t('paste.line_error', {
+                line: e.line,
+                message: tMessage(e.message),
+              })}
             </li>
           {/each}
         </ul>

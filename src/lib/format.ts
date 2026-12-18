@@ -15,7 +15,13 @@ export function formatMoney(millimes: number, { decimals = 3, label = 'DT', loca
   const abs = Math.abs(Math.trunc(millimes))
   const whole = String(Math.floor(abs / UNIT)).replace(/\B(?=(\d{3})+(?!\d))/g, group)
   let out = sign + whole
-  if (decimals > 0) out += point + String(abs % UNIT).padStart(3, '0').slice(0, decimals).padEnd(decimals, '0')
+  if (decimals > 0)
+    out +=
+      point +
+      String(abs % UNIT)
+        .padStart(3, '0')
+        .slice(0, decimals)
+        .padEnd(decimals, '0')
   return label ? `${out} ${label}` : out
 }
 

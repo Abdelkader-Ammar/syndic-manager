@@ -79,7 +79,12 @@
     saving = true
     try {
       if (step === 'identity') {
-        await app.saveSettings({ community_name: name.trim(), city: city.trim(), rib: rib.trim(), accent_color: normalizeHex(accent) ?? '#2F55D4' })
+        await app.saveSettings({
+          community_name: name.trim(),
+          city: city.trim(),
+          rib: rib.trim(),
+          accent_color: normalizeHex(accent) ?? '#2F55D4',
+        })
       }
       if (step === 'units' || step === 'identity') await refreshUnits()
       index = Math.min(index + 1, steps.length - 1)
@@ -148,12 +153,18 @@
           {#if step === 'start'}
             <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.start_title')}</h1>
             <div class="mt-8 grid grid-cols-1 gap-4 @2xl:grid-cols-2">
-              <button class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong" onclick={() => begin('create')}>
+              <button
+                class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong"
+                onclick={() => begin('create')}
+              >
                 <Building2 size={20} strokeWidth={1.5} class="text-accent-ink" />
                 <div class="mt-4 text-[15px] font-medium text-fg">{t('setup.create_title')}</div>
                 <p class="mt-1 text-sm text-fg-2">{t('setup.create_desc')}</p>
               </button>
-              <button class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong" onclick={() => begin('import')}>
+              <button
+                class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong"
+                onclick={() => begin('import')}
+              >
                 <DatabaseBackup size={20} strokeWidth={1.5} class="text-accent-ink" />
                 <div class="mt-4 text-[15px] font-medium text-fg">{t('setup.import_title')}</div>
                 <p class="mt-1 text-sm text-fg-2">{t('setup.import_desc')}</p>
@@ -176,7 +187,13 @@
                 <div class="text-[13px] font-medium text-fg-2">{t('residence.accent')}</div>
                 <div class="mt-2.5 flex flex-wrap gap-2">
                   {#each ACCENTS as hex (hex)}
-                    <button class="swatch size-8 rounded-full" style="background:{hex}" aria-label={hex} aria-pressed={accent === hex} onclick={() => (accent = hex)}></button>
+                    <button
+                      class="swatch size-8 rounded-full"
+                      style="background:{hex}"
+                      aria-label={hex}
+                      aria-pressed={accent === hex}
+                      onclick={() => (accent = hex)}
+                    ></button>
                   {/each}
                 </div>
                 <p class="mt-2 text-xs text-fg-3">{t('setup.accent_hint')}</p>
@@ -206,10 +223,14 @@
           {:else}
             <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.done_title')}</h1>
             <dl class="mt-8 grid max-w-md grid-cols-[1fr_auto] gap-y-3 rounded-card border border-line bg-card px-6 py-5 text-sm shadow-sm">
-              <dt class="text-fg-2">{t('setup.summary_residence')}</dt><dd class="text-fg">{name}</dd>
-              {#if mode === 'create'}<dt class="text-fg-2">{t('setup.summary_categories')}</dt><dd class="text-fg tabular-nums">{categories.length}</dd>{/if}
-              <dt class="text-fg-2">{t('setup.summary_units')}</dt><dd class="text-fg tabular-nums">{unitCount}</dd>
-              <dt class="text-fg-2">{t('setup.summary_year')}</dt><dd class="text-fg tabular-nums">{app.year}</dd>
+              <dt class="text-fg-2">{t('setup.summary_residence')}</dt>
+              <dd class="text-fg">{name}</dd>
+              {#if mode === 'create'}<dt class="text-fg-2">{t('setup.summary_categories')}</dt>
+                <dd class="text-fg tabular-nums">{categories.length}</dd>{/if}
+              <dt class="text-fg-2">{t('setup.summary_units')}</dt>
+              <dd class="text-fg tabular-nums">{unitCount}</dd>
+              <dt class="text-fg-2">{t('setup.summary_year')}</dt>
+              <dd class="text-fg tabular-nums">{app.year}</dd>
             </dl>
           {/if}
           {#if error}<p class="mt-4 text-sm text-neg" role="alert">{error}</p>{/if}
@@ -223,9 +244,13 @@
           <ArrowLeft size={16} strokeWidth={1.5} />{t('common.back')}
         </Button>
         {#if step === 'done'}
-          <Button variant="primary" onclick={finish} loading={saving}>{t('setup.open_overview')}<ArrowRight size={16} strokeWidth={1.5} /></Button>
+          <Button variant="primary" onclick={finish} loading={saving}
+            >{t('setup.open_overview')}<ArrowRight size={16} strokeWidth={1.5} /></Button
+          >
         {:else if step !== 'import'}
-          <Button variant="primary" onclick={next} loading={saving} disabled={!canContinue}>{t('common.continue')}<ArrowRight size={16} strokeWidth={1.5} /></Button>
+          <Button variant="primary" onclick={next} loading={saving} disabled={!canContinue}
+            >{t('common.continue')}<ArrowRight size={16} strokeWidth={1.5} /></Button
+          >
         {/if}
       </footer>
     {/if}

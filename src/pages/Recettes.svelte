@@ -41,9 +41,9 @@
 
   const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const q = $derived(fold(query.trim()))
-  const categories = $derived(
-    [...new Map((balances ?? []).map((b) => [b.categoryId, { id: b.categoryId, name: b.categoryName, color: b.categoryColor }])).values()],
-  )
+  const categories = $derived([
+    ...new Map((balances ?? []).map((b) => [b.categoryId, { id: b.categoryId, name: b.categoryName, color: b.categoryColor }])).values(),
+  ])
   const unitMatches = (b: UnitBalance) =>
     (category === 'all' || b.categoryId === category) &&
     (status === 'all' || b.status === status) &&
@@ -74,9 +74,7 @@
     (payments ?? []).filter((p) => !q || fold(`${p.receiptNo} ${p.unitCode} ${p.payerName ?? ''}`).includes(q)),
   )
   const journalTotal = $derived(shownPayments.filter((p) => !p.voided).reduce((sum, p) => sum + p.amount, 0))
-  const shownHistory = $derived(
-    (history?.rows ?? []).filter((r) => !q || fold(`${r.code} ${r.ownerName ?? ''}`).includes(q)),
-  )
+  const shownHistory = $derived((history?.rows ?? []).filter((r) => !q || fold(`${r.code} ${r.ownerName ?? ''}`).includes(q)))
 
   // ---- side panels
   let unitSheetOpen = $state(false)
@@ -136,189 +134,212 @@
 
 <!-- Re-mounted on each view switch so the cards play their entrance. -->
 {#key view}
-{#if balances !== null && balances.length === 0}
-  <div class="rounded-card border border-line bg-card shadow-sm">
-    <EmptyState icon={Building2} title={t('income.empty_title')} text={t('income.empty_text')}>
-      {#snippet action()}<Button onclick={() => app.openSettings('logements')}>{t('settings.units')}</Button>{/snippet}
-    </EmptyState>
-  </div>
-{:else if view === 'plan'}
-  {#if balances === null}
-    <div class="rounded-card border border-line bg-card"><SkeletonRows rows={6} cols={5} /></div>
-  {:else if shownUnits.length === 0}
-    <p class="rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">{t('income.empty_filtered')}</p>
-  {:else}
-    <div class="flex flex-col gap-6">
-      {#each plan as g (g.id)}
-        <section>
-          <h2 class="mb-2.5 flex items-center gap-2 text-sm font-medium text-fg">
-            <span class="size-2.5 rounded-full" style="background:{g.color}"></span>{g.name}
-          </h2>
-          <div class="flex flex-col gap-3">
-            {#each g.blocks as block (block.name)}
-              <div>
-                {#if block.name}
-                  <h3 class="mb-2 flex items-baseline gap-2 text-[13px]">
-                    <span class="font-medium text-fg-2">{t('units.block_title', { block: block.name })}</span>
-                    <span class="text-xs text-fg-3 tabular-nums">{block.units.filter((x) => x.status === 'paid').length} / {block.units.length}</span>
-                  </h3>
-                {/if}
-              <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
-                {#each block.units as u (u.unitId)}
-                  <button
-                    class="tile rise flex flex-col items-start gap-1 rounded-control border border-line bg-card px-3 py-2.5 text-left shadow-sm hover:border-line-strong"
-                    style="border-left: 3px solid {STATUS_COLOR[u.status]}; --i: {order.get(u.unitId) ?? 0}"
-                    onclick={() => openUnit(u.unitId)}
-                  >
-                    <span class="font-mono text-sm font-medium text-fg">{u.code}</span>
-                    <span class="w-full truncate text-xs text-fg-2">{firstName(u.ownerName)}</span>
-                    <span class="mt-0.5 flex w-full items-center justify-between gap-2">
-                      <StatusBadge status={u.status} compact />
-                      {#if u.remaining > 0 && u.status !== 'unpaid'}<span class="text-[11px] text-fg-3 tabular-nums">{app.money(u.remaining, false)}</span>{/if}
-                    </span>
-                  </button>
-                {/each}
-              </div>
-              </div>
-            {/each}
-          </div>
-        </section>
-      {/each}
+  {#if balances !== null && balances.length === 0}
+    <div class="rounded-card border border-line bg-card shadow-sm">
+      <EmptyState icon={Building2} title={t('income.empty_title')} text={t('income.empty_text')}>
+        {#snippet action()}<Button onclick={() => app.openSettings('logements')}>{t('settings.units')}</Button>{/snippet}
+      </EmptyState>
     </div>
-  {/if}
-{:else if view === 'owners'}
-  {#if owners === null}
-    <div class="rounded-card border border-line bg-card"><SkeletonRows rows={6} cols={4} /></div>
-  {:else}
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
-      {#each shownOwners as o, i (o.ownerId)}
-        <button
-          class="tile rise flex flex-col gap-2 rounded-card border border-line bg-card p-4 text-left shadow-sm hover:border-line-strong"
-          style="--i: {i}"
-          onclick={() => {
-            sheetOwner = o
-            ownerSheetOpen = true
-          }}
-        >
-          <span class="flex w-full items-start justify-between gap-2">
-            <span class="min-w-0 truncate text-sm font-medium text-fg">{o.fullName}</span>
-            <StatusBadge status={o.status} compact />
-          </span>
-          <span class="flex flex-wrap gap-1">
-            {#each o.units as code (code)}<span class="rounded-[4px] bg-raised px-1.5 py-0.5 font-mono text-[11px] text-fg-2">{code}</span>{/each}
-          </span>
-          <span class="text-xs text-fg-3 tabular-nums">{app.money(o.paid)} / {app.money(o.due)}</span>
-        </button>
-      {:else}
-        <p class="col-span-full rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">{t('common.no_results', { q: query })}</p>
-      {/each}
-    </div>
-  {/if}
-{:else if view === 'journal'}
-  <section class="rise overflow-hidden rounded-card border border-line bg-card shadow-sm">
-    {#if payments === null}
-      <SkeletonRows rows={6} cols={6} />
-    {:else if shownPayments.length === 0}
-      <p class="px-6 py-8 text-center text-sm text-fg-3">{t('journal.empty', { year: app.year })}</p>
+  {:else if view === 'plan'}
+    {#if balances === null}
+      <div class="rounded-card border border-line bg-card"><SkeletonRows rows={6} cols={5} /></div>
+    {:else if shownUnits.length === 0}
+      <p class="rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">{t('income.empty_filtered')}</p>
     {:else}
-      <div class="overflow-x-auto">
-        <table class="data-table min-w-[760px]">
-          <thead>
-            <tr>
-              <th class="pl-6">{t('journal.col_receipt')}</th>
-              <th>{t('journal.col_date')}</th>
-              <th>{t('journal.col_unit')}</th>
-              <th>{t('journal.col_payer')}</th>
-              <th>{t('journal.col_method')}</th>
-              <th class="num">{t('journal.col_amount')}</th>
-              <th class="w-32 pr-4"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each shownPayments as p (p.id)}
-              <tr class={p.voided ? 'text-fg-3' : ''}>
-                <td class="pl-6 font-mono text-[13px] {p.voided ? 'line-through' : ''}">{p.receiptNo}</td>
-                <td class="text-[13px] tabular-nums">{formatDate(p.paidOn, i18n.locale)}</td>
-                <td><button class="font-mono hover:underline" onclick={() => openUnit(p.unitId)}>{p.unitCode}</button></td>
-                <td class="max-w-56 truncate">{p.payerName ?? '—'}</td>
-                <td class="text-fg-2">{p.voided ? t('status.voided') : methodLabel(p.method)}</td>
-                <td class="num {p.voided ? 'line-through' : ''}">{app.money(p.amount)}</td>
-                <td class="pr-4">
-                  <span class="flex justify-end">
-                    <IconButton icon={FileText} label={t('journal.receipt', { receipt: p.receiptNo })} onclick={() => app.openDocument({ kind: 'receipt', id: p.id }, t('doc.receipt_title', { receipt: p.receiptNo }))} />
-                  {#if !p.voided}
-                      <IconButton icon={Pencil} label={t('journal.edit', { receipt: p.receiptNo })} onclick={() => app.editPayment(p)} />
-                      <IconButton icon={Ban} tone="danger" label={t('journal.void', { receipt: p.receiptNo })} onclick={() => { voiding = p; voidOpen = true }} />
+      <div class="flex flex-col gap-6">
+        {#each plan as g (g.id)}
+          <section>
+            <h2 class="mb-2.5 flex items-center gap-2 text-sm font-medium text-fg">
+              <span class="size-2.5 rounded-full" style="background:{g.color}"></span>{g.name}
+            </h2>
+            <div class="flex flex-col gap-3">
+              {#each g.blocks as block (block.name)}
+                <div>
+                  {#if block.name}
+                    <h3 class="mb-2 flex items-baseline gap-2 text-[13px]">
+                      <span class="font-medium text-fg-2">{t('units.block_title', { block: block.name })}</span>
+                      <span class="text-xs text-fg-3 tabular-nums"
+                        >{block.units.filter((x) => x.status === 'paid').length} / {block.units.length}</span
+                      >
+                    </h3>
                   {/if}
-                  </span>
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+                  <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+                    {#each block.units as u (u.unitId)}
+                      <button
+                        class="tile rise flex flex-col items-start gap-1 rounded-control border border-line bg-card px-3 py-2.5 text-left shadow-sm hover:border-line-strong"
+                        style="border-left: 3px solid {STATUS_COLOR[u.status]}; --i: {order.get(u.unitId) ?? 0}"
+                        onclick={() => openUnit(u.unitId)}
+                      >
+                        <span class="font-mono text-sm font-medium text-fg">{u.code}</span>
+                        <span class="w-full truncate text-xs text-fg-2">{firstName(u.ownerName)}</span>
+                        <span class="mt-0.5 flex w-full items-center justify-between gap-2">
+                          <StatusBadge status={u.status} compact />
+                          {#if u.remaining > 0 && u.status !== 'unpaid'}<span class="text-[11px] text-fg-3 tabular-nums"
+                              >{app.money(u.remaining, false)}</span
+                            >{/if}
+                        </span>
+                      </button>
+                    {/each}
+                  </div>
+                </div>
+              {/each}
+            </div>
+          </section>
+        {/each}
       </div>
-      <p class="border-t border-line px-6 py-3 text-right text-[13px] text-fg-2 tabular-nums">
-        {t('journal.total', { n: shownPayments.filter((p) => !p.voided).length, amount: app.money(journalTotal) })}
-      </p>
     {/if}
-  </section>
-{:else}
-  <section class="rise overflow-hidden rounded-card border border-line bg-card shadow-sm">
-    {#if history === null}
-      <SkeletonRows rows={8} cols={5} />
+  {:else if view === 'owners'}
+    {#if owners === null}
+      <div class="rounded-card border border-line bg-card"><SkeletonRows rows={6} cols={4} /></div>
     {:else}
-      <div class="overflow-x-auto">
-        <table class="data-table" style="min-width: {280 + history.years.length * 150}px">
-          <thead>
-            <tr>
-              <th class="sticky left-0 z-[2] w-28 bg-card pl-6">{t('history.col_unit')}</th>
-              <th>{t('history.col_owner')}</th>
-              {#each history.years as y (y)}<th class="w-36 ">{y}</th>{/each}
-            </tr>
-          </thead>
-          <tbody>
-            {#each shownHistory as r, i (r.unitId)}
-              {@const prev = shownHistory[i - 1]}
-              {#if !prev || prev.categoryName !== r.categoryName || (r.groupByBlock && prev.block !== r.block)}
-                <tr class="block-row">
-                  <td colspan={2 + history.years.length} class="py-2 pl-6 text-[13px]">
-                    <span class="sticky left-6 flex items-center gap-2">
-                      <span class="size-2 shrink-0 rounded-full" style="background:{r.categoryColor}"></span>
-                      {#if r.groupByBlock}
-                        <span class="font-medium text-fg">{r.block ? t('units.block_title', { block: r.block }) : t('units.no_block')}</span>
-                        <span class="text-fg-3">{r.categoryName}</span>
-                      {:else}
-                        <span class="font-medium text-fg">{r.categoryName}</span>
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
+        {#each shownOwners as o, i (o.ownerId)}
+          <button
+            class="tile rise flex flex-col gap-2 rounded-card border border-line bg-card p-4 text-left shadow-sm hover:border-line-strong"
+            style="--i: {i}"
+            onclick={() => {
+              sheetOwner = o
+              ownerSheetOpen = true
+            }}
+          >
+            <span class="flex w-full items-start justify-between gap-2">
+              <span class="min-w-0 truncate text-sm font-medium text-fg">{o.fullName}</span>
+              <StatusBadge status={o.status} compact />
+            </span>
+            <span class="flex flex-wrap gap-1">
+              {#each o.units as code (code)}<span class="rounded-[4px] bg-raised px-1.5 py-0.5 font-mono text-[11px] text-fg-2">{code}</span
+                >{/each}
+            </span>
+            <span class="text-xs text-fg-3 tabular-nums">{app.money(o.paid)} / {app.money(o.due)}</span>
+          </button>
+        {:else}
+          <p class="col-span-full rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">
+            {t('common.no_results', { q: query })}
+          </p>
+        {/each}
+      </div>
+    {/if}
+  {:else if view === 'journal'}
+    <section class="rise overflow-hidden rounded-card border border-line bg-card shadow-sm">
+      {#if payments === null}
+        <SkeletonRows rows={6} cols={6} />
+      {:else if shownPayments.length === 0}
+        <p class="px-6 py-8 text-center text-sm text-fg-3">{t('journal.empty', { year: app.year })}</p>
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="data-table min-w-[760px]">
+            <thead>
+              <tr>
+                <th class="pl-6">{t('journal.col_receipt')}</th>
+                <th>{t('journal.col_date')}</th>
+                <th>{t('journal.col_unit')}</th>
+                <th>{t('journal.col_payer')}</th>
+                <th>{t('journal.col_method')}</th>
+                <th class="num">{t('journal.col_amount')}</th>
+                <th class="w-32 pr-4"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each shownPayments as p (p.id)}
+                <tr class={p.voided ? 'text-fg-3' : ''}>
+                  <td class="pl-6 font-mono text-[13px] {p.voided ? 'line-through' : ''}">{p.receiptNo}</td>
+                  <td class="text-[13px] tabular-nums">{formatDate(p.paidOn, i18n.locale)}</td>
+                  <td><button class="font-mono hover:underline" onclick={() => openUnit(p.unitId)}>{p.unitCode}</button></td>
+                  <td class="max-w-56 truncate">{p.payerName ?? '—'}</td>
+                  <td class="text-fg-2">{p.voided ? t('status.voided') : methodLabel(p.method)}</td>
+                  <td class="num {p.voided ? 'line-through' : ''}">{app.money(p.amount)}</td>
+                  <td class="pr-4">
+                    <span class="flex justify-end">
+                      <IconButton
+                        icon={FileText}
+                        label={t('journal.receipt', { receipt: p.receiptNo })}
+                        onclick={() => app.openDocument({ kind: 'receipt', id: p.id }, t('doc.receipt_title', { receipt: p.receiptNo }))}
+                      />
+                      {#if !p.voided}
+                        <IconButton icon={Pencil} label={t('journal.edit', { receipt: p.receiptNo })} onclick={() => app.editPayment(p)} />
+                        <IconButton
+                          icon={Ban}
+                          tone="danger"
+                          label={t('journal.void', { receipt: p.receiptNo })}
+                          onclick={() => {
+                            voiding = p
+                            voidOpen = true
+                          }}
+                        />
                       {/if}
                     </span>
                   </td>
                 </tr>
-              {/if}
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        <p class="border-t border-line px-6 py-3 text-right text-[13px] text-fg-2 tabular-nums">
+          {t('journal.total', { n: shownPayments.filter((p) => !p.voided).length, amount: app.money(journalTotal) })}
+        </p>
+      {/if}
+    </section>
+  {:else}
+    <section class="rise overflow-hidden rounded-card border border-line bg-card shadow-sm">
+      {#if history === null}
+        <SkeletonRows rows={8} cols={5} />
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="data-table" style="min-width: {280 + history.years.length * 150}px">
+            <thead>
               <tr>
-                <td class="sticky left-0 z-[1] bg-card pl-6 font-mono">
-                  <button class="hover:underline" onclick={() => openUnit(r.unitId)}>{r.code}</button>
-                </td>
-                <td class="max-w-56 truncate text-fg-2">{r.ownerName ?? '—'}</td>
-                {#each r.cells as c (c.year)}
-                  <td title={t('history.cell', { status: statusLabel(c.status), paid: app.money(c.paid), due: app.money(c.due) })}>
-                    {#if c.status === 'exempt'}
-                      <span class="text-fg-3">—</span>
-                    {:else}
-                      <span class="flex flex-col">
-                        <StatusBadge status={c.status} compact />
-                        {#if c.dates.length}<span class="text-[11px] text-fg-3 tabular-nums">{c.dates.map((d) => formatDate(d, i18n.locale)).join(', ')}</span>{/if}
-                      </span>
-                    {/if}
-                  </td>
-                {/each}
+                <th class="sticky left-0 z-[2] w-28 bg-card pl-6">{t('history.col_unit')}</th>
+                <th>{t('history.col_owner')}</th>
+                {#each history.years as y (y)}<th class="w-36">{y}</th>{/each}
               </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    {/if}
-  </section>
-{/if}
+            </thead>
+            <tbody>
+              {#each shownHistory as r, i (r.unitId)}
+                {@const prev = shownHistory[i - 1]}
+                {#if !prev || prev.categoryName !== r.categoryName || (r.groupByBlock && prev.block !== r.block)}
+                  <tr class="block-row">
+                    <td colspan={2 + history.years.length} class="py-2 pl-6 text-[13px]">
+                      <span class="sticky left-6 flex items-center gap-2">
+                        <span class="size-2 shrink-0 rounded-full" style="background:{r.categoryColor}"></span>
+                        {#if r.groupByBlock}
+                          <span class="font-medium text-fg"
+                            >{r.block ? t('units.block_title', { block: r.block }) : t('units.no_block')}</span
+                          >
+                          <span class="text-fg-3">{r.categoryName}</span>
+                        {:else}
+                          <span class="font-medium text-fg">{r.categoryName}</span>
+                        {/if}
+                      </span>
+                    </td>
+                  </tr>
+                {/if}
+                <tr>
+                  <td class="sticky left-0 z-[1] bg-card pl-6 font-mono">
+                    <button class="hover:underline" onclick={() => openUnit(r.unitId)}>{r.code}</button>
+                  </td>
+                  <td class="max-w-56 truncate text-fg-2">{r.ownerName ?? '—'}</td>
+                  {#each r.cells as c (c.year)}
+                    <td title={t('history.cell', { status: statusLabel(c.status), paid: app.money(c.paid), due: app.money(c.due) })}>
+                      {#if c.status === 'exempt'}
+                        <span class="text-fg-3">—</span>
+                      {:else}
+                        <span class="flex flex-col">
+                          <StatusBadge status={c.status} compact />
+                          {#if c.dates.length}<span class="text-[11px] text-fg-3 tabular-nums"
+                              >{c.dates.map((d) => formatDate(d, i18n.locale)).join(', ')}</span
+                            >{/if}
+                        </span>
+                      {/if}
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    </section>
+  {/if}
 {/key}
 
 <UnitSheet bind:open={unitSheetOpen} unitId={sheetUnit} />
@@ -337,10 +358,15 @@
     <ul class="mt-2 divide-y divide-line">
       {#each ownerUnits as u (u.unitId)}
         <li>
-          <button class="row flex w-full items-center justify-between gap-3 rounded-control px-2 py-2.5 text-left hover:bg-raised" onclick={() => openUnit(u.unitId)}>
+          <button
+            class="row flex w-full items-center justify-between gap-3 rounded-control px-2 py-2.5 text-left hover:bg-raised"
+            onclick={() => openUnit(u.unitId)}
+          >
             <span class="font-mono text-sm">{u.code}</span>
             <span class="flex items-center gap-3">
-              {#if u.remaining > 0}<span class="text-xs text-fg-3 tabular-nums">{t('income.remaining', { amount: app.money(u.remaining) })}</span>{/if}
+              {#if u.remaining > 0}<span class="text-xs text-fg-3 tabular-nums"
+                  >{t('income.remaining', { amount: app.money(u.remaining) })}</span
+                >{/if}
               <StatusBadge status={u.status} compact />
             </span>
           </button>
@@ -355,7 +381,9 @@
 <style>
   .tile,
   .row {
-    transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
   }
   .search:focus-visible {
     outline: none;

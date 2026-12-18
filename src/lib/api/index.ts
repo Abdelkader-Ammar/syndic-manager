@@ -312,8 +312,7 @@ export const api = {
   updateCategory: (id: number, name: string, color: string) => invoke<void>('update_category', { id, name, color }),
   setCategoryGrouping: (id: number, on: boolean) => invoke<void>('set_category_grouping', { id, on }),
   deleteCategory: (id: number) => invoke<void>('delete_category', { id }),
-  setCategoryFee: (year: number, categoryId: number, amount: number) =>
-    invoke<void>('set_category_fee', { year, categoryId, amount }),
+  setCategoryFee: (year: number, categoryId: number, amount: number) => invoke<void>('set_category_fee', { year, categoryId, amount }),
 
   listOwners: () => invoke<Owner[]>('list_owners'),
   createOwner: (input: OwnerInput) => invoke<number>('create_owner', { input }),

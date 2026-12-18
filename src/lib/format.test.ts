@@ -7,8 +7,7 @@ describe('formatMoney', () => {
   it('formats DT with 3 decimals by default', () => expect(formatMoney(1_300_000)).toBe(`1${NNBSP}300,000 DT`))
   it('formats zero', () => expect(formatMoney(0)).toBe('0,000 DT'))
   it('formats with no decimals', () => expect(formatMoney(1_300_000, { decimals: 0 })).toBe(`1${NNBSP}300 DT`))
-  it('formats EUR with 2 decimals', () =>
-    expect(formatMoney(1_300_000, { decimals: 2, label: 'EUR' })).toBe(`1${NNBSP}300,00 EUR`))
+  it('formats EUR with 2 decimals', () => expect(formatMoney(1_300_000, { decimals: 2, label: 'EUR' })).toBe(`1${NNBSP}300,00 EUR`))
   it('formats millions and negatives', () => expect(formatMoney(-1_234_567_890)).toBe(`-1${NNBSP}234${NNBSP}567,890 DT`))
   it('omits the label when empty', () => expect(formatMoney(80_000, { label: '' })).toBe('80,000'))
   it('formats in English style', () => expect(formatMoney(1_300_500, { locale: 'en' })).toBe('1,300.500 DT'))

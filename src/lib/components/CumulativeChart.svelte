@@ -79,7 +79,7 @@
   <!-- Focusable so the months can be stepped through with the arrow keys; the label carries the totals. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <svg
-    width={width}
+    {width}
     height={h}
     viewBox="0 0 {width} {h}"
     role="img"
@@ -93,7 +93,9 @@
   >
     {#each ticks as tick (tick)}
       <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line)" />
-      <text x={PAD.left - 12} y={y(tick)} dy="0.32em" text-anchor="end" class="fill-fg-3 text-[11px] tabular-nums">{app.moneyShort(tick, false)}</text>
+      <text x={PAD.left - 12} y={y(tick)} dy="0.32em" text-anchor="end" class="fill-fg-3 text-[11px] tabular-nums"
+        >{app.moneyShort(tick, false)}</text
+      >
     {/each}
     {#each monthNames as name, m (m)}
       {#if !dense || m % 2 === 0}
@@ -111,13 +113,41 @@
     <!-- Replayed when the year or the figures change: lines draw from January, then the area and end dot fade in. -->
     {#key `${year}:${monthly.join(',')}`}
       {#if prev}
-        <path d={line(prev)} pathLength="1" class="draw" fill="none" stroke="var(--fg-3)" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        <path
+          d={line(prev)}
+          pathLength="1"
+          class="draw"
+          fill="none"
+          stroke="var(--fg-3)"
+          stroke-opacity="0.45"
+          stroke-width="2"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
       {/if}
       {#if current.length}
         <path d={area(current)} class="fade" style="animation-delay: 450ms" fill="var(--accent)" fill-opacity="0.1" />
-        <path d={line(current)} pathLength="1" class="draw" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        <path
+          d={line(current)}
+          pathLength="1"
+          class="draw"
+          fill="none"
+          stroke="var(--accent)"
+          stroke-width="2"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
         {#if active === null}
-          <circle cx={x(current.length - 1)} cy={y(current.at(-1) ?? 0)} r="4" class="fade" style="animation-delay: 800ms" fill="var(--accent)" stroke="var(--card)" stroke-width="2" />
+          <circle
+            cx={x(current.length - 1)}
+            cy={y(current.at(-1) ?? 0)}
+            r="4"
+            class="fade"
+            style="animation-delay: 800ms"
+            fill="var(--accent)"
+            stroke="var(--card)"
+            stroke-width="2"
+          />
         {/if}
       {/if}
     {/key}
@@ -125,7 +155,14 @@
     {#if active !== null}
       <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--line-strong)" />
       {#if prev}<circle cx={x(active)} cy={y(prev[active])} r="4" fill="var(--fg-3)" stroke="var(--card)" stroke-width="2" />{/if}
-      {#if active < current.length}<circle cx={x(active)} cy={y(current[active])} r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2" />{/if}
+      {#if active < current.length}<circle
+          cx={x(active)}
+          cy={y(current[active])}
+          r="4"
+          fill="var(--accent)"
+          stroke="var(--card)"
+          stroke-width="2"
+        />{/if}
     {/if}
   </svg>
 

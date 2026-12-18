@@ -1,0 +1,7 @@
+dist
+node_modules
+src-tauri
+docs
+CHANGELOG.md
+README.md
+package-lock.json

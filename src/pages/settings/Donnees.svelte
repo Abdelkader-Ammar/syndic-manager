@@ -66,7 +66,9 @@
 
   const KIND: Record<string, Key> = { upgrade: 'backup.kind_upgrade', import: 'backup.kind_import', restore: 'backup.kind_restore' }
   const when = (secs: number) =>
-    new Intl.DateTimeFormat(i18n.locale === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(secs * 1000))
+    new Intl.DateTimeFormat(i18n.locale === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(
+      new Date(secs * 1000),
+    )
   const size = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} ${i18n.locale === 'fr' ? 'Ko' : 'KB'}`
 
   async function imported(r: ImportResult) {
@@ -82,7 +84,8 @@
   <section class="rounded-card border border-line bg-card shadow-sm">
     <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
       <h2 class="text-[15px] font-medium text-fg">{t('backup.title')}</h2>
-      <Button variant="primary" loading={saving} onclick={backup}><DatabaseBackup size={16} strokeWidth={1.5} />{t('backup.create')}</Button>
+      <Button variant="primary" loading={saving} onclick={backup}><DatabaseBackup size={16} strokeWidth={1.5} />{t('backup.create')}</Button
+      >
     </header>
     <p class="px-6 py-4 text-sm text-fg-2">{t('backup.text')}</p>
     {#if lastBackup}

@@ -95,7 +95,16 @@
     busy = true
     error = null
     try {
-      const input = { unitId, fiscalYear: year, amount, paidOn, method, reference: reference || null, note: note || null, payerName: payer || null }
+      const input = {
+        unitId,
+        fiscalYear: year,
+        amount,
+        paidOn,
+        method,
+        reference: reference || null,
+        note: note || null,
+        payerName: payer || null,
+      }
       const p = editing ? await api.updatePayment(editing.id, input) : await api.createPayment(input)
       const created = !editing
       app.toast(t(editing ? 'payment.updated' : 'payment.saved', { receipt: p.receiptNo }))
@@ -110,7 +119,12 @@
   }
 </script>
 
-<Dialog bind:open width={560} title={editing ? t('payment.dialog_edit', { receipt: editing.receiptNo }) : t('payment.dialog_new')} onclose={close}>
+<Dialog
+  bind:open
+  width={560}
+  title={editing ? t('payment.dialog_edit', { receipt: editing.receiptNo }) : t('payment.dialog_new')}
+  onclose={close}
+>
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div class="flex flex-col gap-1.5">
       <label for="pay-unit" class="text-[13px] font-medium text-fg-2">{t('payment.unit')}</label>
@@ -123,7 +137,13 @@
     </div>
     <div class="flex flex-col gap-1.5">
       <label for="pay-year" class="text-[13px] font-medium text-fg-2">{t('payment.year')}</label>
-      <select id="pay-year" class="select" bind:value={year} disabled={!!editing} title={editing ? t('payment.year_locked_hint') : undefined}>
+      <select
+        id="pay-year"
+        class="select"
+        bind:value={year}
+        disabled={!!editing}
+        title={editing ? t('payment.year_locked_hint') : undefined}
+      >
         {#each app.years as y (y)}<option value={y}>{y}</option>{/each}
       </select>
     </div>
@@ -136,7 +156,12 @@
     </div>
     <div class="flex flex-col gap-1.5">
       <label for="pay-date" class="text-[13px] font-medium text-fg-2">{t('payment.date')}</label>
-      <input id="pay-date" type="date" bind:value={paidOn} class="date h-9 rounded-control border border-line-strong bg-card px-3 font-mono text-sm text-fg" />
+      <input
+        id="pay-date"
+        type="date"
+        bind:value={paidOn}
+        class="date h-9 rounded-control border border-line-strong bg-card px-3 font-mono text-sm text-fg"
+      />
     </div>
     <div class="flex flex-col gap-1.5">
       <label for="pay-method" class="text-[13px] font-medium text-fg-2">{t('payment.method')}</label>

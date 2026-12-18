@@ -28,11 +28,18 @@
 
   const s = $derived(data?.summary ?? null)
   const percent = (part: number, whole: number) =>
-    new Intl.NumberFormat(i18n.locale === 'fr' ? 'fr-FR' : 'en-GB', { style: 'percent', maximumFractionDigits: 0 }).format(whole > 0 ? part / whole : 0)
+    new Intl.NumberFormat(i18n.locale === 'fr' ? 'fr-FR' : 'en-GB', { style: 'percent', maximumFractionDigits: 0 }).format(
+      whole > 0 ? part / whole : 0,
+    )
   const owing = $derived(s ? s.unitsUnpaid + s.unitsPartial : 0)
 
   const steps = $derived<{ label: string; text: string; done: boolean; section: SettingsSection }[]>([
-    { label: t('overview.step_identity'), text: t('overview.step_identity_desc'), done: !!app.settings.community_name?.trim(), section: 'communaute' },
+    {
+      label: t('overview.step_identity'),
+      text: t('overview.step_identity_desc'),
+      done: !!app.settings.community_name?.trim(),
+      section: 'communaute',
+    },
     {
       label: t('overview.step_fees', { year: app.year }),
       text: t('overview.step_fees_desc'),
@@ -59,14 +66,21 @@
       {#each steps as st, i (i)}
         {#if !(i === 3 && app.unitCount > 0)}
           <li class="flex items-center gap-4 border-b border-line px-5 py-3.5 last:border-b-0">
-            <span class="grid size-6 shrink-0 place-items-center rounded-full text-xs tabular-nums {st.done ? 'bg-accent text-on-accent' : 'border border-line-strong text-fg-3'}">
+            <span
+              class="grid size-6 shrink-0 place-items-center rounded-full text-xs tabular-nums {st.done
+                ? 'bg-accent text-on-accent'
+                : 'border border-line-strong text-fg-3'}"
+            >
               {#if st.done}<Check size={14} strokeWidth={2} />{:else}{i + 1}{/if}
             </span>
             <div class="min-w-0 flex-1">
               <div class="truncate text-sm {st.done ? 'text-fg-2' : 'text-fg'}">{st.label}</div>
               <div class="truncate text-[13px] text-fg-3">{st.text}</div>
             </div>
-            <button class="link flex shrink-0 items-center gap-1 text-sm font-medium text-accent-ink" onclick={() => app.openSettings(st.section)}>
+            <button
+              class="link flex shrink-0 items-center gap-1 text-sm font-medium text-accent-ink"
+              onclick={() => app.openSettings(st.section)}
+            >
               {st.done ? t('common.edit') : t('common.open')}
               <ArrowRight size={16} strokeWidth={1.5} />
             </button>
@@ -79,13 +93,15 @@
 
 <div class="grid grid-cols-1 gap-4 @lg:grid-cols-2 @5xl:grid-cols-4">
   <StatCard
-    label={t('overview.collected')} index={0}
+    label={t('overview.collected')}
+    index={0}
     amount={s?.collected ?? null}
     meta={s && s.due > 0 ? t('overview.rate', { rate: percent(s.collected, s.due) }) : t('overview.fiscal_year', { year: app.year })}
     {loading}
   />
   <StatCard
-    label={t('overview.outstanding')} index={1}
+    label={t('overview.outstanding')}
+    index={1}
     amount={s?.outstanding ?? null}
     meta={app.unitCount ? tn('overview.unpaid', owing) : t('overview.no_units')}
     {loading}
@@ -151,7 +167,10 @@
               <span class="w-11 text-right font-medium tabular-nums text-fg">{c.due > 0 ? percent(c.collected, c.due) : '—'}</span>
             </div>
             <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
-              <div class="grow h-full rounded-full bg-accent" style="width: {c.due > 0 ? Math.min(100, (c.collected / c.due) * 100) : 0}%; animation-delay: {i * 60}ms"></div>
+              <div
+                class="grow h-full rounded-full bg-accent"
+                style="width: {c.due > 0 ? Math.min(100, (c.collected / c.due) * 100) : 0}%; animation-delay: {i * 60}ms"
+              ></div>
             </div>
           </li>
         {:else}
@@ -210,7 +229,9 @@
               <span class="text-right">
                 <span class="block text-sm font-medium tabular-nums text-fg">{app.moneyShort(f.remaining + f.arrears)}</span>
                 {#if f.arrears > 0}
-                  <span class="block text-[11px] tabular-nums text-neg">{t('overview.follow_arrears', { amount: app.moneyShort(f.arrears) })}</span>
+                  <span class="block text-[11px] tabular-nums text-neg"
+                    >{t('overview.follow_arrears', { amount: app.moneyShort(f.arrears) })}</span
+                  >
                 {/if}
               </span>
             </button>

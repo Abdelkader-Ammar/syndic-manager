@@ -7,9 +7,7 @@ export function communityName(settings: Record<string, string | undefined>, fall
 
 /** Up to two initials for the sidebar monogram, ignoring French articles. */
 export function initials(name: string): string {
-  const words = (name.trim() || FALLBACK_NAME)
-    .split(/[\s'’-]+/)
-    .filter((w) => w && !ARTICLES.has(w.toLowerCase()))
+  const words = (name.trim() || FALLBACK_NAME).split(/[\s'’-]+/).filter((w) => w && !ARTICLES.has(w.toLowerCase()))
   return words
     .slice(0, 2)
     .map((w) => w[0].toLocaleUpperCase('fr'))

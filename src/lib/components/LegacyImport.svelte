@@ -122,7 +122,11 @@
             <tbody>
               {#each report.categories as c (c.name)}
                 <tr>
-                  <td class="pl-5"><span class="flex items-center gap-2.5"><span class="size-2.5 shrink-0 rounded-full" style="background:{c.color}"></span>{c.name}</span></td>
+                  <td class="pl-5"
+                    ><span class="flex items-center gap-2.5"
+                      ><span class="size-2.5 shrink-0 rounded-full" style="background:{c.color}"></span>{c.name}</span
+                    ></td
+                  >
                   <td class="num text-fg-2">{c.unitCount}</td>
                   {#each report.feeYears as y (y)}
                     <td class="py-1.5 pr-5">
@@ -144,7 +148,13 @@
           <p class="px-5 py-3.5 text-sm text-fg-3">{t('import.no_payments')}</p>
         {:else}
           <table class="data-table">
-            <thead><tr><th class="pl-5">{t('import.col_year')}</th><th class="num">{t('import.col_count')}</th><th class="num pr-5">{t('import.col_total')}</th></tr></thead>
+            <thead
+              ><tr
+                ><th class="pl-5">{t('import.col_year')}</th><th class="num">{t('import.col_count')}</th><th class="num pr-5"
+                  >{t('import.col_total')}</th
+                ></tr
+              ></thead
+            >
             <tbody>
               {#each report.years as y (y.year)}
                 <tr>

@@ -46,7 +46,11 @@
 
   async function choose() {
     error = null
-    const picked = await openDialog({ multiple: false, directory: false, filters: [{ name: t('import.file_filter'), extensions: ['db', 'sqlite', 'sqlite3'] }] })
+    const picked = await openDialog({
+      multiple: false,
+      directory: false,
+      filters: [{ name: t('import.file_filter'), extensions: ['db', 'sqlite', 'sqlite3'] }],
+    })
     if (typeof picked !== 'string') return
     path = picked
     reading = true
@@ -96,7 +100,9 @@
     </div>
   {/if}
 
-  {#if error}<p class="flex items-center gap-2 text-sm text-neg" role="alert"><CircleAlert size={16} strokeWidth={1.5} class="shrink-0" />{error}</p>{/if}
+  {#if error}<p class="flex items-center gap-2 text-sm text-neg" role="alert">
+      <CircleAlert size={16} strokeWidth={1.5} class="shrink-0" />{error}
+    </p>{/if}
 
   {#if report}
     <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -160,7 +166,9 @@
         <ul class="divide-y divide-line">
           {#each missingFees as c (c.name)}
             <li class="flex items-center justify-between gap-4 px-5 py-2">
-              <span class="flex items-center gap-2.5 text-sm"><span class="size-2.5 rounded-full" style="background:{c.color}"></span>{c.name}</span>
+              <span class="flex items-center gap-2.5 text-sm"
+                ><span class="size-2.5 rounded-full" style="background:{c.color}"></span>{c.name}</span
+              >
               <MoneyInput compact label={t('hist.fees_title', { year })} bind:value={fees[c.name]} />
             </li>
           {/each}
@@ -173,7 +181,9 @@
         <h3 class="text-sm font-medium text-fg">{t('import.warnings_title')}</h3>
         <ul class="mt-2 space-y-1.5">
           {#each report.warnings as w, i (i)}
-            <li class="flex items-start gap-2 text-[13px] text-warn"><CircleAlert size={14} strokeWidth={1.5} class="mt-0.5 shrink-0" />{tMessage(w, (m) => app.money(m))}</li>
+            <li class="flex items-start gap-2 text-[13px] text-warn">
+              <CircleAlert size={14} strokeWidth={1.5} class="mt-0.5 shrink-0" />{tMessage(w, (m) => app.money(m))}
+            </li>
           {/each}
         </ul>
       </section>

@@ -14,12 +14,19 @@
     <dt class="text-fg-2">{t('about.version')}</dt>
     <dd class="flex flex-wrap items-center gap-x-3 gap-y-2 text-fg">
       <span class="font-mono tabular-nums">{app.info?.version}</span>
-      <Button size="sm" loading={app.updateState === 'checking'} disabled={app.updateState === 'installing'} onclick={() => app.checkForUpdate(true)}>
+      <Button
+        size="sm"
+        loading={app.updateState === 'checking'}
+        disabled={app.updateState === 'installing'}
+        onclick={() => app.checkForUpdate(true)}
+      >
         <RefreshCw size={16} strokeWidth={1.5} />{t('update.check')}
       </Button>
       {#if app.updateState === 'none'}<span class="text-[13px] text-fg-2">{t('update.up_to_date')}</span>{/if}
       {#if app.updateState === 'available' && app.updateInfo}
-        <Button size="sm" variant="primary" onclick={() => app.installUpdate()}>{t('update.install_version', { version: app.updateInfo.version })}</Button>
+        <Button size="sm" variant="primary" onclick={() => app.installUpdate()}
+          >{t('update.install_version', { version: app.updateInfo.version })}</Button
+        >
       {/if}
     </dd>
     <dt class="text-fg-2">{t('about.data')}</dt>

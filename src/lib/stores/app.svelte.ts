@@ -111,12 +111,7 @@ class AppStore {
 
   async init() {
     try {
-      const [settings, years, info, logo] = await Promise.all([
-        api.getSettings(),
-        api.listYears(),
-        api.appInfo(),
-        api.getLogo(),
-      ])
+      const [settings, years, info, logo] = await Promise.all([api.getSettings(), api.listYears(), api.appInfo(), api.getLogo()])
       this.logo = logo
       this.unitCount = (await api.listUnits()).length
       this.settings = settings

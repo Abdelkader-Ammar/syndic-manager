@@ -91,7 +91,10 @@
         <img src={app.logo} alt="" width="36" height="36" class="size-full object-contain p-0.5" />
       </div>
     {:else}
-      <div class="monogram grid size-9 shrink-0 place-items-center rounded-control bg-accent text-[13px] font-semibold text-on-accent" aria-hidden="true">
+      <div
+        class="monogram grid size-9 shrink-0 place-items-center rounded-control bg-accent text-[13px] font-semibold text-on-accent"
+        aria-hidden="true"
+      >
         {initials(name)}
       </div>
     {/if}

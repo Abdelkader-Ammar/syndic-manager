@@ -10,7 +10,11 @@ export function parseMessage(text: string): { key: string; params: Record<string
   const params: Record<string, string> = {}
   for (const part of rest) {
     const i = part.indexOf('=')
-    if (i > 0) params[part.slice(0, i)] = part.slice(i + 1).replaceAll('¦', '|').replaceAll('＝', '=')
+    if (i > 0)
+      params[part.slice(0, i)] = part
+        .slice(i + 1)
+        .replaceAll('¦', '|')
+        .replaceAll('＝', '=')
   }
   return { key, params }
 }

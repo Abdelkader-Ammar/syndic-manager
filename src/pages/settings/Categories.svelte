@@ -129,10 +129,18 @@
           {#each list as c (c.id)}
             <tr>
               <td class="pl-6">
-                <span class="flex items-center gap-2.5"><span class="size-2.5 shrink-0 rounded-full" style="background:{c.color}"></span>{c.name}</span>
+                <span class="flex items-center gap-2.5"
+                  ><span class="size-2.5 shrink-0 rounded-full" style="background:{c.color}"></span>{c.name}</span
+                >
               </td>
               <td class="num text-fg-2">{c.unitCount}</td>
-              <td class="text-center"><Switch checked={c.groupByBlock} label={t('categories.by_block_label', { name: c.name })} onchange={(on) => setGrouping(c, on)} /></td>
+              <td class="text-center"
+                ><Switch
+                  checked={c.groupByBlock}
+                  label={t('categories.by_block_label', { name: c.name })}
+                  onchange={(on) => setGrouping(c, on)}
+                /></td
+              >
               <td class="py-1.5">
                 <div class="flex justify-end">
                   <MoneyInput compact label={t('categories.fee_label', { name: c.name })} value={c.fee} oncommit={(v) => setFee(c, v)} />
@@ -154,7 +162,13 @@
       <div class="text-[13px] font-medium text-fg-2">{t('categories.color')}</div>
       <div class="mt-2 flex flex-wrap gap-2">
         {#each CATEGORY_COLORS as p (p.hex)}
-          <button class="swatch size-7 rounded-full" style="background:{p.hex}" aria-label={t(p.name)} aria-pressed={color === p.hex} onclick={() => (color = p.hex)}></button>
+          <button
+            class="swatch size-7 rounded-full"
+            style="background:{p.hex}"
+            aria-label={t(p.name)}
+            aria-pressed={color === p.hex}
+            onclick={() => (color = p.hex)}
+          ></button>
         {/each}
       </div>
     </div>

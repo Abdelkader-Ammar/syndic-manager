@@ -90,7 +90,11 @@
     <div class="overflow-x-auto">
       <table class="data-table min-w-[480px]">
         <thead>
-          <tr><th class="pl-6">{t('years.col_year')}</th><th>{t('years.col_status')}</th><th class="num w-56 pr-6">{t('years.col_opening')}</th></tr>
+          <tr
+            ><th class="pl-6">{t('years.col_year')}</th><th>{t('years.col_status')}</th><th class="num w-56 pr-6"
+              >{t('years.col_opening')}</th
+            ></tr
+          >
         </thead>
         <tbody>
           {#each years as y (y.year)}
@@ -100,7 +104,12 @@
               <td class="pr-6">
                 <div class="flex justify-end">
                   {#if y.year === first}
-                    <MoneyInput compact label={t('years.opening_label', { year: y.year })} value={y.openingBalance} oncommit={(v) => setOpening(y.year, v)} />
+                    <MoneyInput
+                      compact
+                      label={t('years.opening_label', { year: y.year })}
+                      value={y.openingBalance}
+                      oncommit={(v) => setOpening(y.year, v)}
+                    />
                   {:else}
                     <span class="text-sm text-fg-3" title={t('years.carry_hint')}>{t('years.carry')}</span>
                   {/if}
@@ -125,7 +134,11 @@
   </div>
 </section>
 
-<Dialog bind:open={confirmPrevious} title={t('years.add_previous', { year: previous })} description={t('years.add_previous_desc', { next: previous + 1 })}>
+<Dialog
+  bind:open={confirmPrevious}
+  title={t('years.add_previous', { year: previous })}
+  description={t('years.add_previous_desc', { next: previous + 1 })}
+>
   <p class="text-sm text-fg-2">{t('years.footer')}</p>
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (confirmPrevious = false)} disabled={opening}>{t('common.cancel')}</Button>

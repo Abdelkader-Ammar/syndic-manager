@@ -29,7 +29,9 @@
 
   const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const q = $derived(fold(query.trim()))
-  const shownUnits = $derived(q ? units.filter((u) => fold(`${u.code} ${u.block} ${u.categoryName} ${u.ownerName ?? ''}`).includes(q)) : units)
+  const shownUnits = $derived(
+    q ? units.filter((u) => fold(`${u.code} ${u.block} ${u.categoryName} ${u.ownerName ?? ''}`).includes(q)) : units,
+  )
   /**
    * Units by category (in category order); categories set "Par bloc" are split into blocks
    * in natural order (A2 before A10). Units keep their list order.
@@ -46,7 +48,8 @@
       const names = [...new Set(mine.map((x) => x.block))].sort((a, b) =>
         a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, undefined, { numeric: true }),
       )
-      for (const n of names) out.push({ key: `${c.id}:${n}`, name: n, category: c.name, color: c.color, units: mine.filter((x) => x.block === n) })
+      for (const n of names)
+        out.push({ key: `${c.id}:${n}`, name: n, category: c.name, color: c.color, units: mine.filter((x) => x.block === n) })
     }
     return out
   })
@@ -182,11 +185,20 @@
     <label class="relative block w-56">
       <span class="sr-only">{t('common.search')}</span>
       <Search size={16} strokeWidth={1.5} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" />
-      <input bind:value={query} placeholder={t('common.search_placeholder')} class="search h-9 w-full rounded-control border border-line-strong bg-card pr-3 pl-9 text-sm placeholder:text-fg-3" />
+      <input
+        bind:value={query}
+        placeholder={t('common.search_placeholder')}
+        class="search h-9 w-full rounded-control border border-line-strong bg-card pr-3 pl-9 text-sm placeholder:text-fg-3"
+      />
     </label>
     {#if tab === 'units'}
       <Button onclick={() => (pasting = true)} disabled={!loaded}><ClipboardPaste size={16} strokeWidth={1.5} />{t('units.paste')}</Button>
-      <Button variant="primary" onclick={() => editUnit(null)} disabled={!loaded || categories.length === 0} title={categories.length ? undefined : t('units.need_category')}>
+      <Button
+        variant="primary"
+        onclick={() => editUnit(null)}
+        disabled={!loaded || categories.length === 0}
+        title={categories.length ? undefined : t('units.need_category')}
+      >
         <Plus size={16} strokeWidth={1.5} />{t('common.add')}
       </Button>
     {:else}
@@ -201,7 +213,8 @@
   {:else if tab === 'units'}
     {#if units.length === 0}
       <EmptyState icon={Building2} title={t('units.empty_title')} text={t('units.empty_text')}>
-        {#snippet action()}<Button onclick={() => (pasting = true)}><ClipboardPaste size={16} strokeWidth={1.5} />{t('units.paste')}</Button>{/snippet}
+        {#snippet action()}<Button onclick={() => (pasting = true)}><ClipboardPaste size={16} strokeWidth={1.5} />{t('units.paste')}</Button
+          >{/snippet}
       </EmptyState>
     {:else}
       <div class="overflow-x-auto">
@@ -224,7 +237,11 @@
                     aria-expanded={open}
                     onclick={() => (collapsed[b.key] = !collapsed[b.key])}
                   >
-                    <ChevronRight size={16} strokeWidth={1.5} class="shrink-0 text-fg-3 transition-transform duration-150 {open ? 'rotate-90' : ''}" />
+                    <ChevronRight
+                      size={16}
+                      strokeWidth={1.5}
+                      class="shrink-0 text-fg-3 transition-transform duration-150 {open ? 'rotate-90' : ''}"
+                    />
                     <span class="size-2 shrink-0 rounded-full" style="background:{b.color}"></span>
                     {#if grouped(b)}
                       <span class="font-medium text-fg">{b.name ? t('units.block_title', { block: b.name }) : t('units.no_block')}</span>
@@ -237,14 +254,14 @@
                 </td>
               </tr>
               {#if open}
-            {#each b.units as x (x.id)}
-              <tr class={x.active ? '' : 'text-fg-3'}>
-                <td class="pl-11 font-mono">{x.code}</td>
-                <td class={x.ownerName ? '' : 'text-fg-3'}>{x.ownerName ?? t('units.no_owner')}</td>
-                <td class="text-fg-2">{x.active ? t('units.active') : t('units.inactive')}</td>
-                <td class="pr-4"><IconButton icon={Pencil} label={t('units.edit', { code: x.code })} onclick={() => editUnit(x)} /></td>
-              </tr>
-            {/each}
+                {#each b.units as x (x.id)}
+                  <tr class={x.active ? '' : 'text-fg-3'}>
+                    <td class="pl-11 font-mono">{x.code}</td>
+                    <td class={x.ownerName ? '' : 'text-fg-3'}>{x.ownerName ?? t('units.no_owner')}</td>
+                    <td class="text-fg-2">{x.active ? t('units.active') : t('units.inactive')}</td>
+                    <td class="pr-4"><IconButton icon={Pencil} label={t('units.edit', { code: x.code })} onclick={() => editUnit(x)} /></td>
+                  </tr>
+                {/each}
               {/if}
             {:else}
               <tr><td colspan="4" class="pl-6 text-fg-3">{t('common.no_results', { q: query })}</td></tr>
@@ -300,8 +317,16 @@
       </select>
     </div>
     <div class="sm:col-span-2">
-      <Field label={t('units.owner')} bind:value={u.owner} list="owner-names" placeholder={t('units.owner_placeholder')} hint={t('units.owner_hint')} />
-      <datalist id="owner-names">{#each owners as x (x.id)}<option value={x.fullName}></option>{/each}</datalist>
+      <Field
+        label={t('units.owner')}
+        bind:value={u.owner}
+        list="owner-names"
+        placeholder={t('units.owner_placeholder')}
+        hint={t('units.owner_hint')}
+      />
+      <datalist id="owner-names"
+        >{#each owners as x (x.id)}<option value={x.fullName}></option>{/each}</datalist
+      >
     </div>
     <label class="flex items-center gap-2.5 text-sm text-fg sm:col-span-2">
       <input type="checkbox" bind:checked={u.active} class="size-4 accent-[var(--accent)]" />
@@ -330,7 +355,12 @@
   </div>
   {#snippet footer()}
     {#if ownerEditing}
-      <Button variant="ghost" class="mr-auto {confirmOwnerDelete ? 'text-neg' : 'hover:text-neg'}" onclick={deleteOwner} disabled={ownerBusy}>
+      <Button
+        variant="ghost"
+        class="mr-auto {confirmOwnerDelete ? 'text-neg' : 'hover:text-neg'}"
+        onclick={deleteOwner}
+        disabled={ownerBusy}
+      >
         {confirmOwnerDelete ? t('common.confirm_delete') : t('common.delete')}
       </Button>
     {/if}

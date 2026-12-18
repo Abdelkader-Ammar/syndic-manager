@@ -11,7 +11,9 @@
 </script>
 
 <button
-  class="ib grid size-8 place-items-center rounded-control text-fg-3 hover:bg-raised {tone === 'danger' ? 'hover:text-neg' : 'hover:text-fg'}"
+  class="ib grid size-8 place-items-center rounded-control text-fg-3 hover:bg-raised {tone === 'danger'
+    ? 'hover:text-neg'
+    : 'hover:text-fg'}"
   aria-label={label}
   title={label}
   {onclick}
@@ -21,6 +23,8 @@
 
 <style>
   .ib {
-    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
 </style>

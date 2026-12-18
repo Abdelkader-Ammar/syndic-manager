@@ -29,6 +29,7 @@ jobs:
           workspaces: src-tauri
 
       - run: npm ci
+      - run: npm run format:check
       - run: npm run check
       - run: npm test
 

@@ -45,7 +45,11 @@
           <h2 id="dialog-title" class="text-[15px] font-medium">{title}</h2>
           {#if description}<p class="mt-0.5 text-sm text-fg-2">{description}</p>{/if}
         </div>
-        <button class="close -mr-2 grid size-8 place-items-center rounded-control text-fg-3 hover:bg-raised hover:text-fg" aria-label={t('common.close')} onclick={close}>
+        <button
+          class="close -mr-2 grid size-8 place-items-center rounded-control text-fg-3 hover:bg-raised hover:text-fg"
+          aria-label={t('common.close')}
+          onclick={close}
+        >
           <X size={16} strokeWidth={1.5} />
         </button>
       </header>
@@ -66,7 +70,9 @@
     animation: fade var(--dur-enter) var(--ease-out);
   }
   .close {
-    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
   @keyframes dialog-in {
     from {
