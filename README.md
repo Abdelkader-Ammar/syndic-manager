@@ -76,7 +76,7 @@ Tauri 2, Rust (SQLite, Typst pour les PDF), Svelte 5 et Tailwind. Architecture e
 
 1. Mettez à jour `version` dans `package.json` et `src-tauri/Cargo.toml`, et la section du
    [CHANGELOG](CHANGELOG.md).
-2. `git tag v1.2.0 && git push origin v1.2.0` : GitHub construit l'installeur et publie la version
+2. `git tag v1.1.0 && git push origin v1.1.0` : GitHub construit l'installeur et publie la version
    avec les notes du CHANGELOG.
 3. Les installations existantes la proposent automatiquement. GitHub signe l'installeur avec la clé
    privée enregistrée dans les secrets du dépôt (`TAURI_SIGNING_PRIVATE_KEY` et son mot de passe) ;

@@ -6,63 +6,52 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Added
-- Automatic updates: Syndika checks GitHub for a newer version at startup and from
-  Paramètres › À propos, shows what's new, then downloads, verifies the signature, installs and
-  restarts. Installers are signed; an update with a bad signature is refused.
+## [1.0.0] - 2026-12-18
 
-## [1.1.1] - 2026-12-17
-
-### Changed
-- New app icon: a paid receipt on a sky-blue tile, filling the whole icon.
-
-## [1.1.0] - 2026-12-17
-
-### Changed
-- The app is now called **Syndika**, with a new icon.
-  Your data stays where it was (`%APPDATA%\SyndicManager`).
-- New documents are written to `Documents\Syndika`.
-
-## [1.0.0] - 2026-12-17
-
-First release.
+Première version de **Syndika** : la gestion des cotisations d'une résidence, sur votre
+ordinateur, sans compte ni Internet.
 
 ### Résidence
-- Setup wizard: residence identity (name, address, city, phone, email, RIB, logo, accent colour),
-  categories with their yearly fee, units and owners typed in or pasted from Excel.
-- Import of the previous Syndic application's database, with a report before anything is written
-  (units, owners, categories, payments per year, totals checked against the old file).
-- Categories can show their units block by block ("Par bloc"), e.g. apartment buildings.
+- Assistant de démarrage : nom, adresse, téléphone, RIB, logo et couleur de la résidence ;
+  catégories de logements avec leur cotisation annuelle ; logements et propriétaires saisis ou
+  collés depuis Excel.
+- Import de la base de l'ancienne application Syndic, avec un rapport avant toute écriture
+  (logements, propriétaires, catégories, paiements par année, totaux vérifiés).
+- Affichage par bloc (Bloc A, Bloc B…) pour les catégories qui le demandent, comme les immeubles.
 
 ### Recettes
-- Payments in one or several instalments, edited or voided with a reason. Receipt numbers
-  `PREFIX-YEAR-0001` are never reused; a payment keeps its fiscal year.
-- Views: residence plan with the status of every unit, owners, payments of the year, and every
-  unit across all years with payment dates.
-- Unit and owner panels: due, paid, remaining, arrears and every payment.
-- Past fiscal years: add the year before the earliest one, and import old files year by year into
-  the same database (duplicates skipped, owner changes listed, backup first).
+- Paiements en une ou plusieurs fois, corrigés ou annulés avec un motif. Numéros de reçu
+  `PRÉFIXE-ANNÉE-0001`, jamais réutilisés.
+- Plan de la résidence avec l'état de chaque logement, fiches propriétaires, paiements de
+  l'exercice et historique de chaque logement sur toutes les années.
+- Exercices antérieurs : ajout de l'année précédente et import des anciennes bases, année par
+  année, dans un seul fichier (doublons ignorés, sauvegarde automatique avant chaque import).
 
 ### Aperçu
-- Collected, outstanding, balance and arrears; cumulative collections against the year's dues and
-  the previous year; units by status; progress per category; latest payments; units to follow up.
-- Figures count up and charts draw in; nothing moves when Windows asks for reduced motion.
+- Encaissé, reste à encaisser, solde et arriérés ; encaissements cumulés comparés à l'année
+  précédente ; état des logements ; avancement par catégorie ; derniers paiements ; logements à
+  relancer.
 
 ### Documents
-- Receipt PDF in the original layout, "ANNULÉ" on voided receipts; shown after a payment is
-  recorded, or from the payments list and unit panels.
-- Rapport du syndic: one PDF per fiscal year (figures, charts, a table per category), written to
-  `Documents\Syndic Manager` and replaced at each generation.
-- Preview in the app with Imprimer, Enregistrer sous… and Ouvrir le dossier.
+- Reçu PDF pour chaque paiement, avec la mention « ANNULÉ » sur les reçus annulés.
+- **Rapport du syndic** : un PDF par exercice (chiffres, graphiques, tableau par catégorie),
+  enregistré dans `Documents\Syndika` et remplacé à chaque génération.
+- Aperçu dans l'application avec Imprimer, Enregistrer sous… et Ouvrir le dossier.
 
 ### Paramètres
-- Receipt prefix with the next number shown, receipt footer, currency symbol and decimals,
-  documents folder.
-- Backup to a file and restore from a file or from the automatic copies made before updates,
-  imports and restores.
-- French and English, display size from 80 % to 200 %, resizable and collapsible sidebar,
-  light, dark or system theme.
+- Préfixe des reçus, pied de page, monnaie et nombre de décimales, dossier des documents.
+- Sauvegarde dans un fichier et restauration en un clic, y compris des copies faites
+  automatiquement avant chaque mise à jour, import ou restauration.
+- Français ou anglais, taille d'affichage de 80 % à 200 %, thème clair, sombre ou système.
 
-### Data
-- Everything is stored on this computer in `%APPDATA%\SyndicManager\syndic.db`; a copy is made
-  automatically before every format update.
+### Mises à jour automatiques
+- Syndika vérifie au démarrage s'il existe une nouvelle version, affiche les nouveautés et
+  l'installe en un clic. Chaque mise à jour est signée : une version modifiée est refusée.
+
+### Vos données
+- Tout reste sur cet ordinateur, dans `%APPDATA%\SyndicManager\syndic.db`.
+
+### Prochaine version
+- **Dépenses** : saisie des dépenses de la résidence (entretien, eau, électricité, gardiennage,
+  réparations…) avec leurs factures, un vrai solde recettes − dépenses, et une page dépenses dans
+  le Rapport du syndic. Elle s'installera automatiquement depuis cette version.
