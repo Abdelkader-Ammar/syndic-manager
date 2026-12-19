@@ -8,6 +8,8 @@ les données sur votre ordinateur.
 
 ![Aperçu](docs/screenshots/apercu.png)
 
+![Recettes](docs/screenshots/recettes.png)
+
 ## Fonctionnalités
 
 - **Aperçu** de l'exercice : encaissé, reste à encaisser, solde et graphiques.

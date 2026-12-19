@@ -157,10 +157,10 @@
     {:else if shownUnits.length === 0}
       <p class="rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">{t('income.empty_filtered')}</p>
     {:else}
-      <div class="flex flex-col gap-8">
+      <div class="mt-2 flex flex-col gap-8">
         {#each plan as g (g.id)}
           <section>
-            <h2 class="mb-3 flex items-baseline justify-between gap-3">
+            <h2 class="mb-3 flex items-baseline gap-3">
               <span class="text-sm font-medium text-fg">{g.name}</span>
               <span class="text-xs text-fg-3 tabular-nums">{paidOf(g.blocks.flatMap((b) => b.units))}</span>
             </h2>

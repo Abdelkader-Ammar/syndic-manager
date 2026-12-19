@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Plan : le nombre de logements payés est affiché à côté de la catégorie
+
 ## [1.0.2] - 2026-12-19
 
 - Reçu simplifié, proche de la première version, avec le reste à payer de l'exercice
