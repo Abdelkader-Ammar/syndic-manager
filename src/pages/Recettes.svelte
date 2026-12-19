@@ -7,7 +7,6 @@
   import Segmented from '../lib/components/Segmented.svelte'
   import Sheet from '../lib/components/Sheet.svelte'
   import SkeletonRows from '../lib/components/SkeletonRows.svelte'
-  import PaidBar from '../lib/components/PaidBar.svelte'
   import StatusBadge from '../lib/components/StatusBadge.svelte'
   import UnitSheet from '../lib/components/UnitSheet.svelte'
   import VoidDialog from '../lib/components/VoidDialog.svelte'
@@ -51,8 +50,17 @@
     (!q || fold(`${b.code} ${b.ownerName ?? ''} ${b.block}`).includes(q))
 
   const shownUnits = $derived((balances ?? []).filter(unitMatches))
-  /** Position of each tile, for the staggered entrance. */
+  /** Position of each card, for the staggered entrance. */
   const order = $derived(new Map(shownUnits.map((u, i) => [u.unitId, i])))
+  const initials = (name: string) =>
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('')
+  const paidOf = (units: UnitBalance[]) =>
+    t('income.paid_of', { paid: units.filter((u) => u.status === 'paid').length, total: units.length })
   /** Category → block → units, in the database order. Blocks only for categories set "Par bloc". */
   const plan = $derived.by(() => {
     const groups: { id: number; name: string; color: string; blocks: { name: string; units: UnitBalance[] }[] }[] = []
@@ -87,12 +95,14 @@
   }
   let ownerSheetOpen = $state(false)
   let sheetOwner = $state<OwnerSummary | null>(null)
+  function openOwner(o: OwnerSummary) {
+    sheetOwner = o
+    ownerSheetOpen = true
+  }
   const ownerUnits = $derived((balances ?? []).filter((b) => b.ownerId === sheetOwner?.ownerId))
 
   let voiding = $state<Payment | null>(null)
   let voidOpen = $state(false)
-
-  const firstName = (name: string | null) => (name ? name.split(' ').slice(0, 2).join(' ') : '—')
 </script>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -147,45 +157,42 @@
     {:else if shownUnits.length === 0}
       <p class="rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">{t('income.empty_filtered')}</p>
     {:else}
-      <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-8">
         {#each plan as g (g.id)}
           <section>
-            <h2 class="mb-3 flex items-baseline gap-3">
+            <h2 class="mb-3 flex items-baseline justify-between gap-3">
               <span class="text-sm font-medium text-fg">{g.name}</span>
-              <span class="text-xs text-fg-3 tabular-nums"
-                >{t('income.paid_of', {
-                  paid: g.blocks.flatMap((b) => b.units).filter((x) => x.status === 'paid').length,
-                  total: g.blocks.flatMap((b) => b.units).length,
-                })}</span
-              >
+              <span class="text-xs text-fg-3 tabular-nums">{paidOf(g.blocks.flatMap((b) => b.units))}</span>
             </h2>
-            <div class="flex flex-col gap-3">
+            <div class="flex flex-col gap-5">
               {#each g.blocks as block (block.name)}
                 <div>
                   {#if block.name}
-                    <h3 class="mb-2 flex items-baseline gap-3">
-                      <span class="text-[13px] font-medium text-fg-2">{t('units.block_title', { block: block.name })}</span>
-                      <span class="text-xs text-fg-3 tabular-nums"
-                        >{t('income.paid_of', {
-                          paid: block.units.filter((x) => x.status === 'paid').length,
-                          total: block.units.length,
-                        })}</span
-                      >
+                    <h3 class="mb-2 flex items-baseline gap-3 text-xs">
+                      <span class="font-medium text-fg-2">{t('units.block_title', { block: block.name })}</span>
+                      <span class="text-fg-3 tabular-nums">{paidOf(block.units)}</span>
                     </h3>
                   {/if}
-                  <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+                  <div class="grid grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-3">
                     {#each block.units as u (u.unitId)}
                       <button
-                        class="tile rise flex flex-col gap-3 rounded-card border border-line bg-card p-3 text-left hover:border-line-strong hover:bg-raised"
+                        class="card rise flex flex-col rounded-card border border-line bg-card text-left shadow-sm"
                         style="--i: {order.get(u.unitId) ?? 0}"
                         onclick={() => openUnit(u.unitId)}
                       >
-                        <span class="flex w-full items-baseline justify-between gap-2">
-                          <span class="font-mono text-sm font-medium text-fg">{u.code}</span>
-                          <StatusBadge status={u.status} compact />
+                        <span class="flex flex-col gap-1 px-4 pt-4 pb-3">
+                          <span class="flex items-center justify-between gap-2">
+                            <span class="text-[15px] font-semibold text-fg">{u.code}</span>
+                            <StatusBadge status={u.status} compact />
+                          </span>
+                          <span class="truncate text-[13px] text-fg-2">{u.ownerName ?? '—'}</span>
                         </span>
-                        <span class="-mt-2 w-full truncate text-xs text-fg-2">{firstName(u.ownerName) || '—'}</span>
-                        <PaidBar due={u.due} paid={u.paid} status={u.status} />
+                        <span class="flex items-baseline justify-between gap-2 border-t border-line px-4 py-2.5 text-xs">
+                          <span class="text-fg-3">{t('sheet.remaining')}</span>
+                          <span class="tabular-nums {u.remaining === 0 ? 'text-fg-3' : 'font-medium text-fg'}"
+                            >{app.money(u.remaining)}</span
+                          >
+                        </span>
                       </button>
                     {/each}
                   </div>
@@ -199,31 +206,37 @@
   {:else if view === 'owners'}
     {#if owners === null}
       <div class="rounded-card border border-line bg-card"><SkeletonRows rows={6} cols={4} /></div>
+    {:else if shownOwners.length === 0}
+      <p class="rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">{t('common.no_results', { q: query })}</p>
     {:else}
-      <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
         {#each shownOwners as o, i (o.ownerId)}
           <button
-            class="tile rise flex flex-col gap-3 rounded-card border border-line bg-card p-4 text-left hover:border-line-strong hover:bg-raised"
+            class="card rise flex flex-col gap-4 rounded-card border border-line bg-card p-5 text-left shadow-sm"
             style="--i: {i}"
-            onclick={() => {
-              sheetOwner = o
-              ownerSheetOpen = true
-            }}
+            onclick={() => openOwner(o)}
           >
-            <span class="flex w-full items-baseline justify-between gap-2">
-              <span class="min-w-0 truncate text-sm font-medium text-fg">{o.fullName}</span>
+            <span class="flex items-center gap-3">
+              <span class="grid size-9 shrink-0 place-content-center rounded-full bg-raised text-xs font-medium text-fg-2"
+                >{initials(o.fullName)}</span
+              >
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate text-sm font-medium text-fg">{o.fullName}</span>
+                <span class="truncate text-xs text-fg-3">{o.units.join(' · ')}</span>
+              </span>
               <StatusBadge status={o.status} compact />
             </span>
-            <span class="-mt-2 flex w-full items-baseline justify-between gap-3 text-xs">
-              <span class="min-w-0 truncate text-fg-2">{o.units.join(' · ')}</span>
-              <span class="shrink-0 text-fg-2 tabular-nums">{app.moneyShort(o.paid, false)} / {app.moneyShort(o.due)}</span>
+            <span class="grid grid-cols-3 gap-3 border-t border-line pt-4">
+              {#each [['sheet.due', o.due], ['sheet.paid', o.paid], ['sheet.remaining', o.remaining]] as const as [label, value] (label)}
+                <span class="flex flex-col gap-1">
+                  <span class="text-xs text-fg-3">{t(label)}</span>
+                  <span class="text-[13px] tabular-nums {label === 'sheet.remaining' && value === 0 ? 'text-fg-3' : 'font-medium text-fg'}"
+                    >{app.money(value)}</span
+                  >
+                </span>
+              {/each}
             </span>
-            <PaidBar due={o.due} paid={o.paid} status={o.status} />
           </button>
-        {:else}
-          <p class="col-span-full rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">
-            {t('common.no_results', { q: query })}
-          </p>
         {/each}
       </div>
     {/if}
@@ -293,12 +306,19 @@
         <SkeletonRows rows={8} cols={5} />
       {:else}
         <div class="overflow-x-auto">
-          <table class="data-table" style="min-width: {280 + history.years.length * 150}px">
+          <table class="data-table table-fixed" style="min-width: {384 + history.years.length * 176}px">
+            <colgroup>
+              <col class="w-28" />
+              <col class="w-64" />
+              {#each history.years as y (y)}<col class="w-44" />{/each}
+              <col />
+            </colgroup>
             <thead>
               <tr>
-                <th class="sticky left-0 z-[2] w-28 bg-card pl-6">{t('history.col_unit')}</th>
+                <th class="sticky left-0 z-[2] bg-card pl-6">{t('history.col_unit')}</th>
                 <th>{t('history.col_owner')}</th>
-                {#each history.years as y (y)}<th class="w-36">{y}</th>{/each}
+                {#each history.years as y (y)}<th class="tabular-nums">{y}</th>{/each}
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -306,39 +326,41 @@
                 {@const prev = shownHistory[i - 1]}
                 {#if !prev || prev.categoryName !== r.categoryName || (r.groupByBlock && prev.block !== r.block)}
                   <tr class="block-row">
-                    <td colspan={2 + history.years.length} class="py-2 pl-6 text-[13px]">
-                      <span class="sticky left-6 flex items-center gap-2">
+                    <td colspan={3 + history.years.length} class="py-2 pl-6 text-xs">
+                      <span class="sticky left-6 flex items-baseline gap-2">
+                        <span class="font-medium text-fg">{r.categoryName}</span>
                         {#if r.groupByBlock}
-                          <span class="font-medium text-fg"
-                            >{r.block ? t('units.block_title', { block: r.block }) : t('units.no_block')}</span
-                          >
-                          <span class="text-fg-3">{r.categoryName}</span>
-                        {:else}
-                          <span class="font-medium text-fg">{r.categoryName}</span>
+                          <span class="text-fg-2">{r.block ? t('units.block_title', { block: r.block }) : t('units.no_block')}</span>
                         {/if}
                       </span>
                     </td>
                   </tr>
                 {/if}
                 <tr>
-                  <td class="sticky left-0 z-[1] bg-card pl-6 font-mono">
-                    <button class="hover:underline" onclick={() => openUnit(r.unitId)}>{r.code}</button>
+                  <td class="sticky left-0 z-[1] bg-card pl-6">
+                    <button class="font-medium hover:underline" onclick={() => openUnit(r.unitId)}>{r.code}</button>
                   </td>
-                  <td class="max-w-56 truncate text-fg-2">{r.ownerName ?? '—'}</td>
+                  <td class="truncate text-fg-2">{r.ownerName ?? '—'}</td>
                   {#each r.cells as c (c.year)}
-                    <td title={t('history.cell', { status: statusLabel(c.status), paid: app.money(c.paid), due: app.money(c.due) })}>
+                    <td
+                      title={[
+                        t('history.cell', { status: statusLabel(c.status), paid: app.money(c.paid), due: app.money(c.due) }),
+                        ...c.dates.map((d) => formatDate(d, i18n.locale)),
+                      ].join('\n')}
+                    >
                       {#if c.status === 'exempt'}
                         <span class="text-fg-3">—</span>
                       {:else}
-                        <span class="flex flex-col">
+                        <span class="flex items-center gap-2">
                           <StatusBadge status={c.status} compact />
-                          {#if c.dates.length}<span class="text-[11px] text-fg-3 tabular-nums"
-                              >{c.dates.map((d) => formatDate(d, i18n.locale)).join(', ')}</span
-                            >{/if}
+                          {#if c.dates.length}
+                            <span class="text-xs text-fg-3 tabular-nums">{formatDate(c.dates[c.dates.length - 1], i18n.locale)}</span>
+                          {/if}
                         </span>
                       {/if}
                     </td>
                   {/each}
+                  <td></td>
                 </tr>
               {/each}
             </tbody>
@@ -386,11 +408,17 @@
 <VoidDialog bind:open={voidOpen} payment={voiding} />
 
 <style>
-  .tile,
   .row {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .card {
     transition:
       border-color var(--dur-fast) var(--ease-out),
       background-color var(--dur-fast) var(--ease-out);
+  }
+  .card:hover {
+    border-color: var(--line-strong);
+    background: var(--raised);
   }
   .search:focus-visible {
     outline: none;

@@ -2,60 +2,64 @@
 
 # Syndika
 
-Syndika helps a residence's syndic track annual dues: who paid, who still owes, receipts, and a
-yearly report. It runs on Windows and keeps all data on your computer.
+Syndika aide le syndic d'une résidence à suivre les cotisations annuelles : qui a payé, qui doit
+encore, les reçus et le rapport de l'année. L'application fonctionne sous Windows et garde toutes
+les données sur votre ordinateur.
 
-![Overview](docs/screenshots/apercu.png)
+![Aperçu](docs/screenshots/apercu.png)
 
-## Features
+## Fonctionnalités
 
-- **Overview** of the year: money collected, still owed, balance, and charts.
-- **Payments** in one or several instalments, each with a printable receipt.
-- **Syndic report**: a clear PDF of the year, ready to share.
-- **Residence plan**: every unit and owner, grouped by category and block.
-- **Past years**: add earlier years and import the old Syndic app's files.
-- **Backup and restore** in one click.
-- **Automatic updates**.
+- **Aperçu** de l'exercice : encaissé, reste à encaisser, solde et graphiques.
+- **Paiements** en une ou plusieurs fois, chacun avec son reçu PDF.
+- **Rapport du syndic** : l'exercice en PDF, prêt à partager.
+- **Plan de la résidence** : chaque logement et son propriétaire, par catégorie et par bloc.
+- **Exercices précédents** : ajout des années passées et import de l'ancienne application Syndic.
+- **Sauvegarde et restauration** en un clic.
+- **Mises à jour automatiques**.
 
-| Receipt | Syndic report |
+| Reçu | Rapport du syndic |
 | --- | --- |
-| ![Receipt](docs/screenshots/recu.png) | ![Syndic report](docs/screenshots/rapport.png) |
+| ![Reçu](docs/screenshots/recu.png) | ![Rapport du syndic](docs/screenshots/rapport.png) |
 
-## Install
+## Installation
 
-1. Download `Syndika_<version>_x64-setup.exe` from [Releases](../../releases/latest).
-2. Run it. If Windows says "Windows protected your PC", click **More info** → **Run anyway**.
-3. Follow the setup: residence details, fees and units, or import an old Syndic database.
+1. Téléchargez `Syndika_<version>_x64-setup.exe` depuis les [versions publiées](../../releases/latest).
+2. Lancez-le. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur
+   **Informations complémentaires** puis **Exécuter quand même**.
+3. Suivez la configuration : la résidence, les cotisations et les logements, ou l'import d'une
+   ancienne base Syndic.
 
-New versions install themselves when Syndika starts.
+Les nouvelles versions s'installent d'elles-mêmes au démarrage de Syndika.
 
-## Your data
+## Vos données
 
-- Stored in `%APPDATA%\SyndicManager\syndic.db`. Nothing is sent online.
-- Make backups in **Paramètres › Données**.
-- PDFs are saved in `Documents\Syndika`.
+- Elles sont enregistrées dans `%APPDATA%\SyndicManager\syndic.db`. Rien n'est envoyé en ligne.
+- Faites des sauvegardes dans **Paramètres › Données**.
+- Les PDF sont enregistrés dans `Documents\Syndika`.
 
-## Coming next
+## Prochaine version
 
-- **Expenses**: record what the residence spends, with invoices, and see the real balance.
+- **Dépenses** : ce que la résidence dépense, avec les factures, et le vrai solde.
 
-## For developers
+## Pour les développeurs
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1   # install tools, once
-npm run dev                                                      # run the app
+powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1   # installe les outils, une fois
+npm run dev                                                      # lance l'application
 npm test; cargo test --manifest-path src-tauri/Cargo.toml        # tests
 ```
 
-Built with Tauri 2, Rust, SQLite, Typst and Svelte 5. Design notes:
+Construit avec Tauri 2, Rust, SQLite, Typst et Svelte 5. Notes de conception :
 [docs/superpowers/specs](docs/superpowers/specs).
 
-**Releasing:** set the version in `package.json` and `src-tauri/Cargo.toml`, add a CHANGELOG
-section, then push a tag (`git tag v1.1.0 && git push origin v1.1.0`). GitHub builds and signs the
-installer; installed copies update themselves. Signing uses the repository secrets
-`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; keep a copy of that key
-safe, or no further updates can be published.
+**Publier une version :** mettez le numéro dans `package.json` et `src-tauri/Cargo.toml`, ajoutez
+une section au CHANGELOG, puis poussez un tag (`git tag v1.1.0 && git push origin v1.1.0`). GitHub
+compile et signe l'installateur ; les copies installées se mettent à jour d'elles-mêmes. La
+signature utilise les secrets du dépôt `TAURI_SIGNING_PRIVATE_KEY` et
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Gardez une copie de cette clé en lieu sûr : sans elle, aucune
+mise à jour ne pourra plus être publiée.
 
 ## Licence
 
-[MIT](LICENSE). DM Sans font: SIL Open Font License.
+[MIT](LICENSE). Police DM Sans : SIL Open Font License.

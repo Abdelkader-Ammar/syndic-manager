@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-19
+
+- Reçu simplifié, proche de la première version, avec le reste à payer de l'exercice
+- Logo et nom de la résidence côte à côte en haut du reçu et du rapport
+- Recettes : nouvelles cartes pour le plan et pour les propriétaires, tableau « Toutes les années » plus lisible
+- Statuts affichés par un petit cercle de progression : vide, à moitié, plein
+- README en français
+
 ## [1.0.1] - 2026-12-19
 
 - Nouveau reçu, plus professionnel : montant en toutes lettres, situation de l'exercice, signature

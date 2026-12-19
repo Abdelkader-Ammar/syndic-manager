@@ -505,6 +505,8 @@ export const fr = {
   'err.year.last': 'Le dernier exercice ne peut pas être supprimé',
   'err.year.unknown': 'Exercice {year} introuvable',
   'income.paid_of': '{paid} payés sur {total}',
+  'income.col_owner': 'Propriétaire',
+  'income.col_status': 'Statut',
 } as const
 
 export type Key = keyof typeof fr

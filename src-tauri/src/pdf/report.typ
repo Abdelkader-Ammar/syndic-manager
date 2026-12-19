@@ -37,28 +37,34 @@
   v(8pt)
 }
 
-// Header
+// Header: logo and residence together on the left, the report and its year on the right.
 #grid(
   columns: (1fr, auto),
   align: (left + horizon, right + horizon),
-  if logo != none { image(logo, height: 40pt, fit: "contain") },
+  grid(
+    columns: if logo != none { (auto, 1fr) } else { (1fr,) },
+    column-gutter: 12pt,
+    align: horizon,
+    ..if logo != none { (image(logo, height: 44pt, fit: "contain"),) },
+    {
+      text(12pt, weight: "semibold", d.residence.name)
+      set text(8.5pt, fill: ink-2)
+      for line in d.residence.lines {
+        linebreak()
+        line
+      }
+    },
+  ),
   {
     set align(right)
-    text(11pt, weight: "semibold", d.residence.name)
-    set text(8.5pt, fill: ink-2)
-    for line in d.residence.lines {
-      linebreak()
-      line
-    }
+    text(18pt, weight: "semibold", l.title)
+    linebreak()
+    text(9pt, fill: ink-2, l.fiscal_year + " " + str(d.year) + "  ·  " + l.generated + " " + d.generated)
   },
 )
-#v(16pt)
-#text(20pt, weight: "semibold", l.title)
-#v(-6pt)
-#text(10pt, fill: ink-2, l.fiscal_year + " " + str(d.year) + "  ·  " + l.generated + " " + d.generated)
-#v(10pt)
+#v(14pt)
 #line(length: 100%, stroke: 0.5pt + hairline)
-#v(10pt)
+#v(14pt)
 
 // Figures
 #grid(
@@ -128,7 +134,7 @@
 // Collections per month
 #section(l.months_title)
 // Taller chart when there are few categories above it, so page 1 is filled.
-#let bar-h = calc.max(110pt, 200pt - calc.max(0, d.categories_rate.len() - 5) * 22pt)
+#let bar-h = calc.max(130pt, 220pt - calc.max(0, d.categories_rate.len() - 5) * 22pt)
 #grid(
   columns: (1fr,) * 12,
   column-gutter: 6pt,

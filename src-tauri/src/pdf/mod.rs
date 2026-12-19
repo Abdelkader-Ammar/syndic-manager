@@ -164,48 +164,32 @@ pub fn receipt(conn: &Connection, payment_id: i64) -> AppResult<Vec<u8>> {
     )?;
     let remaining = (due - paid_to_date).max(0);
     let footer = ctx.get("receipt_footer");
-    let accent = ctx.get("accent_color");
     let data = json!({
         "lang": ctx.lang.code(),
         "labels": {
             "title": ctx.pick("Reçu", "Receipt"),
             "received_from": ctx.pick("Reçu de", "Received from"),
-            "fiscal_year": ctx.pick("Exercice", "Fiscal year"),
-            "method": ctx.pick("Mode de paiement", "Payment method"),
+            "receipt_no": ctx.pick("N° de reçu", "Receipt no."),
+            "date": ctx.pick("Date", "Date"),
+            "method": ctx.pick("Paiement", "Payment"),
             "reference": ctx.pick("Référence", "Reference"),
-            "paid_on": ctx.pick("Date du paiement", "Payment date"),
             "description": ctx.pick("Désignation", "Description"),
             "amount": ctx.pick("Montant", "Amount"),
             "total": ctx.pick("Total reçu", "Total received"),
-            "words_prefix": ctx.pick("Arrêté le présent reçu à la somme de", "This receipt is for the sum of"),
-            "situation": ctx.pick("Situation de l'exercice", "Fiscal year position"),
-            "signature": ctx.pick("Le syndic", "The syndic"),
-            "stamp": ctx.pick("Signature et cachet", "Signature and stamp"),
+            "remaining": format!("{} {}", ctx.pick("Reste à payer", "Remaining"), p.fiscal_year),
             "bank": "RIB",
             "voided": ctx.pick("ANNULÉ", "VOID"),
         },
         "residence": ctx.residence(),
-        "accent": if accent.starts_with('#') && accent.len() == 7 { accent } else { "#2F55D4".into() },
         "receipt_no": p.receipt_no,
         "date": money::date_long(&p.paid_on, ctx.lang),
-        "fiscal_year": p.fiscal_year.to_string(),
         "method": method_label(&p.method, ctx.lang),
         "reference": p.reference.clone().unwrap_or_default(),
         "payer": p.payer_name.clone().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "—".into()),
         "unit_line": format!("{} · {category}", p.unit_code),
-        "description": format!("{} {} · {}", ctx.pick("Cotisation annuelle", "Annual contribution"), p.fiscal_year, p.unit_code),
+        "description": format!("{} {}", ctx.pick("Cotisation annuelle", "Annual contribution"), p.fiscal_year),
         "amount": ctx.money(p.amount),
-        "words": money::amount_in_words(p.amount, &ctx.label, ctx.lang).unwrap_or_default(),
-        "situation": [
-            { "label": format!("{} {}", ctx.pick("Cotisation", "Annual fee"), p.fiscal_year), "value": ctx.money(due) },
-            { "label": ctx.pick("Payé à ce jour", "Paid to date"), "value": ctx.money(paid_to_date) },
-            { "label": ctx.pick("Reste à payer", "Remaining"), "value": ctx.money(remaining) },
-        ],
-        "settled": if due > 0 && remaining == 0 && !p.voided {
-            format!("{} {}", ctx.pick("Cotisation soldée pour", "Fully paid for"), p.fiscal_year)
-        } else {
-            String::new()
-        },
+        "remaining": ctx.money(remaining),
         "rib": ctx.get("rib"),
         "footer": if footer.is_empty() { ctx.pick("Merci pour votre confiance.", "Thank you for your trust.").to_string() } else { footer },
         "voided": p.voided,

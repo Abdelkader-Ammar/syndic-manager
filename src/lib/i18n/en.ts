@@ -489,4 +489,6 @@ export const en: Record<Key, string> = {
   'err.year.last': 'The last fiscal year cannot be deleted',
   'err.year.unknown': 'Fiscal year {year} not found',
   'income.paid_of': '{paid} of {total} paid',
+  'income.col_owner': 'Owner',
+  'income.col_status': 'Status',
 }
