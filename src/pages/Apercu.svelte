@@ -112,7 +112,7 @@
 
 <div class="mt-4 grid grid-cols-1 gap-4 @5xl:grid-cols-3">
   <section style="--i: 4" class="card rise flex flex-col @5xl:col-span-2">
-    <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 pt-4">
+    <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pt-4">
       <div class="min-w-0">
         <h2 class="text-[15px] font-medium text-fg">{t('overview.chart_title')}</h2>
       </div>
@@ -140,7 +140,7 @@
     </header>
     <div class="px-5 pt-5 pb-5">
       {#if loading && !data}
-        <div class="flex items-center gap-8"><Skeleton class="size-[152px] rounded-full" /><Skeleton class="h-28 flex-1" /></div>
+        <div class="flex flex-col items-center gap-6"><Skeleton class="size-[152px] rounded-full" /><Skeleton class="h-28 w-full" /></div>
       {:else if s}
         <StatusDonut summary={s} />
       {/if}
@@ -160,7 +160,6 @@
         {#each data.categories as c, i (c.id)}
           <li class="border-b border-line py-3 last:border-b-0">
             <div class="flex items-baseline gap-2 text-sm">
-              <span class="size-2 shrink-0 translate-y-[-1px] rounded-full" style="background: {c.color}"></span>
               <span class="min-w-0 flex-1 truncate text-fg">{c.name}</span>
               <span class="font-medium tabular-nums text-fg">{app.moneyShort(c.collected, false)}</span>
               <span class="text-fg-2 tabular-nums">/ {app.moneyShort(c.due)}</span>
@@ -174,7 +173,7 @@
             </div>
           </li>
         {:else}
-          <li class="py-6 text-sm text-fg-3">{t('overview.no_units')}</li>
+          <li class="py-10 text-center text-sm text-fg-3">{t('overview.no_units')}</li>
         {/each}
       </ul>
     {/if}
@@ -203,7 +202,7 @@
             </div>
           </li>
         {:else}
-          <li class="px-3 py-6 text-sm text-fg-3">{t('overview.no_payments', { year: app.year })}</li>
+          <li class="px-3 py-10 text-center text-sm text-fg-3">{t('overview.no_payments', { year: app.year })}</li>
         {/each}
       </ul>
     {/if}
@@ -237,7 +236,7 @@
             </button>
           </li>
         {:else}
-          <li class="px-3 py-6 text-sm text-fg-3">{t('overview.nothing_owed')}</li>
+          <li class="px-3 py-10 text-center text-sm text-fg-3">{t('overview.nothing_owed')}</li>
         {/each}
         {#if data.toFollowCount > data.toFollow.length}
           <li>

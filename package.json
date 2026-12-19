@@ -1,7 +1,7 @@
 {
   "name": "syndic-manager",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Gestion des cotisations, reçus et bilan d'une résidence",
   "license": "MIT",
   "type": "module",
@@ -32,8 +32,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "@lucide/svelte": "^1.93.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",

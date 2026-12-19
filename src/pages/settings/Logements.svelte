@@ -242,7 +242,6 @@
                       strokeWidth={1.5}
                       class="shrink-0 text-fg-3 transition-transform duration-150 {open ? 'rotate-90' : ''}"
                     />
-                    <span class="size-2 shrink-0 rounded-full" style="background:{b.color}"></span>
                     {#if grouped(b)}
                       <span class="font-medium text-fg">{b.name ? t('units.block_title', { block: b.name }) : t('units.no_block')}</span>
                       <span class="text-fg-2">{b.category}</span>

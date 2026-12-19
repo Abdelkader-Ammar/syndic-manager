@@ -28,7 +28,7 @@
     )
   },
 )
-#set text(font: "IBM Plex Sans", size: 9.5pt, fill: ink, lang: d.lang)
+#set text(font: "DM Sans", size: 9.5pt, fill: ink, lang: d.lang)
 #set par(leading: 0.55em)
 
 #let section(title) = {
@@ -191,7 +191,7 @@
         ..(l.col_unit, l.col_owner, l.col_due, l.col_paid, l.col_remaining, l.col_status).map(h => text(8pt, weight: "semibold", fill: ink-2, h)),
       ),
       ..c.rows.map(r => (
-        text(font: "IBM Plex Mono", 8.5pt, r.code),
+        text(8.5pt, r.code),
         r.owner,
         r.due,
         r.paid,

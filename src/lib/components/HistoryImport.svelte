@@ -166,9 +166,7 @@
         <ul class="divide-y divide-line">
           {#each missingFees as c (c.name)}
             <li class="flex items-center justify-between gap-4 px-5 py-2">
-              <span class="flex items-center gap-2.5 text-sm"
-                ><span class="size-2.5 rounded-full" style="background:{c.color}"></span>{c.name}</span
-              >
+              <span class="flex items-center gap-2.5 text-sm">{c.name}</span>
               <MoneyInput compact label={t('hist.fees_title', { year })} bind:value={fees[c.name]} />
             </li>
           {/each}

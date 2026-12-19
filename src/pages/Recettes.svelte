@@ -7,12 +7,13 @@
   import Segmented from '../lib/components/Segmented.svelte'
   import Sheet from '../lib/components/Sheet.svelte'
   import SkeletonRows from '../lib/components/SkeletonRows.svelte'
+  import PaidBar from '../lib/components/PaidBar.svelte'
   import StatusBadge from '../lib/components/StatusBadge.svelte'
   import UnitSheet from '../lib/components/UnitSheet.svelte'
   import VoidDialog from '../lib/components/VoidDialog.svelte'
   import { formatDate } from '../lib/format'
   import { i18n, t } from '../lib/i18n/index.svelte'
-  import { methodLabel, STATUS_COLOR, statusLabel } from '../lib/labels'
+  import { methodLabel, statusLabel } from '../lib/labels'
   import { app, type IncomeView } from '../lib/stores/app.svelte'
 
   type View = IncomeView
@@ -149,35 +150,42 @@
       <div class="flex flex-col gap-6">
         {#each plan as g (g.id)}
           <section>
-            <h2 class="mb-2.5 flex items-center gap-2 text-sm font-medium text-fg">
-              <span class="size-2.5 rounded-full" style="background:{g.color}"></span>{g.name}
+            <h2 class="mb-3 flex items-baseline gap-3">
+              <span class="text-sm font-medium text-fg">{g.name}</span>
+              <span class="text-xs text-fg-3 tabular-nums"
+                >{t('income.paid_of', {
+                  paid: g.blocks.flatMap((b) => b.units).filter((x) => x.status === 'paid').length,
+                  total: g.blocks.flatMap((b) => b.units).length,
+                })}</span
+              >
             </h2>
             <div class="flex flex-col gap-3">
               {#each g.blocks as block (block.name)}
                 <div>
                   {#if block.name}
-                    <h3 class="mb-2 flex items-baseline gap-2 text-[13px]">
-                      <span class="font-medium text-fg-2">{t('units.block_title', { block: block.name })}</span>
+                    <h3 class="mb-2 flex items-baseline gap-3">
+                      <span class="text-[13px] font-medium text-fg-2">{t('units.block_title', { block: block.name })}</span>
                       <span class="text-xs text-fg-3 tabular-nums"
-                        >{block.units.filter((x) => x.status === 'paid').length} / {block.units.length}</span
+                        >{t('income.paid_of', {
+                          paid: block.units.filter((x) => x.status === 'paid').length,
+                          total: block.units.length,
+                        })}</span
                       >
                     </h3>
                   {/if}
                   <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
                     {#each block.units as u (u.unitId)}
                       <button
-                        class="tile rise flex flex-col items-start gap-1 rounded-control border border-line bg-card px-3 py-2.5 text-left shadow-sm hover:border-line-strong"
-                        style="border-left: 3px solid {STATUS_COLOR[u.status]}; --i: {order.get(u.unitId) ?? 0}"
+                        class="tile rise flex flex-col gap-3 rounded-card border border-line bg-card p-3 text-left hover:border-line-strong hover:bg-raised"
+                        style="--i: {order.get(u.unitId) ?? 0}"
                         onclick={() => openUnit(u.unitId)}
                       >
-                        <span class="font-mono text-sm font-medium text-fg">{u.code}</span>
-                        <span class="w-full truncate text-xs text-fg-2">{firstName(u.ownerName)}</span>
-                        <span class="mt-0.5 flex w-full items-center justify-between gap-2">
+                        <span class="flex w-full items-baseline justify-between gap-2">
+                          <span class="font-mono text-sm font-medium text-fg">{u.code}</span>
                           <StatusBadge status={u.status} compact />
-                          {#if u.remaining > 0 && u.status !== 'unpaid'}<span class="text-[11px] text-fg-3 tabular-nums"
-                              >{app.money(u.remaining, false)}</span
-                            >{/if}
                         </span>
+                        <span class="-mt-2 w-full truncate text-xs text-fg-2">{firstName(u.ownerName) || '—'}</span>
+                        <PaidBar due={u.due} paid={u.paid} status={u.status} />
                       </button>
                     {/each}
                   </div>
@@ -195,22 +203,22 @@
       <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
         {#each shownOwners as o, i (o.ownerId)}
           <button
-            class="tile rise flex flex-col gap-2 rounded-card border border-line bg-card p-4 text-left shadow-sm hover:border-line-strong"
+            class="tile rise flex flex-col gap-3 rounded-card border border-line bg-card p-4 text-left hover:border-line-strong hover:bg-raised"
             style="--i: {i}"
             onclick={() => {
               sheetOwner = o
               ownerSheetOpen = true
             }}
           >
-            <span class="flex w-full items-start justify-between gap-2">
+            <span class="flex w-full items-baseline justify-between gap-2">
               <span class="min-w-0 truncate text-sm font-medium text-fg">{o.fullName}</span>
               <StatusBadge status={o.status} compact />
             </span>
-            <span class="flex flex-wrap gap-1">
-              {#each o.units as code (code)}<span class="rounded-[4px] bg-raised px-1.5 py-0.5 font-mono text-[11px] text-fg-2">{code}</span
-                >{/each}
+            <span class="-mt-2 flex w-full items-baseline justify-between gap-3 text-xs">
+              <span class="min-w-0 truncate text-fg-2">{o.units.join(' · ')}</span>
+              <span class="shrink-0 text-fg-2 tabular-nums">{app.moneyShort(o.paid, false)} / {app.moneyShort(o.due)}</span>
             </span>
-            <span class="text-xs text-fg-3 tabular-nums">{app.money(o.paid)} / {app.money(o.due)}</span>
+            <PaidBar due={o.due} paid={o.paid} status={o.status} />
           </button>
         {:else}
           <p class="col-span-full rounded-card border border-line bg-card px-6 py-8 text-center text-sm text-fg-3">
@@ -300,7 +308,6 @@
                   <tr class="block-row">
                     <td colspan={2 + history.years.length} class="py-2 pl-6 text-[13px]">
                       <span class="sticky left-6 flex items-center gap-2">
-                        <span class="size-2 shrink-0 rounded-full" style="background:{r.categoryColor}"></span>
                         {#if r.groupByBlock}
                           <span class="font-medium text-fg"
                             >{r.block ? t('units.block_title', { block: r.block }) : t('units.no_block')}</span

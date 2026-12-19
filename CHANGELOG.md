@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19
+
+- Nouveau reçu, plus professionnel : montant en toutes lettres, situation de l'exercice, signature
+- Recettes plus lisibles : statut en clair et une barre de paiement par logement
+- Nouvelle police (DM Sans), logo de la résidence plus grand, Aperçu mieux aligné
+- Import : les paiements faits en avance comptent dans le bon exercice
+- Suppression d'un exercice depuis les Paramètres, avec confirmation
+
 ## [1.0.0] - 2026-12-18
 
 Première version de **Syndika**, la gestion des cotisations d'une résidence.

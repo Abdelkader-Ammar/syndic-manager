@@ -141,11 +141,7 @@
             <tbody>
               {#each report.categories as c (c.name)}
                 <tr>
-                  <td class="pl-5"
-                    ><span class="flex items-center gap-2.5"
-                      ><span class="size-2.5 shrink-0 rounded-full" style="background:{c.color}"></span>{c.name}</span
-                    ></td
-                  >
+                  <td class="pl-5"><span class="flex items-center gap-2.5">{c.name}</span></td>
                   <td class="num text-fg-2">{c.unitCount}</td>
                   {#each feeYears as y (y)}
                     <td class="py-1.5 pr-5">

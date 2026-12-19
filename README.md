@@ -58,4 +58,4 @@ safe, or no further updates can be published.
 
 ## Licence
 
-[MIT](LICENSE). IBM Plex fonts: SIL Open Font License.
+[MIT](LICENSE). DM Sans font: SIL Open Font License.

@@ -87,12 +87,18 @@
 >
   <div class="flex items-center gap-3 pb-6 {collapsed ? 'justify-center' : 'px-1.5'}">
     {#if app.logo}
-      <div class="grid size-9 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-card">
-        <img src={app.logo} alt="" width="36" height="36" class="size-full object-contain p-0.5" />
+      <div
+        class="grid shrink-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-card {collapsed
+          ? 'size-11'
+          : 'size-12'}"
+      >
+        <img src={app.logo} alt="" width="48" height="48" class="size-full object-contain p-1" />
       </div>
     {:else}
       <div
-        class="monogram grid size-9 shrink-0 place-items-center rounded-control bg-accent text-[13px] font-semibold text-on-accent"
+        class="monogram grid shrink-0 place-items-center rounded-[10px] bg-accent text-[15px] font-semibold text-on-accent {collapsed
+          ? 'size-11'
+          : 'size-12'}"
         aria-hidden="true"
       >
         {initials(name)}

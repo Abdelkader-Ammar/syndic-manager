@@ -488,4 +488,5 @@ export const en: Record<Key, string> = {
   'backup.kind_delete': 'Before deleting a fiscal year',
   'err.year.last': 'The last fiscal year cannot be deleted',
   'err.year.unknown': 'Fiscal year {year} not found',
+  'income.paid_of': '{paid} of {total} paid',
 }

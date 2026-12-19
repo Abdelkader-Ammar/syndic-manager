@@ -77,7 +77,7 @@ export const fr = {
   'income.view_plan': 'Plan',
   'income.view_owners': 'Propriétaires',
   'income.view_journal': 'Paiements',
-  'income.search_placeholder': 'Logement, propriétaire, n° de reçu…',
+  'income.search_placeholder': 'Logement, nom ou reçu…',
   'income.empty_title': 'Aucun logement',
   'income.empty_text': 'Ajoutez les logements dans Paramètres › Logements',
 
@@ -504,6 +504,7 @@ export const fr = {
   'backup.kind_delete': "Avant la suppression d'un exercice",
   'err.year.last': 'Le dernier exercice ne peut pas être supprimé',
   'err.year.unknown': 'Exercice {year} introuvable',
+  'income.paid_of': '{paid} payés sur {total}',
 } as const
 
 export type Key = keyof typeof fr

@@ -126,6 +126,14 @@ class AppStore {
       this.sidebarCollapsed = settings.sidebar_collapsed === '1'
       await this.setZoom(Number(settings.ui_zoom) || 1, false)
       this.ready = true
+      // Development only: VITE_START_PAGE=recettes:plan (or parametres:exercices…) opens a screen
+      // directly, for screenshots without clicking through the app.
+      if (import.meta.env.DEV && import.meta.env.VITE_START_PAGE) {
+        const [page, sub] = String(import.meta.env.VITE_START_PAGE).split(':')
+        if (page === 'recettes' && sub) this.incomeView = sub as IncomeView
+        if (page === 'parametres' && sub) this.settingsSection = sub as SettingsSection
+        this.page = page as Page
+      }
       // Development builds are never updated from GitHub.
       if (import.meta.env.PROD) setTimeout(() => this.checkForUpdate(), 4000)
     } catch (e) {

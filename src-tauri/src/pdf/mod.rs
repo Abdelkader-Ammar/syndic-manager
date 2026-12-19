@@ -15,13 +15,11 @@ use typst_layout::PagedDocument;
 
 const RECEIPT: &str = include_str!("receipt.typ");
 const REPORT: &str = include_str!("report.typ");
-const FONTS: [&[u8]; 6] = [
-    include_bytes!("../../fonts/IBMPlexSans-Regular.ttf"),
-    include_bytes!("../../fonts/IBMPlexSans-Medium.ttf"),
-    include_bytes!("../../fonts/IBMPlexSans-SemiBold.ttf"),
-    include_bytes!("../../fonts/IBMPlexSans-Bold.ttf"),
-    include_bytes!("../../fonts/IBMPlexMono-Regular.ttf"),
-    include_bytes!("../../fonts/IBMPlexMono-Medium.ttf"),
+const FONTS: [&[u8]; 4] = [
+    include_bytes!("../../fonts/DMSans-Regular.ttf"),
+    include_bytes!("../../fonts/DMSans-Medium.ttf"),
+    include_bytes!("../../fonts/DMSans-SemiBold.ttf"),
+    include_bytes!("../../fonts/DMSans-Bold.ttf"),
 ];
 
 /// Same hues as the app's status colours (light theme).
@@ -152,30 +150,62 @@ pub fn receipt(conn: &Connection, payment_id: i64) -> AppResult<Vec<u8>> {
         [p.unit_id],
         |r| r.get(0),
     )?;
+    // Where the unit stands for the year as of this receipt (later payments are not counted).
+    let due = ledger::unit_balances(conn, p.fiscal_year)?
+        .into_iter()
+        .find(|b| b.unit_id == p.unit_id)
+        .map_or(0, |b| b.due);
+    let paid_to_date: i64 = conn.query_row(
+        "SELECT coalesce(sum(amount), 0) FROM payments
+         WHERE unit_id = ?1 AND fiscal_year = ?2 AND voided_at IS NULL
+           AND (paid_on < ?3 OR (paid_on = ?3 AND id <= ?4))",
+        rusqlite::params![p.unit_id, p.fiscal_year, p.paid_on, p.id],
+        |r| r.get(0),
+    )?;
+    let remaining = (due - paid_to_date).max(0);
     let footer = ctx.get("receipt_footer");
+    let accent = ctx.get("accent_color");
     let data = json!({
         "lang": ctx.lang.code(),
         "labels": {
             "title": ctx.pick("Reçu", "Receipt"),
-            "bill_to": ctx.pick("FACTURER À:", "BILL TO:"),
-            "receipt_no": ctx.pick("NUMÉRO DE REÇU:", "RECEIPT NUMBER:"),
-            "date": "DATE:",
-            "payment": ctx.pick("PAIEMENT:", "PAYMENT:"),
-            "description": "DESCRIPTION",
-            "amount": ctx.pick("MONTANT", "AMOUNT"),
-            "subtotal": ctx.pick("Sous-total:", "Subtotal:"),
-            "total": "TOTAL:",
-            "bank": ctx.pick("COORDONNÉES BANCAIRES", "BANK DETAILS"),
+            "received_from": ctx.pick("Reçu de", "Received from"),
+            "fiscal_year": ctx.pick("Exercice", "Fiscal year"),
+            "method": ctx.pick("Mode de paiement", "Payment method"),
+            "reference": ctx.pick("Référence", "Reference"),
+            "paid_on": ctx.pick("Date du paiement", "Payment date"),
+            "description": ctx.pick("Désignation", "Description"),
+            "amount": ctx.pick("Montant", "Amount"),
+            "total": ctx.pick("Total reçu", "Total received"),
+            "words_prefix": ctx.pick("Arrêté le présent reçu à la somme de", "This receipt is for the sum of"),
+            "situation": ctx.pick("Situation de l'exercice", "Fiscal year position"),
+            "signature": ctx.pick("Le syndic", "The syndic"),
+            "stamp": ctx.pick("Signature et cachet", "Signature and stamp"),
+            "bank": "RIB",
             "voided": ctx.pick("ANNULÉ", "VOID"),
         },
         "residence": ctx.residence(),
+        "accent": if accent.starts_with('#') && accent.len() == 7 { accent } else { "#2F55D4".into() },
         "receipt_no": p.receipt_no,
-        "date": money::date(&p.paid_on),
+        "date": money::date_long(&p.paid_on, ctx.lang),
+        "fiscal_year": p.fiscal_year.to_string(),
         "method": method_label(&p.method, ctx.lang),
-        "payer": p.payer_name.clone().unwrap_or_default(),
-        "unit_line": format!("{category} N° {}", p.unit_code),
-        "description": format!("{} {}", ctx.pick("Frais de syndic / Cotisation", "Syndic fees / Contribution"), p.fiscal_year),
+        "reference": p.reference.clone().unwrap_or_default(),
+        "payer": p.payer_name.clone().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "—".into()),
+        "unit_line": format!("{} · {category}", p.unit_code),
+        "description": format!("{} {} · {}", ctx.pick("Cotisation annuelle", "Annual contribution"), p.fiscal_year, p.unit_code),
         "amount": ctx.money(p.amount),
+        "words": money::amount_in_words(p.amount, &ctx.label, ctx.lang).unwrap_or_default(),
+        "situation": [
+            { "label": format!("{} {}", ctx.pick("Cotisation", "Annual fee"), p.fiscal_year), "value": ctx.money(due) },
+            { "label": ctx.pick("Payé à ce jour", "Paid to date"), "value": ctx.money(paid_to_date) },
+            { "label": ctx.pick("Reste à payer", "Remaining"), "value": ctx.money(remaining) },
+        ],
+        "settled": if due > 0 && remaining == 0 && !p.voided {
+            format!("{} {}", ctx.pick("Cotisation soldée pour", "Fully paid for"), p.fiscal_year)
+        } else {
+            String::new()
+        },
         "rib": ctx.get("rib"),
         "footer": if footer.is_empty() { ctx.pick("Merci pour votre confiance.", "Thank you for your trust.").to_string() } else { footer },
         "voided": p.voided,

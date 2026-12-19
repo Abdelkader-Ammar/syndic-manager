@@ -45,7 +45,7 @@
   let hover = $state<Status | null>(null)
 </script>
 
-<div class="flex flex-wrap items-center gap-x-8 gap-y-5">
+<div class="flex flex-col items-center gap-6">
   <div class="relative shrink-0" style="width: {SIZE}px; height: {SIZE}px">
     <svg width={SIZE} height={SIZE} viewBox="0 0 {SIZE} {SIZE}" class="-rotate-90" aria-hidden="true">
       <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="var(--raised)" stroke-width={STROKE} />
@@ -72,14 +72,14 @@
     </div>
   </div>
 
-  <ul class="min-w-40 flex-1 space-y-1" aria-label={t('overview.status_title')}>
+  <ul class="w-full space-y-1" aria-label={t('overview.status_title')}>
     {#each visible as p (p.status)}
       <li
         class="flex h-8 items-center gap-2.5 rounded-control px-2 text-sm transition-colors duration-150 hover:bg-raised"
         onpointerenter={() => (hover = p.status)}
         onpointerleave={() => (hover = null)}
       >
-        <span class="size-2.5 shrink-0 rounded-full" style="background: {STATUS_COLOR[p.status]}"></span>
+        <span class="size-2.5 shrink-0 rounded-[3px]" style="background: {STATUS_COLOR[p.status]}"></span>
         <span class="flex-1 truncate text-fg-2">{statusLabel(p.status)}</span>
         <span class="font-medium text-fg"><CountUp value={p.n} /></span>
       </li>
