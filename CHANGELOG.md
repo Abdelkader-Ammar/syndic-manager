@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- Thème clair : le fond n'est plus noir quand Windows est en mode sombre (et inversement)
 - Plan : le nombre de logements payés est affiché à côté de la catégorie
 
 ## [1.0.2] - 2026-12-19

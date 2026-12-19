@@ -10,6 +10,10 @@
       body {
         margin: 0;
         height: 100%;
+      }
+      /* Until the app applies the chosen theme (data-theme), follow Windows. */
+      html:not([data-theme]),
+      html:not([data-theme]) body {
         background: #fafafa;
       }
       #boot {
@@ -62,8 +66,8 @@
         }
       }
       @media (prefers-color-scheme: dark) {
-        html,
-        body,
+        html:not([data-theme]),
+        html:not([data-theme]) body,
         #boot {
           background: #141415;
         }
