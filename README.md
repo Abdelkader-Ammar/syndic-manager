@@ -12,15 +12,15 @@ les données sur votre ordinateur.
 
 - **Aperçu** de l'exercice : encaissé, reste à encaisser, solde et graphiques.
 - **Paiements** en une ou plusieurs fois, chacun avec son reçu PDF.
-- **Rapport du syndic** : l'exercice en PDF, prêt à partager.
+- **Rapport des cotisations** : l'exercice en PDF, prêt à partager.
 - **Plan de la résidence** : chaque logement et son propriétaire, par catégorie et par bloc.
 - **Exercices précédents** : ajout des années passées et import de l'ancienne application Syndic.
 - **Sauvegarde et restauration** en un clic.
 - **Mises à jour automatiques**.
 
-| Reçu | Rapport du syndic |
+| Reçu | Rapport des cotisations |
 | --- | --- |
-| ![Reçu](docs/screenshots/recu.png) | ![Rapport du syndic](docs/screenshots/rapport.png) |
+| ![Reçu](docs/screenshots/recu.png) | ![Rapport des cotisations](docs/screenshots/rapport.png) |
 
 ## Installation
 

@@ -1,4 +1,4 @@
-// "Rapport du syndic": one fiscal year on paper for the syndic members.
+// "Rapport des cotisations": one fiscal year on paper for the syndic members.
 // Page 1: figures and charts. Following pages: one table per category.
 // Data comes from Rust (src/pdf/mod.rs) as JSON; amounts and dates are already formatted.
 
@@ -57,9 +57,11 @@
   ),
   {
     set align(right)
-    text(18pt, weight: "semibold", l.title)
-    linebreak()
-    text(9pt, fill: ink-2, l.fiscal_year + " " + str(d.year) + "  ·  " + l.generated + " " + d.generated)
+    stack(
+      spacing: 8pt,
+      text(18pt, weight: "semibold", l.title),
+      text(9pt, fill: ink-2, l.fiscal_year + " " + str(d.year) + "  ·  " + l.generated + " " + d.generated),
+    )
   },
 )
 #v(14pt)
@@ -180,33 +182,32 @@
   for c in d.tables {
     v(gap)
     block(breakable: false, grid(
-      columns: (auto, 1fr),
+      columns: (auto, 1fr, auto),
       column-gutter: 6pt,
       align: horizon,
       circle(radius: 3.5pt, fill: rgb(c.color), stroke: none),
       text(10.5pt, weight: "semibold", c.name),
+      if c.fee != "" { text(9pt, fill: ink-2, l.fee + "  ") + text(9pt, weight: "semibold", c.fee) },
     ))
     v(after-heading)
     table(
-      columns: (auto, 1fr, auto, auto, auto, auto),
+      columns: (auto, 1fr, auto, auto),
       inset: (x: 6pt, y: row-y),
       stroke: (_, y) => (bottom: 0.5pt + hairline),
       fill: (_, y) => if y == 0 { surface } else if c.rows.at(y - 1, default: (owing: false)).owing { owing-fill },
-      align: (x, _) => if x >= 2 and x <= 4 { right + horizon } else { left + horizon },
+      align: (x, _) => if x >= 2 { right + horizon } else { left + horizon },
       table.header(
-        ..(l.col_unit, l.col_owner, l.col_due, l.col_paid, l.col_remaining, l.col_status).map(h => text(8pt, weight: "semibold", fill: ink-2, h)),
+        ..(l.col_unit, l.col_owner, l.col_paid, l.col_remaining).map(h => text(8pt, weight: "semibold", fill: ink-2, h)),
       ),
       ..c.rows.map(r => (
         text(8.5pt, r.code),
         r.owner,
-        r.due,
         r.paid,
         if r.owing { text(weight: "semibold", r.remaining) } else { r.remaining },
-        if r.owing { text(weight: "semibold", r.status) } else { text(fill: ink-2, r.status) },
       )).flatten(),
       table.footer(
         repeat: false,
-        text(weight: "semibold", l.total), [], text(weight: "semibold", c.total.due), text(weight: "semibold", c.total.paid), text(weight: "semibold", c.total.remaining), [],
+        text(weight: "semibold", l.total), [], text(weight: "semibold", c.total.paid), text(weight: "semibold", c.total.remaining),
       ),
     )
   }

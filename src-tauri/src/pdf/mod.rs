@@ -326,19 +326,30 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
                 json!({
                     "code": b.code,
                     "owner": b.owner_name.clone().unwrap_or_else(|| "—".into()),
-                    "due": ctx.money(b.due),
                     "paid": ctx.money(b.paid),
                     "remaining": ctx.money(b.remaining),
-                    "status": status_label(b.status, &ctx),
                     "owing": matches!(b.status, Status::Unpaid | Status::Partial),
                 })
             })
             .collect();
+        // The dues of the category: the amount most of its units owe (a few may have their own).
+        let mut dues: Vec<i64> = balances
+            .iter()
+            .filter(|b| b.category_id == c.id && b.due > 0)
+            .map(|b| b.due)
+            .collect();
+        dues.sort_unstable();
+        let fee = dues
+            .chunk_by(|a, b| a == b)
+            .max_by_key(|g| g.len())
+            .map(|g| g[0])
+            .unwrap_or(0);
         tables.push(json!({
             "name": c.name,
             "color": c.color,
+            "fee": if fee > 0 { format!("{} {}", ctx.money(fee), ctx.pick("par logement", "per unit")) } else { String::new() },
             "rows": rows,
-            "total": { "due": ctx.money(c.due), "paid": ctx.money(c.collected), "remaining": ctx.money(c.remaining) },
+            "total": { "paid": ctx.money(c.collected), "remaining": ctx.money(c.remaining) },
         }));
     }
 
@@ -346,7 +357,7 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
     let data = json!({
         "lang": ctx.lang.code(),
         "labels": {
-            "title": ctx.pick("Rapport du syndic", "Syndic report"),
+            "title": ctx.pick("Rapport des cotisations", "Dues report"),
             "fiscal_year": ctx.pick("Exercice", "Fiscal year"),
             "generated": ctx.pick("Généré le", "Generated on"),
             "page": "Page",
@@ -356,10 +367,9 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
             "detail_title": ctx.pick("Détail par catégorie", "Detail by category"),
             "col_unit": ctx.pick("Logement", "Unit"),
             "col_owner": ctx.pick("Propriétaire", "Owner"),
-            "col_due": ctx.pick("Dû", "Due"),
+            "fee": ctx.pick("Cotisation", "Dues"),
             "col_paid": ctx.pick("Payé", "Paid"),
             "col_remaining": ctx.pick("Reste", "Remaining"),
-            "col_status": ctx.pick("Statut", "Status"),
             "total": "Total",
         },
         "residence": ctx.residence(),

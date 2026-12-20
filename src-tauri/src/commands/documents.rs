@@ -59,7 +59,7 @@ fn render(conn: &Connection, doc: &DocRef) -> AppResult<(Vec<u8>, String)> {
         }
         DocRef::Report { year } => Ok((
             pdf::report(conn, *year, &today())?,
-            format!("Rapport du syndic {year}.pdf"),
+            format!("Rapport des cotisations {year}.pdf"),
         )),
     }
 }

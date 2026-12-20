@@ -75,7 +75,7 @@
     title={collapsed ? label : undefined}
     onclick={() => app.navigate(id)}
   >
-    <Icon size={16} strokeWidth={1.5} class="shrink-0 {app.page === id ? 'text-accent-ink' : 'text-fg-3'}" />
+    <Icon size={18} strokeWidth={1.5} class="shrink-0 {app.page === id ? 'text-accent-ink' : 'text-fg-3'}" />
     {#if !collapsed}<span class="truncate">{label}</span>{/if}
   </button>
 {/snippet}
@@ -129,9 +129,9 @@
         onclick={() => app.toggleSidebar()}
       >
         {#if collapsed}
-          <PanelLeftOpen size={16} strokeWidth={1.5} />
+          <PanelLeftOpen size={18} strokeWidth={1.5} />
         {:else}
-          <PanelLeftClose size={16} strokeWidth={1.5} />
+          <PanelLeftClose size={18} strokeWidth={1.5} />
           <span class="truncate">{t('nav.collapse')}</span>
         {/if}
       </button>

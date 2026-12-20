@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-20
+
+- Le « Rapport du syndic » devient « Rapport des cotisations »
+- Rapport : par catégorie, la cotisation est affichée une fois en tête, et chaque logement ne montre plus que Payé et Reste
+- Rapport : en-tête un peu plus aéré
+- Icônes de la barre latérale légèrement plus grandes
 - Thème clair : le fond n'est plus noir quand Windows est en mode sombre (et inversement)
 - Plan : le nombre de logements payés est affiché à côté de la catégorie
 
