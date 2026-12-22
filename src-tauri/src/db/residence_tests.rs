@@ -98,12 +98,12 @@ fn unit_block_derived_when_empty() {
 #[test]
 fn owner_find_or_create_normalizes() {
     let (_t, c) = fresh();
-    let a = owners::find_or_create(&c, "SAMI  Almimi ").unwrap();
-    let b = owners::find_or_create(&c, "sami almimi").unwrap();
+    let a = owners::find_or_create(&c, "KARIM  Trabelsi ").unwrap();
+    let b = owners::find_or_create(&c, "karim trabelsi").unwrap();
     assert_eq!(a, b);
     let list = owners::list(&c).unwrap();
     assert_eq!(list.len(), 1);
-    assert_eq!(list[0].full_name, "SAMI Almimi");
+    assert_eq!(list[0].full_name, "KARIM Trabelsi");
 }
 
 #[test]

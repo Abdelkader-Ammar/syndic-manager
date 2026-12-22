@@ -442,3 +442,12 @@ income, code signing.
 Exact crate/package versions; Typst embedding wrapper choice; component internals; icon artwork;
 empty-state wording; keyboard shortcut details beyond Ctrl+N / Ctrl+K; how paste-from-Excel parses
 edge cases.
+
+## Shared residence (added 2026-12-22)
+
+- Optional. The local SQLite file stays the working copy; Turso holds the shared copy, reached over its HTTP API (`src-tauri/src/sync`).
+- Every change goes through `AppState::write`: local transaction, changed rows sent online as version n+1, local commit only once accepted. If another PC was first: roll back, fetch, run again.
+- Online: mirrors of the shared tables, `syndika_meta` (residence, schema, version) and `syndika_log` (one entry per change).
+- No internet: reading works, saving is refused. Fetch at startup, every 45 s, on window focus and before the report.
+- Per-PC settings (theme, language, zoom, sidebar, PDF folder) are never sent. The key lives in Windows Credential Manager.
+- Restoring a backup replaces the data for every PC. A PC with an older schema than the online copy must update first.

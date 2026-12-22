@@ -12,7 +12,7 @@ fn db_path(state: &AppState) -> PathBuf {
 }
 
 /// Writes a full copy of the database to the file the person picked.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn create_backup(state: State<'_, AppState>, path: String) -> AppResult<String> {
     let target = PathBuf::from(path);
     backup::write_copy(&*state.conn()?, &target)?;
@@ -20,21 +20,20 @@ pub fn create_backup(state: State<'_, AppState>, path: String) -> AppResult<Stri
 }
 
 /// Copies the app made by itself (before upgrades, imports and restores), newest first.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_backups(state: State<'_, AppState>) -> AppResult<Vec<SavedCopy>> {
     backup::list_copies(&db_path(&state))
 }
 
-/// Replaces the current data with a backup; returns the safety copy of what was replaced.
-#[tauri::command]
+/// Replaces the current data with a backup (for everyone in a shared residence); returns the safety copy of what was replaced.
+#[tauri::command(async)]
 pub fn restore_backup(state: State<'_, AppState>, path: String) -> AppResult<String> {
-    let mut conn = state.conn()?;
-    let safety = backup::restore(&mut conn, &db_path(&state), &PathBuf::from(path))?;
+    let safety = state.restore(&db_path(&state), &PathBuf::from(path))?;
     Ok(safety.display().to_string())
 }
 
 /// The number the next receipt of `year` would get with `prefix`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn receipt_preview(state: State<'_, AppState>, prefix: String, year: i32) -> AppResult<String> {
     let last: i64 = state
         .conn()?

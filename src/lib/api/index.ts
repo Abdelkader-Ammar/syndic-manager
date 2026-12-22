@@ -210,11 +210,20 @@ export interface Overview {
   toFollowCount: number
 }
 
+/** Sharing with other PCs through an online copy. */
+export interface SyncStatus {
+  shared: boolean
+  host: string
+  deviceName: string
+  /** ISO 8601, UTC. */
+  syncedAt: string | null
+}
+
 /** A copy of the database the app made by itself (before an upgrade, import or restore). */
 export interface SavedCopy {
   path: string
   name: string
-  kind: 'upgrade' | 'import' | 'restore' | 'delete'
+  kind: 'upgrade' | 'import' | 'restore' | 'delete' | 'share'
   /** Unix seconds. */
   created: number
   size: number
@@ -226,8 +235,6 @@ export type DocRef = { kind: 'receipt'; id: number } | { kind: 'report'; year: n
 export interface RenderedDoc {
   /** PDF, base64. */
   data: string
-  /** Where the file was written (the report only). */
-  path: string | null
   fileName: string
 }
 
@@ -246,6 +253,8 @@ export interface Payment {
   voided: boolean
   voidReason: string | null
   createdAt: string
+  /** PC the payment was recorded on, in a shared residence. */
+  recordedBy: string | null
 }
 
 export interface PaymentInput {
@@ -360,17 +369,26 @@ export const api = {
   listUnitPayments: (unitId: number) => invoke<Payment[]>('list_unit_payments', { unitId }),
   unitBalances: (year: number) => invoke<UnitBalance[]>('unit_balances', { year }),
   ownerSummaries: (year: number) => invoke<OwnerSummary[]>('owner_summaries', { year }),
-  yearSummary: (year: number) => invoke<YearSummary>('year_summary', { year }),
   yearOverview: (year: number) => invoke<Overview>('year_overview', { year }),
   createBackup: (path: string) => invoke<string>('create_backup', { path }),
   listBackups: () => invoke<SavedCopy[]>('list_backups'),
   restoreBackup: (path: string) => invoke<string>('restore_backup', { path }),
   receiptPreview: (prefix: string, year: number) => invoke<string>('receipt_preview', { prefix, year }),
   renderDocument: (doc: DocRef) => invoke<RenderedDoc>('render_document', { doc }),
+  suggestSavePath: (fileName: string) => invoke<string>('suggest_save_path', { fileName }),
   saveDocument: (doc: DocRef, path: string) => invoke<string>('save_document', { doc, path }),
   revealInFolder: (path: string) => invoke<void>('reveal_in_folder', { path }),
   paymentHistory: () => invoke<History>('payment_history'),
   openPreviousYear: () => invoke<number>('open_previous_year'),
+
+  syncStatus: () => invoke<SyncStatus>('sync_status'),
+  syncShare: (address: string, key: string, device: string) => invoke<SyncStatus>('sync_share', { address, key, device }),
+  syncJoin: (code: string, device: string) => invoke<SyncStatus>('sync_join', { code, device }),
+  syncNow: () => invoke<{ changed: boolean; status: SyncStatus }>('sync_now'),
+  syncInvite: () => invoke<string>('sync_invite'),
+  syncLeave: () => invoke<SyncStatus>('sync_leave'),
+
+  windowTheme: (theme: string, dark: boolean) => invoke<void>('window_theme', { theme, dark }),
 }
 
 /** Tauri rejects with the AppError message key; translate it, or show anything else as text. */

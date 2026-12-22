@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { save } from '@tauri-apps/plugin-dialog'
   import { Download, FolderOpen, Printer } from '@lucide/svelte'
   import { api, errorText, type RenderedDoc } from '../api'
@@ -18,7 +19,6 @@
   let frame = $state<HTMLIFrameElement | null>(null)
 
   const request = $derived(app.documentRequest)
-  const folderPath = $derived(savedPath ?? rendered?.path ?? null)
 
   $effect(() => {
     const req = request
@@ -27,8 +27,10 @@
     rendered = null
     error = null
     savedPath = null
-    api
-      .renderDocument(req.doc)
+    // The report must have the latest figures; without network it uses what this PC has.
+    const ready = req.doc.kind === 'report' ? untrack(() => app.syncNow()) : Promise.resolve()
+    ready
+      .then(() => api.renderDocument(req.doc))
       .then((doc) => {
         if (app.documentRequest !== req) return
         rendered = doc
@@ -57,7 +59,9 @@
 
   async function saveAs() {
     if (!rendered || !request) return
-    const path = await save({ defaultPath: rendered.fileName, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+    // Same folder and file name every time, so the previous version can be replaced.
+    const defaultPath = await api.suggestSavePath(rendered.fileName).catch(() => rendered!.fileName)
+    const path = await save({ defaultPath, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
     if (!path) return
     saving = true
     try {
@@ -71,16 +75,16 @@
   }
 
   async function reveal() {
-    if (!folderPath) return
+    if (!savedPath) return
     try {
-      await api.revealInFolder(folderPath)
+      await api.revealInFolder(savedPath)
     } catch (e) {
       app.toast(errorText(e), 'error')
     }
   }
 </script>
 
-<Dialog bind:open title={request?.title ?? ''} description={rendered?.path ?? undefined} width={980} flush onclose={close}>
+<Dialog bind:open title={request?.title ?? ''} description={savedPath ?? undefined} width={980} flush onclose={close}>
   <div class="relative h-full bg-raised">
     {#if url}
       <iframe bind:this={frame} src={url} title={request?.title ?? ''} class="absolute inset-0 size-full border-0"></iframe>
@@ -95,7 +99,7 @@
     {/if}
   </div>
   {#snippet footer()}
-    {#if folderPath}
+    {#if savedPath}
       <Button variant="ghost" onclick={reveal}><FolderOpen size={16} strokeWidth={1.5} />{t('doc.open_folder')}</Button>
     {/if}
     <span class="flex-1"></span>

@@ -7,4 +7,6 @@ pub mod import;
 pub mod payments;
 pub mod residence;
 pub mod settings;
+pub mod sync;
+pub mod window;
 pub mod years;

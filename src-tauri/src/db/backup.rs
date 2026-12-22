@@ -23,7 +23,7 @@ pub struct SavedCopy {
     pub path: String,
     pub name: String,
     /// `upgrade` (before a new version), `import` (before an import), `restore` (before a restore),
-    /// `delete` (before a fiscal year was deleted).
+    /// `delete` (before a fiscal year was deleted), `share` (before sharing or joining).
     pub kind: String,
     /// Unix seconds.
     pub created: i64,
@@ -54,6 +54,8 @@ pub fn list_copies(db_path: &Path) -> AppResult<Vec<SavedCopy>> {
             "restore"
         } else if rest.starts_with("avant-suppression") {
             "delete"
+        } else if rest.starts_with("avant-partage") {
+            "share"
         } else {
             continue;
         };
@@ -86,7 +88,16 @@ fn open_valid(src: &Path) -> AppResult<Connection> {
             |r| r.get(0),
         )
         .map_err(|_| invalid())?;
-    if tables != 4 {
+    // Syndika never stores triggers or views. In a file from someone else they would run code of
+    // theirs on every later save, such as changing where the shared database is.
+    let code: i64 = c
+        .query_row(
+            "SELECT count(*) FROM sqlite_master WHERE type IN ('trigger', 'view')",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(|_| invalid())?;
+    if tables != 4 || code != 0 {
         return Err(invalid());
     }
     let version: i64 = c.pragma_query_value(None, "user_version", |r| r.get(0))?;
@@ -100,13 +111,20 @@ fn open_valid(src: &Path) -> AppResult<Connection> {
 /// `<db>.avant-restauration-<ts>`; an older copy is upgraded to the current schema afterwards.
 /// Returns the path of that safety copy.
 pub fn restore(conn: &mut Connection, db_path: &Path, src: &Path) -> AppResult<PathBuf> {
-    let source = open_valid(src)?;
+    open_valid(src)?;
     let safety = snapshot(conn, db_path, "avant-restauration")?;
+    overwrite(conn, src)?;
+    Ok(safety)
+}
+
+/// Replaces the open database with `src`, without a safety copy.
+pub fn overwrite(conn: &mut Connection, src: &Path) -> AppResult<()> {
+    let source = open_valid(src)?;
     {
         let backup = rusqlite::backup::Backup::new(&source, conn)?;
         backup.run_to_completion(256, std::time::Duration::from_millis(0), None)?;
     }
     migrations::migrations().to_latest(conn)?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
-    Ok(safety)
+    Ok(())
 }

@@ -120,11 +120,11 @@ pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
             &[("count", &used.to_string())],
         ));
     }
-    let tx = conn.unchecked_transaction()?;
-    tx.execute("DELETE FROM year_fees WHERE category_id = ?1", [id])?;
-    tx.execute("DELETE FROM categories WHERE id = ?1", [id])?;
-    tx.commit()?;
-    Ok(())
+    super::savepoint(conn, || {
+        conn.execute("DELETE FROM year_fees WHERE category_id = ?1", [id])?;
+        conn.execute("DELETE FROM categories WHERE id = ?1", [id])?;
+        Ok(())
+    })
 }
 
 pub fn set_fee(conn: &Connection, year: i32, category_id: i64, amount: i64) -> AppResult<()> {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Building2, ChevronRight, ClipboardPaste, Pencil, Plus, Search, Users } from '@lucide/svelte'
-  import { onMount } from 'svelte'
+  import { untrack } from 'svelte'
   import { api, errorText, type Category, type ImportSummary, type Owner, type Unit } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
   import Dialog from '../../lib/components/Dialog.svelte'
@@ -25,7 +25,11 @@
     loaded = true
     app.unitCount = units.length
   }
-  onMount(load)
+  // On mount, and when another PC changed something.
+  $effect(() => {
+    void app.syncVersion
+    untrack(load)
+  })
 
   const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const q = $derived(fold(query.trim()))

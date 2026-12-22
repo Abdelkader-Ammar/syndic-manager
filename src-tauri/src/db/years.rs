@@ -56,15 +56,15 @@ pub fn list_detailed(conn: &Connection) -> AppResult<Vec<FiscalYear>> {
 pub fn open_next(conn: &Connection) -> AppResult<i32> {
     let latest: i32 = conn.query_row("SELECT max(year) FROM fiscal_years", [], |r| r.get(0))?;
     let next = latest + 1;
-    let tx = conn.unchecked_transaction()?;
-    ensure(&tx, next)?;
-    tx.execute(
-        "INSERT OR IGNORE INTO year_fees(year, category_id, amount)
-         SELECT ?1, category_id, amount FROM year_fees WHERE year = ?2",
-        rusqlite::params![next, latest],
-    )?;
-    tx.commit()?;
-    Ok(next)
+    savepoint(conn, || {
+        ensure(conn, next)?;
+        conn.execute(
+            "INSERT OR IGNORE INTO year_fees(year, category_id, amount)
+             SELECT ?1, category_id, amount FROM year_fees WHERE year = ?2",
+            rusqlite::params![next, latest],
+        )?;
+        Ok(next)
+    })
 }
 
 pub fn set_opening_balance(conn: &Connection, year: i32, amount: i64) -> AppResult<()> {

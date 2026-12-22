@@ -32,7 +32,7 @@ rule, §9.3, §9.8, §9.9)
 
 1. Pasted text from Excel with a header row, CRLF line endings, trailing blank lines, `;` instead of
    tabs, or extra spaces → header skipped, rows parsed, bad lines reported with their line number.
-2. Same owner written two ways (`SAMI  Almimi` / `sami almimi`) → one owner.
+2. Same owner written two ways (`KARIM  Trabelsi` / `karim trabelsi`) → one owner.
 3. Pasting a code that already exists → that unit is updated (category/owner), not duplicated.
 4. Fee typed as `1 300,5`, `1300.5`, `1300` or `abc` → 1 300 500 / 1 300 500 / 1 300 000 / rejected
    inline; negative rejected.

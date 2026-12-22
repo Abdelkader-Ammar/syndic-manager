@@ -10,6 +10,7 @@
   import Skeleton from '../../lib/components/Skeleton.svelte'
   import { i18n, t, type Key } from '../../lib/i18n/index.svelte'
   import { app } from '../../lib/stores/app.svelte'
+  import Partage from './Partage.svelte'
 
   let empty = $state<boolean | null>(null)
   let copies = $state<SavedCopy[] | null>(null)
@@ -69,6 +70,7 @@
     import: 'backup.kind_import',
     restore: 'backup.kind_restore',
     delete: 'backup.kind_delete',
+    share: 'backup.kind_share',
   }
   const when = (secs: number) =>
     new Intl.DateTimeFormat(i18n.locale === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -86,6 +88,8 @@
 </script>
 
 <div class="flex max-w-[900px] flex-col gap-5">
+  <Partage />
+
   <section class="rounded-card border border-line bg-card shadow-sm">
     <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
       <h2 class="text-[15px] font-medium text-fg">{t('backup.title')}</h2>
@@ -151,7 +155,7 @@
 </div>
 
 <Dialog bind:open={restoreOpen} title={t('backup.confirm_title')} onclose={() => (restoreFrom = null)}>
-  <p class="text-sm text-fg-2">{t('backup.confirm_text')}</p>
+  <p class="text-sm text-fg-2">{t(app.sync?.shared ? 'backup.confirm_text_shared' : 'backup.confirm_text')}</p>
   <p class="mt-3 font-mono text-[13px] break-all text-fg">{restoreFrom}</p>
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (restoreOpen = false)} disabled={restoring}>{t('common.cancel')}</Button>

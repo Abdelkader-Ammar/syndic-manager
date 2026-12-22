@@ -1,9 +1,9 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'
-import { api, errorText, type AppInfo, type DocRef, type Payment, type Settings } from '../api'
+import { api, errorText, type AppInfo, type DocRef, type Payment, type Settings, type SyncStatus } from '../api'
 import { formatMoney } from '../format'
-import { i18n, setLocale } from '../i18n/index.svelte'
+import { i18n, setLocale, t } from '../i18n/index.svelte'
 import { applyTheme, watchSystemTheme } from '../theme/theme'
 
 export type IncomeView = 'plan' | 'owners' | 'journal' | 'history'
@@ -17,6 +17,10 @@ export interface Toast {
 }
 
 export type UpdateState = 'idle' | 'checking' | 'none' | 'available' | 'installing' | 'error'
+
+export type SyncState = 'ok' | 'syncing' | 'offline' | 'error'
+
+const SYNC_EVERY = 45_000
 
 export const ZOOM_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 export const SIDEBAR = { min: 200, max: 360, default: 248, collapsed: 64 }
@@ -109,6 +113,73 @@ class AppStore {
     }
   }
 
+  // ---- shared residence: fetch what the other PCs saved, now and then and when the window is back
+  sync = $state<SyncStatus | null>(null)
+  syncState = $state<SyncState>('ok')
+  syncError = $state<string | null>(null)
+  /** Bumped when data from another PC arrived, for the settings pages. */
+  syncVersion = $state(0)
+  private syncTimer: ReturnType<typeof setInterval> | undefined
+  private syncRun: Promise<void> | null = null
+
+  /** Starts syncing if this residence is shared. Safe to call again. */
+  async startSync() {
+    this.sync = await api.syncStatus()
+    if (!this.sync.shared) return
+    if (!this.syncTimer) {
+      this.syncTimer = setInterval(() => this.syncNow(), SYNC_EVERY)
+      window.addEventListener('focus', () => this.syncNow())
+      window.addEventListener('online', () => this.syncNow())
+    }
+    await this.syncNow()
+  }
+
+  /** One sync at a time; callers during a run wait for that one. */
+  syncNow(): Promise<void> {
+    if (!this.sync?.shared) return Promise.resolve()
+    this.syncRun ??= this.runSync().finally(() => (this.syncRun = null))
+    return this.syncRun
+  }
+
+  private async runSync() {
+    const before = this.syncState
+    // Keep "offline" on screen while retrying, instead of flickering.
+    if (before === 'ok') this.syncState = 'syncing'
+    try {
+      const { changed, status } = await api.syncNow()
+      if (changed) {
+        this.settings = await api.getSettings()
+        applyTheme(this.settings)
+        await this.refreshYears()
+        if (!this.years.includes(this.year)) this.year = this.years[0] ?? this.year
+        await this.refreshLogo()
+        await this.changed()
+        this.syncVersion++
+      }
+      this.sync = status
+      this.syncState = 'ok'
+      this.syncError = null
+    } catch (e) {
+      this.syncState = String(e).startsWith('sync.offline') ? 'offline' : 'error'
+      this.syncError = errorText(e)
+    }
+  }
+
+  get syncTime() {
+    if (!this.sync?.syncedAt) return null
+    const at = new Date(this.sync.syncedAt)
+    const today = at.toDateString() === new Date().toDateString()
+    return new Intl.DateTimeFormat(i18n.locale === 'fr' ? 'fr-FR' : 'en-GB', {
+      ...(today ? {} : { day: '2-digit', month: '2-digit' }),
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(at)
+  }
+
+  get syncLabel() {
+    return t(`sync.state_${this.syncState}`)
+  }
+
   async init() {
     try {
       const [settings, years, info, logo] = await Promise.all([api.getSettings(), api.listYears(), api.appInfo(), api.getLogo()])
@@ -134,6 +205,7 @@ class AppStore {
         if (page === 'parametres' && sub) this.settingsSection = sub as SettingsSection
         this.page = page as Page
       }
+      this.startSync().catch(() => {})
       // Development builds are never updated from GitHub.
       if (import.meta.env.PROD) setTimeout(() => this.checkForUpdate(), 4000)
     } catch (e) {

@@ -72,6 +72,7 @@
             </div>
             <div class="truncate text-xs text-fg-3">
               <span class="font-mono">N° {p.receiptNo}</span> · {formatDate(p.paidOn, i18n.locale)} · {methodLabel(p.method)}
+              {#if p.recordedBy}· {p.recordedBy}{/if}
               {#if p.voided}· <span class="text-neg">{t('status.voided')}</span>{/if}
             </div>
           </div>

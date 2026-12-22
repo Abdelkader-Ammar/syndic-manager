@@ -508,6 +508,15 @@ pub fn apply(
     fees: &[FeeChoice],
     years: &[YearChoice],
 ) -> AppResult<ImportResult> {
+    crate::db::savepoint(target, || apply_all(src, target, fees, years))
+}
+
+fn apply_all(
+    src: &Connection,
+    target: &Connection,
+    fees: &[FeeChoice],
+    years: &[YearChoice],
+) -> AppResult<ImportResult> {
     if !target_is_empty(target)? {
         return Err(AppError::Validation(NOT_EMPTY.into()));
     }
@@ -522,7 +531,7 @@ pub fn apply(
     );
     let previews = category_previews(&source);
 
-    let tx = target.unchecked_transaction()?;
+    let tx = target;
     let mut result = ImportResult {
         units: 0,
         owners: 0,
@@ -534,11 +543,11 @@ pub fn apply(
     // Categories
     let mut category_ids: HashMap<String, i64> = HashMap::new();
     for c in &previews {
-        let id = match categories::find_by_name(&tx, &c.name)? {
+        let id = match categories::find_by_name(tx, &c.name)? {
             Some(id) => id,
             None => {
                 result.categories += 1;
-                categories::create(&tx, &c.name, &c.color)?
+                categories::create(tx, &c.name, &c.color)?
             }
         };
         category_ids.insert(normalize_name(&c.name), id);
@@ -550,12 +559,12 @@ pub fn apply(
         let owner_id = if normalize_name(&r.name).is_empty() {
             None
         } else {
-            let (id, created) = owners::find_or_create_tracked(&tx, &r.name)?;
+            let (id, created) = owners::find_or_create_tracked(tx, &r.name)?;
             result.owners += usize::from(created);
             Some(id)
         };
         let unit_id = units::create(
-            &tx,
+            tx,
             &units::UnitInput {
                 code: r.code.clone(),
                 block: String::new(),
@@ -574,7 +583,7 @@ pub fn apply(
         .map(|y| y.year)
         .chain(fees.iter().map(|f| f.year))
     {
-        crate::db::years::ensure(&tx, y)?;
+        crate::db::years::ensure(tx, y)?;
     }
     for f in fees {
         let id = category_ids
@@ -582,7 +591,7 @@ pub fn apply(
             .ok_or_else(|| {
                 AppError::validation("import.unknown_category", &[("name", &f.category)])
             })?;
-        categories::set_fee(&tx, f.year, *id, f.amount)?;
+        categories::set_fee(tx, f.year, *id, f.amount)?;
     }
 
     // Payments, receipt numbers kept verbatim
@@ -612,7 +621,7 @@ pub fn apply(
     }
 
     // Settings: only fill what the user has not set yet.
-    let current = crate::db::settings::get_all(&tx)?;
+    let current = crate::db::settings::get_all(tx)?;
     let mut patch: BTreeMap<String, String> = BTreeMap::new();
     for (old, new) in [
         ("community_name", "community_name"),
@@ -634,7 +643,7 @@ pub fn apply(
         }
     }
     patch.insert("setup_done".into(), "1".into());
-    crate::db::settings::set_many(&tx, &patch)?;
+    crate::db::settings::set_many(tx, &patch)?;
 
     // Cross-check before committing: what is in the database must equal the report.
     let mut stmt =
@@ -652,7 +661,6 @@ pub fn apply(
     if written != expected {
         return Err(AppError::validation("import.totals_mismatch", &[]));
     }
-    tx.commit()?;
     Ok(result)
 }
 
@@ -844,10 +852,19 @@ pub fn apply_history(
     year: i32,
     fees: &[FeeChoice],
 ) -> AppResult<HistoryResult> {
+    crate::db::savepoint(target, || apply_history_all(src, target, year, fees))
+}
+
+fn apply_history_all(
+    src: &Connection,
+    target: &Connection,
+    year: i32,
+    fees: &[FeeChoice],
+) -> AppResult<HistoryResult> {
     let source = read_source(src)?;
     let plan = plan(&source);
     let previews = category_previews(&source);
-    let tx = target.unchecked_transaction()?;
+    let tx = target;
     let mut res = HistoryResult {
         year,
         units_created: 0,
@@ -859,15 +876,15 @@ pub fn apply_history(
         total: 0,
     };
 
-    crate::db::years::ensure(&tx, year)?;
+    crate::db::years::ensure(tx, year)?;
 
     let mut category_ids: HashMap<String, i64> = HashMap::new();
     for c in &previews {
-        let id = match categories::find_by_name(&tx, &c.name)? {
+        let id = match categories::find_by_name(tx, &c.name)? {
             Some(id) => id,
             None => {
                 res.categories_created += 1;
-                categories::create(&tx, &c.name, &c.color)?
+                categories::create(tx, &c.name, &c.color)?
             }
         };
         category_ids.insert(normalize_name(&c.name), id);
@@ -875,19 +892,19 @@ pub fn apply_history(
 
     let mut unit_ids: HashMap<i64, (i64, String, String)> = HashMap::new();
     for r in &source.residents {
-        let unit_id = match find_unit(&tx, &r.code)? {
+        let unit_id = match find_unit(tx, &r.code)? {
             Some((id, _)) => id,
             None => {
                 let owner_id = if normalize_name(&r.name).is_empty() {
                     None
                 } else {
-                    let (id, created) = owners::find_or_create_tracked(&tx, &r.name)?;
+                    let (id, created) = owners::find_or_create_tracked(tx, &r.name)?;
                     res.owners_created += usize::from(created);
                     Some(id)
                 };
                 res.units_created += 1;
                 units::create(
-                    &tx,
+                    tx,
                     &units::UnitInput {
                         code: r.code.clone(),
                         block: String::new(),
@@ -907,8 +924,8 @@ pub fn apply_history(
             .ok_or_else(|| {
                 AppError::validation("import.unknown_category", &[("name", &f.category)])
             })?;
-        crate::db::years::ensure(&tx, f.year)?;
-        categories::set_fee(&tx, f.year, *id, f.amount)?;
+        crate::db::years::ensure(tx, f.year)?;
+        categories::set_fee(tx, f.year, *id, f.amount)?;
     }
 
     let sum_year = |c: &Connection| -> AppResult<i64> {
@@ -918,12 +935,12 @@ pub fn apply_history(
             |r| r.get(0),
         )?)
     };
-    let before = sum_year(&tx)?;
+    let before = sum_year(tx)?;
     let now = now_iso();
     for p in &plan.payments {
         let s = p.source;
         let (unit_id, payer, code) = &unit_ids[&s.resident_id];
-        let receipt_no = match fate(&tx, p, code, year)? {
+        let receipt_no = match fate(tx, p, code, year)? {
             Fate::Duplicate => {
                 res.duplicates += 1;
                 continue;
@@ -946,10 +963,9 @@ pub fn apply_history(
     }
 
     // Cross-check before committing: the year grew by exactly what was imported.
-    if sum_year(&tx)? - before != res.total {
+    if sum_year(tx)? - before != res.total {
         return Err(AppError::validation("import.totals_mismatch", &[]));
     }
-    tx.commit()?;
     Ok(res)
 }
 

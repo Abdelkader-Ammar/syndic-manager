@@ -1,7 +1,9 @@
 <script lang="ts">
   import { Building2, CalendarRange, Database, FileText, Info, Landmark, Monitor, Tags } from '@lucide/svelte'
   import type { Component } from 'svelte'
-  import { t, type Key } from '../lib/i18n/index.svelte'
+  import { fly } from 'svelte/transition'
+  import { i18n, t, type Key } from '../lib/i18n/index.svelte'
+  import { dur, ease } from '../lib/motion'
   import { app, type SettingsSection } from '../lib/stores/app.svelte'
   import APropos from './settings/APropos.svelte'
   import Affichage from './settings/Affichage.svelte'
@@ -24,17 +26,37 @@
   ]
 
   const Current = $derived(SECTIONS.find((s) => s.id === app.settingsSection)!.component)
+
+  // One highlight that slides to the open section. `navWidth`: the list turns into a row in a narrow window.
+  let nav = $state<HTMLElement>()
+  let navWidth = $state(0)
+  let mark = $state<{ x: number; y: number; width: number } | null>(null)
+  $effect(() => {
+    void [navWidth, i18n.locale]
+    const open = nav?.querySelector<HTMLElement>(`[data-section="${app.settingsSection}"]`)
+    if (open) mark = { x: open.offsetLeft, y: open.offsetTop, width: open.offsetWidth }
+  })
 </script>
 
 <div class="flex flex-col gap-6 @4xl:flex-row @4xl:gap-8">
   <nav
-    class="flex shrink-0 gap-0.5 overflow-x-auto @4xl:sticky @4xl:top-0 @4xl:w-56 @4xl:flex-col @4xl:self-start @4xl:overflow-visible"
+    bind:this={nav}
+    bind:clientWidth={navWidth}
+    class="relative flex shrink-0 gap-0.5 overflow-x-auto @4xl:sticky @4xl:top-0 @4xl:w-56 @4xl:flex-col @4xl:self-start @4xl:overflow-visible"
     aria-label={t('settings.sections')}
   >
+    {#if mark}
+      <span
+        class="mark absolute top-0 left-0 h-8 rounded-control bg-raised"
+        style="width:{mark.width}px;transform:translate({mark.x}px,{mark.y}px)"
+        aria-hidden="true"
+      ></span>
+    {/if}
     {#each SECTIONS as s (s.id)}
       <button
-        class="sub flex h-8 shrink-0 items-center gap-2.5 rounded-control px-2.5 text-left text-sm whitespace-nowrap
-          {app.settingsSection === s.id ? 'bg-raised font-medium text-fg' : 'text-fg-2 hover:bg-raised hover:text-fg'}"
+        class="sub relative flex h-8 shrink-0 items-center gap-2.5 rounded-control px-2.5 text-left text-sm whitespace-nowrap
+          {app.settingsSection === s.id ? 'font-medium text-fg' : 'text-fg-2 hover:bg-raised hover:text-fg'}"
+        data-section={s.id}
         aria-current={app.settingsSection === s.id ? 'page' : undefined}
         onclick={() => app.openSection(s.id)}
       >
@@ -45,11 +67,16 @@
   </nav>
 
   <div class="min-w-0 flex-1">
-    {#key app.settingsSection}<Current />{/key}
+    {#key app.settingsSection}
+      <div in:fly={{ y: 8, duration: dur(300), easing: ease }}><Current /></div>
+    {/key}
   </div>
 </div>
 
 <style>
+  .mark {
+    transition: transform var(--dur-menu) var(--ease-out);
+  }
   .sub {
     transition:
       background-color var(--dur-fast) var(--ease-out),

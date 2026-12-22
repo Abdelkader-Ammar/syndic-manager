@@ -24,8 +24,6 @@ pub enum DocRef {
 pub struct RenderedDoc {
     /// PDF bytes, base64.
     pub data: String,
-    /// Where the file was written (the report is kept on disk; receipts are not).
-    pub path: Option<String>,
     /// Suggested name for "Enregistrer sous…".
     pub file_name: String,
 }
@@ -95,33 +93,30 @@ fn write(path: &Path, bytes: &[u8]) -> AppResult<()> {
     })
 }
 
-/// Renders a document for the preview. The report is also written to the documents folder,
-/// replacing the previous copy for that year, so there is one file per year.
-#[tauri::command]
-pub fn render_document(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    doc: DocRef,
-) -> AppResult<RenderedDoc> {
-    let conn = state.conn()?;
-    let (bytes, file_name) = render(&conn, &doc)?;
-    let path = match doc {
-        DocRef::Report { .. } => {
-            let path = documents_dir(&app, &conn)?.join(&file_name);
-            write(&path, &bytes)?;
-            Some(path.display().to_string())
-        }
-        DocRef::Receipt { .. } => None,
-    };
+/// Renders a document for the preview. Nothing is written to disk.
+#[tauri::command(async)]
+pub fn render_document(state: State<'_, AppState>, doc: DocRef) -> AppResult<RenderedDoc> {
+    let (bytes, file_name) = render(&*state.conn()?, &doc)?;
     Ok(RenderedDoc {
         data: base64::engine::general_purpose::STANDARD.encode(&bytes),
-        path,
         file_name,
     })
 }
 
+/// Where "Enregistrer sous…" opens: always the documents folder, so saving the same document
+/// again offers to replace the previous file. Creates the folder if needed.
+#[tauri::command(async)]
+pub fn suggest_save_path(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    file_name: String,
+) -> AppResult<String> {
+    let dir = documents_dir(&app, &*state.conn()?)?;
+    Ok(dir.join(file_safe(&file_name)).display().to_string())
+}
+
 /// "Enregistrer sous…": renders again and writes to the path the person picked.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_document(state: State<'_, AppState>, doc: DocRef, path: String) -> AppResult<String> {
     let mut target = PathBuf::from(path);
     if target
@@ -138,7 +133,7 @@ pub fn save_document(state: State<'_, AppState>, doc: DocRef, path: String) -> A
 }
 
 /// Opens Explorer on the folder with the file selected.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn reveal_in_folder(path: String) -> AppResult<()> {
     let path = PathBuf::from(path);
     if !path.is_file() {

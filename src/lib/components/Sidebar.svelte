@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChartPie, PanelLeftClose, PanelLeftOpen, ReceiptText, Settings, Wallet } from '@lucide/svelte'
+  import { ChartPie, Cloud, CloudAlert, CloudOff, PanelLeftClose, PanelLeftOpen, ReceiptText, Settings, Wallet } from '@lucide/svelte'
   import { t, type Key } from '../i18n/index.svelte'
   import { app, SIDEBAR, type Page } from '../stores/app.svelte'
   import { communityName, initials } from '../text'
@@ -119,6 +119,20 @@
   </nav>
 
   <div class="mt-auto flex flex-col gap-0.5">
+    {#if app.sync?.shared}
+      {@const Icon = app.syncState === 'offline' ? CloudOff : app.syncState === 'error' ? CloudAlert : Cloud}
+      {@const since = app.syncTime && app.syncState !== 'ok' && app.syncState !== 'syncing' ? ` · ${app.syncTime}` : ''}
+      <button
+        class="nav-row flex h-9 w-full items-center gap-2.5 rounded-control text-left text-sm text-fg-3 hover:bg-raised hover:text-fg
+          {collapsed ? 'justify-center px-0' : 'px-2.5'}"
+        aria-label={app.syncLabel + since}
+        title={app.syncError ?? t('sync.synced_at', { time: app.syncTime ?? '—' })}
+        onclick={() => app.openSettings('donnees')}
+      >
+        <Icon size={18} strokeWidth={1.5} class="shrink-0 {app.syncState === 'error' ? 'text-neg' : ''}" />
+        {#if !collapsed}<span class="truncate">{app.syncLabel}{since}</span>{/if}
+      </button>
+    {/if}
     {@render item('parametres', t('nav.settings'), Settings)}
     {#if !app.narrow}
       <button

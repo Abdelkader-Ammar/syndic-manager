@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+- Partage : plusieurs PC travaillent sur la même résidence, avec un code d'invitation (Paramètres › Données)
+- Hors ligne, une résidence partagée reste consultable ; enregistrer demande une connexion
+- Rapport : enregistré seulement avec « Enregistrer sous… »
+- Ouverture plus fluide, sans écran blanc ni noir
+- Affichage : le thème et la couleur d'accent s'y trouvent maintenant
+- Sécurité : une sauvegarde modifiée par un tiers est refusée
+
 ## [1.0.3] - 2026-12-20
 
 - Le « Rapport du syndic » devient « Rapport des cotisations »

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import { fly } from 'svelte/transition'
   import Button from './lib/components/Button.svelte'
   import Dialog from './lib/components/Dialog.svelte'
@@ -34,14 +34,23 @@
     app.narrow = viewport < NARROW
   })
 
-  // Fade out the boot screen painted by index.html once there is something to show.
+  // The boot screen (index.html) stays long enough to be read as an opening, then fades out while
+  // the first page comes in with its animations.
+  const BOOT_MS = 450
+  let opened = $state(false)
   $effect(() => {
-    if (!app.ready && !app.fatal) return
+    if (app.ready || app.fatal) open()
+  })
+
+  async function open() {
     const boot = document.getElementById('boot')
     if (!boot) return
+    await Promise.allSettled([document.fonts.load("1em 'DM Sans Variable'"), new Promise((done) => setTimeout(done, BOOT_MS))])
+    opened = true
+    await tick()
     boot.classList.add('done')
-    setTimeout(() => boot.remove(), 250)
-  })
+    setTimeout(() => boot.remove(), 400)
+  }
 
   let leaveOpen = $state(false)
   $effect(() => {
@@ -84,15 +93,15 @@
 
 <svelte:window bind:innerWidth={viewport} onkeydown={onKey} />
 
-{#if app.fatal}
+{#if !opened}
+  <!-- The boot screen from index.html stays up until this point. -->
+{:else if app.fatal}
   <div class="grid h-full place-items-center p-8">
     <div class="max-w-md rounded-card border border-line bg-card p-6 shadow-sm" role="alert">
       <h1 class="text-[15px] font-medium text-fg">{t('app.fatal_title')}</h1>
       <p class="mt-2 font-mono text-[13px] break-all text-fg-2">{app.fatal}</p>
     </div>
   </div>
-{:else if !app.ready}
-  <!-- The boot screen from index.html stays up until this point. -->
 {:else if !app.setupDone || app.wizardActive}
   <Setup />
   <Toasts />

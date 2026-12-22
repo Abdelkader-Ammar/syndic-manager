@@ -1,3 +1,4 @@
+import { api } from '../api'
 import { deriveAccent, type Mode } from './accent'
 
 export type ThemePref = 'light' | 'dark' | 'system'
@@ -11,10 +12,12 @@ export function resolveMode(pref: string): Mode {
 
 /** Applies light/dark mode and the derived accent variables to <html>. */
 export function applyTheme(settings: { accent_color?: string; theme?: string }): void {
-  const mode = resolveMode(settings.theme ?? 'system')
+  const pref = settings.theme ?? 'system'
+  const mode = resolveMode(pref)
   const t = deriveAccent(settings.accent_color ?? '', mode)
   const root = document.documentElement
   root.dataset.theme = mode
+  api.windowTheme(pref, mode === 'dark').catch(() => {})
   root.style.setProperty('--accent', t.accent)
   root.style.setProperty('--on-accent', t.onAccent)
   root.style.setProperty('--accent-ink', t.accentInk)

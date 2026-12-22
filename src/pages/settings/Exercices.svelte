@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CalendarPlus, FileClock, History, Trash2 } from '@lucide/svelte'
-  import { onMount } from 'svelte'
+  import { untrack } from 'svelte'
   import { api, errorText, type FiscalYear } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
   import Dialog from '../../lib/components/Dialog.svelte'
@@ -25,7 +25,11 @@
     years = await api.listFiscalYears()
     loaded = true
   }
-  onMount(load)
+  // On mount, and when another PC changed something.
+  $effect(() => {
+    void app.syncVersion
+    untrack(load)
+  })
 
   async function openNext() {
     opening = true

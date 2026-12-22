@@ -5,11 +5,13 @@ mod error;
 mod import;
 mod pdf;
 mod state;
+mod sync;
 
 use rusqlite::Connection;
 use state::AppState;
 use std::path::Path;
 use tauri::Manager;
+use tauri_plugin_window_state::StateFlags;
 
 /// Folder name under %APPDATA% that holds the user's data.
 /// Kept from the first release (when the app was called Syndic Manager) so existing data is found.
@@ -19,11 +21,17 @@ pub(crate) const DB_FILE: &str = "syndic.db";
 /// Opens the user's database and makes sure the current calendar year exists.
 fn open_database(data_dir: &Path) -> error::AppResult<Connection> {
     let conn = db::open(&data_dir.join(DB_FILE))?;
-    let year = time::OffsetDateTime::now_local()
-        .unwrap_or_else(|_| time::OffsetDateTime::now_utc())
-        .year();
-    db::years::ensure(&conn, year)?;
+    // In a shared residence the year is created online, at the first sync of the year.
+    if sync::shared(&conn)?.is_none() {
+        db::years::ensure(&conn, current_year())?;
+    }
     Ok(conn)
+}
+
+pub(crate) fn current_year() -> i32 {
+    time::OffsetDateTime::now_local()
+        .unwrap_or_else(|_| time::OffsetDateTime::now_utc())
+        .year()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -36,7 +44,13 @@ pub fn run() {
                 let _ = w.set_focus();
             }
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // Remembers size, position and maximized. commands::window applies them, as the window opens.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .skip_initial_state("main")
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         // Updates come from the latest GitHub release, checked against the public key in tauri.conf.json.
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -52,13 +66,20 @@ pub fn run() {
                 Ok(conn) => AppState::ready(conn, data_dir),
                 Err(e) => AppState::failed(e.to_string(), data_dir),
             };
-            // Community logo as window icon from the first frame.
+            let theme = state
+                .conn()
+                .and_then(|c| db::settings::get_all(&c))
+                .ok()
+                .and_then(|mut s| s.remove("theme"));
+            app.manage(state);
+            commands::window::open(app.handle(), theme.as_deref())?;
+            // Community logo as window icon.
+            let state = app.state::<AppState>();
             if let Ok(conn) = state.conn()
                 && let Ok(Some((mime, bytes))) = db::assets::get_logo(&conn)
             {
                 commands::assets::apply_window_icon(app.handle(), Some((&mime, &bytes)));
             }
-            app.manage(state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -102,17 +123,24 @@ pub fn run() {
             commands::payments::list_unit_payments,
             commands::payments::unit_balances,
             commands::payments::owner_summaries,
-            commands::payments::year_summary,
             commands::payments::year_overview,
             commands::backup::create_backup,
             commands::backup::list_backups,
             commands::backup::restore_backup,
             commands::backup::receipt_preview,
             commands::documents::render_document,
+            commands::documents::suggest_save_path,
             commands::documents::save_document,
             commands::documents::reveal_in_folder,
             commands::payments::payment_history,
             commands::payments::open_previous_year,
+            commands::sync::sync_status,
+            commands::sync::sync_share,
+            commands::sync::sync_join,
+            commands::sync::sync_now,
+            commands::sync::sync_invite,
+            commands::sync::sync_leave,
+            commands::window::window_theme,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Syndika");

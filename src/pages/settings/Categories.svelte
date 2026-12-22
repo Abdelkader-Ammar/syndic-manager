@@ -44,9 +44,10 @@
     onchange?.(list)
   }
 
-  // Load on mount and whenever the selected fiscal year changes.
+  // Load on mount and whenever the selected fiscal year, or the data from another PC, changes.
   $effect(() => {
     void app.year
+    void app.syncVersion
     untrack(load)
   })
 

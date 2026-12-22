@@ -132,31 +132,34 @@ pub fn delete(conn: &Connection, id: i64) -> AppResult<()> {
 /// (owner/category only when given). Unknown categories are created. A new unit without a
 /// category fails the whole import.
 pub fn import(conn: &Connection, rows: &[PasteRow]) -> AppResult<ImportSummary> {
-    let tx = conn.unchecked_transaction()?;
+    super::savepoint(conn, || import_rows(conn, rows))
+}
+
+fn import_rows(conn: &Connection, rows: &[PasteRow]) -> AppResult<ImportSummary> {
     let mut s = ImportSummary::default();
     for row in rows {
         let category_id = match row.category.trim() {
             "" => None,
-            name => Some(match categories::find_by_name(&tx, name)? {
+            name => Some(match categories::find_by_name(conn, name)? {
                 Some(id) => id,
                 None => {
                     s.categories_created += 1;
-                    let color = categories::next_palette_color(&tx)?;
-                    categories::create(&tx, name, &color)?
+                    let color = categories::next_palette_color(conn)?;
+                    categories::create(conn, name, &color)?
                 }
             }),
         };
         let owner_id = match row.owner.trim() {
             "" => None,
             name => {
-                let (id, created) = owners::find_or_create_tracked(&tx, name)?;
+                let (id, created) = owners::find_or_create_tracked(conn, name)?;
                 s.owners_created += usize::from(created);
                 Some(id)
             }
         };
-        match find_by_code(&tx, &row.code)? {
+        match find_by_code(conn, &row.code)? {
             Some(id) => {
-                tx.execute(
+                conn.execute(
                     "UPDATE units SET category_id = coalesce(?1, category_id),
                                       owner_id = coalesce(?2, owner_id) WHERE id = ?3",
                     params![category_id, owner_id, id],
@@ -171,7 +174,7 @@ pub fn import(conn: &Connection, rows: &[PasteRow]) -> AppResult<ImportSummary> 
                     ));
                 };
                 create(
-                    &tx,
+                    conn,
                     &UnitInput {
                         code: row.code.clone(),
                         block: String::new(),
@@ -184,6 +187,5 @@ pub fn import(conn: &Connection, rows: &[PasteRow]) -> AppResult<ImportSummary> 
             }
         }
     }
-    tx.commit()?;
     Ok(s)
 }

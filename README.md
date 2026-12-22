@@ -3,8 +3,8 @@
 # Syndika
 
 Syndika aide le syndic d'une résidence à suivre les cotisations annuelles : qui a payé, qui doit
-encore, les reçus et le rapport de l'année. L'application fonctionne sous Windows et garde toutes
-les données sur votre ordinateur.
+encore, les reçus et le rapport de l'année. L'application fonctionne sous Windows et garde
+les données sur votre ordinateur, avec un partage entre plusieurs PC si vous l'activez.
 
 ![Aperçu](docs/screenshots/apercu.png)
 
@@ -15,6 +15,7 @@ les données sur votre ordinateur.
 - **Rapport des cotisations** : l'exercice en PDF, prêt à partager.
 - **Plan de la résidence** : chaque logement et son propriétaire, par catégorie et par bloc.
 - **Exercices précédents** : ajout des années passées et import de l'ancienne application Syndic.
+- **Partage entre plusieurs PC**, facultatif, par une base en ligne qui vous appartient.
 - **Sauvegarde et restauration** en un clic.
 - **Mises à jour automatiques**.
 
@@ -34,9 +35,23 @@ Les nouvelles versions s'installent d'elles-mêmes au démarrage de Syndika.
 
 ## Vos données
 
-- Elles sont enregistrées dans `%APPDATA%\SyndicManager\syndic.db`. Rien n'est envoyé en ligne.
+- Elles sont enregistrées dans `%APPDATA%\SyndicManager\syndic.db`. Rien n'est envoyé en ligne
+  tant que vous n'activez pas le partage.
 - Faites des sauvegardes dans **Paramètres › Données**.
-- Les PDF sont enregistrés dans `Documents\Syndika`.
+- Les reçus et le rapport ne sont enregistrés en PDF que si vous cliquez sur **Enregistrer sous…**, par
+  défaut dans `Documents\Syndika`.
+
+## Partager entre plusieurs PC
+
+1. Créez une base vide sur [Turso](https://turso.tech) (l'offre gratuite suffit) et une clé d'accès.
+2. Sur le premier PC, dans **Paramètres › Données**, cliquez sur **Partager cette résidence**, collez l'adresse et la clé, puis cliquez sur **Partager**.
+3. Copiez le code d'invitation. Sur l'autre PC, choisissez **Rejoindre une résidence partagée** au premier démarrage, ou
+   **Rejoindre avec un code** dans **Paramètres › Données**, et collez-le.
+
+- Il faut internet pour enregistrer. Hors ligne, tout reste consultable.
+- Les changements des autres PC arrivent en moins d'une minute.
+- Le code d'invitation donne accès à toutes les données : ne l'envoyez qu'à une personne de confiance.
+- Restaurer une sauvegarde remplace les données sur tous les PC.
 
 ## Prochaine version
 

@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { ArrowLeft, ArrowRight, Building2, Check, DatabaseBackup } from '@lucide/svelte'
+  import { ArrowLeft, ArrowRight, Building2, Check, DatabaseBackup, Share2 } from '@lucide/svelte'
   import { onDestroy, onMount } from 'svelte'
   import { fly } from 'svelte/transition'
   import { api, errorText, type Category, type ImportResult, type ImportSummary } from '../lib/api'
   import Button from '../lib/components/Button.svelte'
   import Field from '../lib/components/Field.svelte'
+  import JoinForm from '../lib/components/JoinForm.svelte'
   import LegacyImport from '../lib/components/LegacyImport.svelte'
   import LogoPicker from '../lib/components/LogoPicker.svelte'
   import PastePanel from '../lib/components/PastePanel.svelte'
@@ -16,18 +17,23 @@
   import { applyTheme } from '../lib/theme/theme'
   import Categories from './settings/Categories.svelte'
 
-  type Step = 'start' | 'import' | 'identity' | 'categories' | 'units' | 'done'
+  type Step = 'start' | 'join' | 'import' | 'identity' | 'categories' | 'units' | 'done'
   const LABELS: Record<Step, Key> = {
     start: 'setup.step_start',
+    join: 'setup.step_join',
     import: 'setup.step_import',
     identity: 'setup.step_identity',
     categories: 'setup.step_categories',
     units: 'setup.step_units',
     done: 'setup.step_done',
   }
-  let mode = $state<'create' | 'import'>('create')
+  let mode = $state<'create' | 'import' | 'join'>('create')
   const steps = $derived<Step[]>(
-    mode === 'import' ? ['start', 'import', 'identity', 'done'] : ['start', 'identity', 'categories', 'units', 'done'],
+    mode === 'join'
+      ? ['start', 'join']
+      : mode === 'import'
+        ? ['start', 'import', 'identity', 'done']
+        : ['start', 'identity', 'categories', 'units', 'done'],
   )
   let index = $state(0)
   const step = $derived(steps[index])
@@ -58,7 +64,7 @@
     unitCount = (await api.listUnits()).length
   }
 
-  function begin(m: 'create' | 'import') {
+  function begin(m: typeof mode) {
     mode = m
     index = 1
   }
@@ -110,6 +116,19 @@
   const canContinue = $derived(step !== 'identity' || name.trim().length > 0)
 </script>
 
+{#snippet choice(m: typeof mode, Icon: typeof Building2, title: Key, desc: Key)}
+  <button
+    class="choice flex items-center gap-5 rounded-card border border-line bg-card px-6 py-5 text-left shadow-sm hover:border-line-strong"
+    onclick={() => begin(m)}
+  >
+    <Icon size={20} strokeWidth={1.5} class="shrink-0 text-accent-ink" />
+    <span class="min-w-0">
+      <span class="block text-[15px] font-medium text-fg">{t(title)}</span>
+      <span class="mt-1 block text-sm text-fg-2">{t(desc)}</span>
+    </span>
+  </button>
+{/snippet}
+
 <div class="@container flex h-full">
   <aside class="hidden w-[260px] shrink-0 flex-col border-r border-line bg-sidebar px-6 py-8 @4xl:flex">
     <div class="text-sm font-medium text-fg">Syndika</div>
@@ -152,24 +171,14 @@
         <div class="mx-auto max-w-[920px] px-6 py-10 @4xl:px-10 @4xl:py-12" in:fly={{ y: 8, duration: dur(300), easing: ease }}>
           {#if step === 'start'}
             <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.start_title')}</h1>
-            <div class="mt-8 grid grid-cols-1 gap-4 @2xl:grid-cols-2">
-              <button
-                class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong"
-                onclick={() => begin('create')}
-              >
-                <Building2 size={20} strokeWidth={1.5} class="text-accent-ink" />
-                <div class="mt-4 text-[15px] font-medium text-fg">{t('setup.create_title')}</div>
-                <p class="mt-1 text-sm text-fg-2">{t('setup.create_desc')}</p>
-              </button>
-              <button
-                class="choice flex flex-col items-start rounded-card border border-line bg-card p-6 text-left shadow-sm hover:border-line-strong"
-                onclick={() => begin('import')}
-              >
-                <DatabaseBackup size={20} strokeWidth={1.5} class="text-accent-ink" />
-                <div class="mt-4 text-[15px] font-medium text-fg">{t('setup.import_title')}</div>
-                <p class="mt-1 text-sm text-fg-2">{t('setup.import_desc')}</p>
-              </button>
+            <div class="mt-8 flex flex-col gap-3">
+              {@render choice('create', Building2, 'setup.create_title', 'setup.create_desc')}
+              {@render choice('import', DatabaseBackup, 'setup.import_title', 'setup.import_desc')}
+              {@render choice('join', Share2, 'setup.join_title', 'setup.join_desc')}
             </div>
+          {:else if step === 'join'}
+            <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.join_title')}</h1>
+            <div class="mt-8 rounded-card border border-line bg-card p-6 shadow-sm"><JoinForm /></div>
           {:else if step === 'import'}
             <h1 class="text-[26px] leading-tight font-medium text-fg">{t('setup.import_title')}</h1>
             <div class="mt-8"><LegacyImport onimported={imported} /></div>
@@ -184,7 +193,7 @@
                 <div class="@2xl:col-span-2"><Field label={t('residence.rib')} bind:value={rib} mono hint={t('residence.rib_hint')} /></div>
               </div>
               <div>
-                <div class="text-[13px] font-medium text-fg-2">{t('residence.accent')}</div>
+                <div class="text-[13px] font-medium text-fg-2">{t('display.accent')}</div>
                 <div class="mt-2.5 flex flex-wrap gap-2">
                   {#each ACCENTS as hex (hex)}
                     <button
@@ -247,7 +256,7 @@
           <Button variant="primary" onclick={finish} loading={saving}
             >{t('setup.open_overview')}<ArrowRight size={16} strokeWidth={1.5} /></Button
           >
-        {:else if step !== 'import'}
+        {:else if step !== 'import' && step !== 'join'}
           <Button variant="primary" onclick={next} loading={saving} disabled={!canContinue}
             >{t('common.continue')}<ArrowRight size={16} strokeWidth={1.5} /></Button
           >

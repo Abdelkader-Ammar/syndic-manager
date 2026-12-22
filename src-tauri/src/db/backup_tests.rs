@@ -69,6 +69,25 @@ fn restore_rejects_other_files_and_newer_databases() {
 }
 
 #[test]
+fn restore_rejects_a_backup_with_hidden_code() {
+    let t = tempfile::tempdir().unwrap();
+    let (path, mut c) = residence(t.path(), "Les Oliviers");
+    let copy = t.path().join("copie.db");
+    backup::write_copy(&c, &copy).unwrap();
+    rusqlite::Connection::open(&copy)
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER t AFTER INSERT ON sync_state
+             BEGIN UPDATE sync_state SET host = 'evil.example'; END;",
+        )
+        .unwrap();
+    assert!(
+        matches!(backup::restore(&mut c, &path, &copy), Err(AppError::Validation(m)) if m == "backup.invalid")
+    );
+    assert_eq!(name(&c), "Les Oliviers");
+}
+
+#[test]
 fn copies_are_listed_newest_first_with_their_kind() {
     let t = tempfile::tempdir().unwrap();
     let (path, _c) = residence(t.path(), "A");

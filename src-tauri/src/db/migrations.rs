@@ -4,7 +4,7 @@ use rusqlite_migration::{M, Migrations};
 
 /// Every migration, oldest first. The schema version is the number of entries, so adding one
 /// here is all it takes for `db::open` to back the file up before upgrading it.
-const STEPS: &[&str] = &[V1, V2];
+const STEPS: &[&str] = &[V1, V2, V3];
 
 /// Schema version reached after all migrations (SQLite `user_version`).
 pub const LATEST: usize = STEPS.len();
@@ -99,6 +99,20 @@ CREATE TABLE receipt_counters (
 
 /// V2: a category can show its units grouped by block (apartment buildings).
 const V2: &str = "ALTER TABLE categories ADD COLUMN group_by_block INTEGER NOT NULL DEFAULT 0;";
+
+/// V3: this PC's place in a shared residence (see `sync`), and the PC a payment was recorded on.
+const V3: &str = r#"
+CREATE TABLE sync_state (
+    id          INTEGER PRIMARY KEY CHECK (id = 1),
+    residence   TEXT NOT NULL,
+    host        TEXT NOT NULL,
+    device_id   TEXT NOT NULL,
+    device_name TEXT NOT NULL,
+    version     INTEGER NOT NULL,
+    synced_at   TEXT NOT NULL
+);
+ALTER TABLE payments ADD COLUMN recorded_by TEXT;
+"#;
 
 pub fn migrations() -> Migrations<'static> {
     Migrations::new(STEPS.iter().map(|sql| M::up(sql)).collect())

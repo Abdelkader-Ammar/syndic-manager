@@ -13,8 +13,8 @@ fn block_examples() {
 #[test]
 fn normalize_merges_variants() {
     assert_eq!(
-        normalize_name("SAMI  Almimi "),
-        normalize_name("sami almimi")
+        normalize_name("KARIM  Trabelsi "),
+        normalize_name("karim trabelsi")
     );
     assert_eq!(normalize_name("Hélène Béji"), "helene beji");
     assert_eq!(normalize_name("  "), "");

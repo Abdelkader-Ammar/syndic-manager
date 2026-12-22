@@ -6,23 +6,23 @@ use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use tauri::{AppHandle, Manager, State};
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_logo(state: State<'_, AppState>) -> AppResult<Option<String>> {
     Ok(assets::get_logo(&*state.conn()?)?.map(|(mime, data)| data_url::encode(&mime, &data)))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_logo(app: AppHandle, state: State<'_, AppState>, data_url: String) -> AppResult<()> {
     let (mime, bytes) =
         data_url::decode(&data_url).ok_or_else(|| AppError::validation("logo.unreadable", &[]))?;
-    assets::set_logo(&*state.conn()?, &mime, &bytes)?;
+    state.write(|c| assets::set_logo(c, &mime, &bytes))?;
     apply_window_icon(&app, Some((&mime, &bytes)));
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn clear_logo(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
-    assets::clear_logo(&*state.conn()?)?;
+    state.write(assets::clear_logo)?;
     apply_window_icon(&app, None);
     Ok(())
 }

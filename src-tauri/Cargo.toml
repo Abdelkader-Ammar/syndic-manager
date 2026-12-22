@@ -1,6 +1,6 @@
 [package]
 name = "syndic-manager"
-version = "1.0.3"
+version = "1.1.0"
 description = "Gestion des cotisations, reçus et bilan d'une résidence"
 authors = ["Abdelkader Ammar"]
 license = "MIT"
@@ -28,6 +28,8 @@ typst-as-lib = "0.18"
 typst-pdf = "0.15"
 typst = "0.15"
 typst-layout = "0.15"
+# Online copy (Turso): HTTPS through the Windows TLS stack.
+ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
 
 [dev-dependencies]
 tempfile = "3"
@@ -45,3 +47,9 @@ tauri-plugin-process = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
+
+# The key of the shared database is kept in Windows Credential Manager.
+[target.'cfg(windows)'.dependencies]
+keyring = "4"
+# Same version as Tauri, for the opening of the main window (commands/window.rs).
+windows = { version = "0.62", features = ["Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

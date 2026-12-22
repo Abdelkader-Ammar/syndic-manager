@@ -5,19 +5,20 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use tauri::State;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_settings(state: State<'_, AppState>) -> AppResult<BTreeMap<String, String>> {
     db::settings::get_all(&*state.conn()?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_settings(
     state: State<'_, AppState>,
     values: BTreeMap<String, String>,
 ) -> AppResult<BTreeMap<String, String>> {
-    let conn = state.conn()?;
-    db::settings::set_many(&conn, &values)?;
-    db::settings::get_all(&conn)
+    state.write(|c| {
+        db::settings::set_many(c, &values)?;
+        db::settings::get_all(c)
+    })
 }
 
 #[derive(Serialize)]
@@ -26,7 +27,7 @@ pub struct AppInfo {
     pub data_dir: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn app_info(app: tauri::AppHandle, state: State<'_, AppState>) -> AppInfo {
     AppInfo {
         version: app.package_info().version.to_string(),

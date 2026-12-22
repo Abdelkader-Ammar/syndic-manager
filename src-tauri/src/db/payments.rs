@@ -39,10 +39,13 @@ pub struct Payment {
     pub voided: bool,
     pub void_reason: Option<String>,
     pub created_at: String,
+    /// PC the payment was recorded on, in a shared residence.
+    pub recorded_by: Option<String>,
 }
 
 const SELECT: &str = "SELECT p.id, p.unit_id, u.code, p.fiscal_year, p.amount, p.paid_on, p.method, p.reference,
-                             p.note, p.payer_name, p.receipt_no, p.voided_at IS NOT NULL, p.void_reason, p.created_at
+                             p.note, p.payer_name, p.receipt_no, p.voided_at IS NOT NULL, p.void_reason, p.created_at,
+                             p.recorded_by
                       FROM payments p JOIN units u ON u.id = p.unit_id";
 
 fn row(r: &Row) -> rusqlite::Result<Payment> {
@@ -61,6 +64,7 @@ fn row(r: &Row) -> rusqlite::Result<Payment> {
         voided: r.get(11)?,
         void_reason: r.get(12)?,
         created_at: r.get(13)?,
+        recorded_by: r.get(14)?,
     })
 }
 
@@ -166,8 +170,8 @@ pub fn create(conn: &Connection, input: &PaymentInput) -> AppResult<Payment> {
         let now = now_iso();
         conn.execute(
             "INSERT INTO payments(unit_id, fiscal_year, amount, paid_on, method, reference, note, payer_name,
-                                  receipt_no, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)",
+                                  receipt_no, created_at, updated_at, recorded_by)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, (SELECT device_name FROM sync_state))",
             params![
                 input.unit_id,
                 input.fiscal_year,
