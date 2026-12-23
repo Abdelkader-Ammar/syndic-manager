@@ -593,8 +593,11 @@ export const fr = {
   'expense.updated': 'Dépense modifiée',
   'expense.deleted': 'Dépense supprimée',
   'expense.setup_title': 'Dépenses de la résidence',
-  'expense.setup_text': 'Gardez celles qui vous concernent. Les dépenses régulières apparaîtront chaque mois dans la liste à payer.',
+  'expense.setup_text':
+    'Gardez celles qui vous concernent, changez leur nom ou ajoutez les vôtres. Les dépenses régulières apparaîtront chaque mois dans la liste à payer.',
   'expense.setup_later': 'Modifiable dans Paramètres › Dépenses',
+  'expense.setup_add': 'Ajouter une dépense',
+  'expense.name': 'Nom de la dépense',
   'expense.setup_start': 'Commencer',
   'expense.preset_guard': 'Gardien',
   'expense.preset_cleaning': 'Femme de ménage',

@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-23
+
+- Dépenses : au premier démarrage, changez le nom des dépenses proposées et ajoutez les vôtres
+
 ## [2.0.0] - 2026-12-23
 
 - Dépenses : salaires, STEG, SONEDE, jardinage et autres frais, avec la liste à payer de chaque mois
