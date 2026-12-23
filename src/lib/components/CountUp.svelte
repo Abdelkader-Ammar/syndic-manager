@@ -18,4 +18,4 @@
   const shown = $derived(tween.current === value ? value : Math.round(tween.current / step) * step)
 </script>
 
-<span class="tabular-nums" aria-hidden="true">{format(shown)}</span><span class="sr-only">{format(value)}</span>
+<span aria-hidden="true">{format(shown)}</span><span class="sr-only">{format(value)}</span>

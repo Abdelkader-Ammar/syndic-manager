@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Building2, CalendarRange, Database, FileText, Info, Landmark, Monitor, Tags } from '@lucide/svelte'
+  import { Building2, CalendarRange, Database, FileText, Info, Landmark, Monitor, ReceiptText, Tags } from '@lucide/svelte'
   import type { Component } from 'svelte'
   import { fly } from 'svelte/transition'
   import { i18n, t, type Key } from '../lib/i18n/index.svelte'
@@ -13,11 +13,13 @@
   import Donnees from './settings/Donnees.svelte'
   import Exercices from './settings/Exercices.svelte'
   import Logements from './settings/Logements.svelte'
+  import TypesDepenses from './settings/TypesDepenses.svelte'
 
   const SECTIONS: { id: SettingsSection; label: Key; icon: typeof Tags; component: Component<any> }[] = [
     { id: 'communaute', label: 'settings.residence', icon: Landmark, component: Communaute },
     { id: 'categories', label: 'settings.categories', icon: Tags, component: Categories },
     { id: 'logements', label: 'settings.units', icon: Building2, component: Logements },
+    { id: 'depenses', label: 'nav.expenses', icon: ReceiptText, component: TypesDepenses },
     { id: 'exercices', label: 'settings.years', icon: CalendarRange, component: Exercices },
     { id: 'documents', label: 'settings.documents', icon: FileText, component: Documents },
     { id: 'affichage', label: 'settings.display', icon: Monitor, component: Affichage },

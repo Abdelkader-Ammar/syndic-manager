@@ -3,6 +3,7 @@
   import { untrack } from 'svelte'
   import { api, errorText, type Category } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
+  import ColorPicker from '../../lib/components/ColorPicker.svelte'
   import Dialog from '../../lib/components/Dialog.svelte'
   import EmptyState from '../../lib/components/EmptyState.svelte'
   import Field from '../../lib/components/Field.svelte'
@@ -159,20 +160,7 @@
 <Dialog bind:open title={editing ? t('categories.dialog_edit') : t('categories.dialog_new')}>
   <div class="flex flex-col gap-4">
     <Field label={t('categories.name')} bind:value={name} autofocus />
-    <div>
-      <div class="text-[13px] font-medium text-fg-2">{t('categories.color')}</div>
-      <div class="mt-2 flex flex-wrap gap-2">
-        {#each CATEGORY_COLORS as p (p.hex)}
-          <button
-            class="swatch size-7 rounded-full"
-            style="background:{p.hex}"
-            aria-label={t(p.name)}
-            aria-pressed={color === p.hex}
-            onclick={() => (color = p.hex)}
-          ></button>
-        {/each}
-      </div>
-    </div>
+    <ColorPicker label={t('categories.color')} bind:value={color} />
     {#if error}<p class="text-sm text-neg" role="alert">{error}</p>{/if}
   </div>
   {#snippet footer()}
@@ -185,14 +173,3 @@
     <Button variant="primary" onclick={save} loading={busy}>{t('common.save')}</Button>
   {/snippet}
 </Dialog>
-
-<style>
-  .swatch {
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
-  }
-  .swatch[aria-pressed='true'] {
-    box-shadow:
-      0 0 0 2px var(--card),
-      0 0 0 4px var(--line-strong);
-  }
-</style>

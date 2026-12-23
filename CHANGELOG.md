@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
+- Dépenses : salaires, STEG, SONEDE, jardinage et autres frais, avec la liste à payer de chaque mois
+- Une facture plus élevée que d'habitude apparaît en rouge
+- En banque : saisissez le solde une fois, il suit ensuite les paiements et les dépenses
+- Nouvel Aperçu : une résidence dont les fenêtres s'allument avec la part de logements à jour
+- Rapports PDF : un « Bilan » d'une page et un rapport des dépenses ; le rapport des cotisations est maintenant dans Recettes
+- Partage : tous les PC doivent faire cette mise à jour
+
 ## [1.1.0] - 2026-12-22
 
 - Partage : plusieurs PC travaillent sur la même résidence, avec un code d'invitation (Paramètres › Données)

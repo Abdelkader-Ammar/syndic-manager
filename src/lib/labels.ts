@@ -1,5 +1,5 @@
 // Display labels for values stored in the database.
-import type { Status } from './api'
+import type { ExpenseKind, Status } from './api'
 import { t, type Key } from './i18n/index.svelte'
 
 const METHOD_KEYS: Record<string, Key> = {
@@ -25,4 +25,18 @@ export const STATUS_COLOR: Record<Status, string> = {
   partial: 'var(--warn)',
   unpaid: 'var(--neg)',
   exempt: 'var(--fg-3)',
+}
+
+/** Months between two payments offered for a type of expense, 0 = occasional. */
+export const EVERY = [1, 2, 3, 6, 12, 0] as const
+
+export function everyLabel(every: number): string {
+  if (every === 0) return t('expense.every_0')
+  if (every === 1) return t('expense.every_1')
+  if (every === 12) return t('expense.every_12')
+  return t('expense.every_n', { n: every })
+}
+
+export function kindLabel(kind: ExpenseKind): string {
+  return t(`expense.kind_${kind}`)
 }

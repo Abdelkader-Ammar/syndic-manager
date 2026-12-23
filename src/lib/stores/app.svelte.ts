@@ -1,14 +1,15 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'
-import { api, errorText, type AppInfo, type DocRef, type Payment, type Settings, type SyncStatus } from '../api'
+import { api, errorText, type AppInfo, type DocRef, type Expense, type Payment, type Settings, type SyncStatus } from '../api'
 import { formatMoney } from '../format'
 import { i18n, setLocale, t } from '../i18n/index.svelte'
 import { applyTheme, watchSystemTheme } from '../theme/theme'
 
 export type IncomeView = 'plan' | 'owners' | 'journal' | 'history'
 export type Page = 'apercu' | 'recettes' | 'depenses' | 'parametres'
-export type SettingsSection = 'communaute' | 'categories' | 'logements' | 'exercices' | 'documents' | 'affichage' | 'donnees' | 'apropos'
+export type SettingsSection =
+  'communaute' | 'categories' | 'logements' | 'depenses' | 'exercices' | 'documents' | 'affichage' | 'donnees' | 'apropos'
 
 export interface Toast {
   id: number
@@ -38,16 +39,21 @@ class AppStore {
   fatal = $state<string | null>(null)
   toasts = $state<Toast[]>([])
   logo = $state<string | null>(null)
-  /** Bumped after any change to units or payments; pages reload what they show. */
+  /** Bumped after any change to units, payments, expenses or the bank balance; pages reload what they show. */
   dataVersion = $state(0)
   /** Number of units, so actions that need one (new payment) can be disabled. */
   unitCount = $state(0)
-  /** Open request for the payment dialog (new payment, optionally for a unit, or edit). */
   /** Last Recettes view, so links from other pages can open a given one. */
   incomeView = $state<IncomeView>('plan')
   /** Document shown in the preview dialog. */
   documentRequest = $state<{ doc: DocRef; title: string } | null>(null)
+  /** Open request for the payment dialog (new payment, optionally for a unit, or edit). */
   paymentRequest = $state<{ unitId: number | null; payment: Payment | null } | null>(null)
+  /** Open request for the expense dialog (new, or edit). */
+  expenseRequest = $state<{ expense: Expense | null } | null>(null)
+  /** Month shown in Dépenses, 1–12. */
+  expenseMonth = $state(new Date().getMonth() + 1)
+  bankOpen = $state(false)
   /** Set by a page with unsaved edits: navigation then asks before leaving. */
   leaveGuard = $state(false)
   pendingLeave = $state<(() => void) | null>(null)
@@ -72,6 +78,8 @@ class AppStore {
 
   /** Looks for a newer release. Silent on failure unless the person asked (no network, etc.). */
   async checkForUpdate(manual = false) {
+    // An update would install the real app from a test version.
+    if (this.info?.test) return
     if (this.updateState === 'checking' || this.updateState === 'installing') return
     this.updateState = 'checking'
     try {
@@ -221,7 +229,6 @@ class AppStore {
     return this.sidebarCollapsed || this.narrow
   }
 
-  /** Formats millimes with the community's currency settings and the interface language. */
   openDocument(doc: DocRef, title: string) {
     this.documentRequest = { doc, title }
   }
@@ -240,6 +247,7 @@ class AppStore {
     return formatMoney(millimes, { decimals, label: withLabel ? (this.settings.currency_label ?? 'DT') : '', locale: i18n.locale })
   }
 
+  /** Formats millimes with the community's currency settings and the interface language. */
   money(millimes: number, withLabel = true) {
     return formatMoney(millimes, {
       decimals: Number(this.settings.currency_decimals ?? 3),
@@ -280,7 +288,7 @@ class AppStore {
     this.pendingLeave = null
   }
 
-  /** Call after creating or changing units or payments. */
+  /** Call after creating or changing units, payments, expenses or the bank balance. */
   async changed() {
     this.dataVersion++
     this.unitCount = (await api.listUnits()).length
@@ -292,6 +300,22 @@ class AppStore {
 
   editPayment(payment: Payment) {
     this.paymentRequest = { unitId: payment.unitId, payment }
+  }
+
+  recordExpense() {
+    this.expenseRequest = { expense: null }
+  }
+
+  editExpense(expense: Expense) {
+    this.expenseRequest = { expense }
+  }
+
+  /** Opens Dépenses on a month. */
+  openExpenses(month: number) {
+    this.go(() => {
+      this.expenseMonth = month
+      this.page = 'depenses'
+    })
   }
 
   async refreshYears() {

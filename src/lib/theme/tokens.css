@@ -25,6 +25,14 @@
   --on-accent: #ffffff;
   --accent-ink: #2f55d4;
   --accent-soft: #2f55d41f;
+  --out: #3f3f46;
+  /* The drawing at the top of Aperçu. */
+  --wall: #f0f0f2;
+  --wall-far: #e5e5e8;
+  --door: #d8d8dc;
+  --roof: #bdbdc4;
+  --window: #c3c3ca;
+  --tree: #cfcfd5;
 }
 
 [data-theme='dark'] {
@@ -46,6 +54,12 @@
   --neg-soft: rgb(229 72 77 / 0.14);
   --shadow-sm: none;
   --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5);
+  --wall: #37373b;
+  --wall-far: #2c2c30;
+  --door: #232326;
+  --roof: #4b4b51;
+  --window: #17171a;
+  --tree: #323237;
 }
 
 @theme inline {
@@ -68,10 +82,14 @@
   --color-on-accent: var(--on-accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-out: var(--out);
 
   --font-sans: 'DM Sans Variable', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
   /* Codes and receipt numbers use the interface face too; `font-mono` only marks them semantically. */
   --font-mono: 'DM Sans Variable', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+
+  /* The large figures at the top of Aperçu. */
+  --font-figure: 'Figtree Variable', 'DM Sans Variable', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
 
   --radius-control: 8px;
   --radius-card: 12px;

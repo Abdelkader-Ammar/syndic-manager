@@ -4,7 +4,7 @@ use rusqlite_migration::{M, Migrations};
 
 /// Every migration, oldest first. The schema version is the number of entries, so adding one
 /// here is all it takes for `db::open` to back the file up before upgrading it.
-const STEPS: &[&str] = &[V1, V2, V3];
+const STEPS: &[&str] = &[V1, V2, V3, V4];
 
 /// Schema version reached after all migrations (SQLite `user_version`).
 pub const LATEST: usize = STEPS.len();
@@ -112,6 +112,50 @@ CREATE TABLE sync_state (
     synced_at   TEXT NOT NULL
 );
 ALTER TABLE payments ADD COLUMN recorded_by TEXT;
+"#;
+
+/// V4: expenses, and the money in the bank. `expense_types.every` is the number of months between two payments (0 = occasional)
+/// and `expenses.month` the month an expense is for, whatever the day it was paid.
+/// The opening balance typed for the first year becomes a bank balance dated the day before it.
+const V4: &str = r#"
+CREATE TABLE expense_types (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL UNIQUE,
+    kind       TEXT NOT NULL CHECK (kind IN ('salary', 'bill', 'other')),
+    color      TEXT NOT NULL,
+    every      INTEGER NOT NULL DEFAULT 0,
+    amount     INTEGER CHECK (amount > 0),              -- millimes, proposed when paying
+    starts_on  TEXT NOT NULL,                           -- YYYY-MM
+    active     INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE expenses (
+    id          INTEGER PRIMARY KEY,
+    type_id     INTEGER NOT NULL REFERENCES expense_types(id),
+    fiscal_year INTEGER NOT NULL REFERENCES fiscal_years(year),
+    month       INTEGER NOT NULL CHECK (month BETWEEN 1 AND 12),
+    amount      INTEGER NOT NULL CHECK (amount > 0),    -- millimes
+    paid_on     TEXT NOT NULL,                          -- YYYY-MM-DD
+    method      TEXT NOT NULL,
+    reference   TEXT,
+    note        TEXT,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL,
+    recorded_by TEXT
+);
+CREATE INDEX expenses_type ON expenses(type_id, fiscal_year, month);
+CREATE INDEX expenses_year ON expenses(fiscal_year);
+
+CREATE TABLE bank_readings (
+    date       TEXT PRIMARY KEY,                        -- YYYY-MM-DD, balance at the end of the day
+    amount     INTEGER NOT NULL,                        -- millimes
+    created_at TEXT NOT NULL
+);
+INSERT INTO bank_readings(date, amount, created_at)
+SELECT (year - 1) || '-12-31', opening_balance, opened_at
+FROM fiscal_years WHERE year = (SELECT min(year) FROM fiscal_years) AND opening_balance <> 0;
+ALTER TABLE fiscal_years DROP COLUMN opening_balance;
 "#;
 
 pub fn migrations() -> Migrations<'static> {

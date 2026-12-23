@@ -18,6 +18,15 @@ use tauri_plugin_window_state::StateFlags;
 const DATA_FOLDER: &str = "SyndicManager";
 pub(crate) const DB_FILE: &str = "syndic.db";
 
+/// A test version: every debug build, and any build pointed at a folder with SYNDIC_DATA_DIR.
+/// It never opens the installed app's data, sharing key or window place, and says so on screen.
+pub(crate) fn test_mode() -> bool {
+    cfg!(debug_assertions) || std::env::var_os("SYNDIC_DATA_DIR").is_some()
+}
+
+/// Invented residence of the test version, in the project but ignored by git (see `demo_residence`).
+const TEST_DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../local/test");
+
 /// Opens the user's database and makes sure the current calendar year exists.
 fn open_database(data_dir: &Path) -> error::AppResult<Connection> {
     let conn = db::open(&data_dir.join(DB_FILE))?;
@@ -36,6 +45,11 @@ pub(crate) fn current_year() -> i32 {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let mut context = tauri::generate_context!();
+    if test_mode() {
+        // Another app for Windows: it can run next to the installed one and shares nothing with it.
+        context.config_mut().identifier += ".test";
+    }
     tauri::Builder::default()
         // Must be registered first: a second launch focuses the running window instead.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -56,9 +70,9 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
-            // SYNDIC_DATA_DIR lets developers run against a throwaway folder instead of real data.
             let data_dir = match std::env::var_os("SYNDIC_DATA_DIR") {
                 Some(dir) => std::path::PathBuf::from(dir),
+                None if test_mode() => std::path::PathBuf::from(TEST_DATA),
                 None => app.path().data_dir()?.join(DATA_FOLDER),
             };
             // Never crash on a bad database: keep the error so the UI can explain it.
@@ -107,7 +121,6 @@ pub fn run() {
             commands::residence::list_fiscal_years,
             commands::residence::open_next_year,
             commands::residence::delete_fiscal_year,
-            commands::residence::set_opening_balance,
             commands::residence::complete_setup,
             commands::assets::get_logo,
             commands::assets::set_logo,
@@ -134,6 +147,17 @@ pub fn run() {
             commands::documents::reveal_in_folder,
             commands::payments::payment_history,
             commands::payments::open_previous_year,
+            commands::expenses::list_expense_types,
+            commands::expenses::create_expense_types,
+            commands::expenses::update_expense_type,
+            commands::expenses::delete_expense_type,
+            commands::expenses::create_expense,
+            commands::expenses::update_expense,
+            commands::expenses::delete_expense,
+            commands::expenses::year_expenses,
+            commands::expenses::list_bank_readings,
+            commands::expenses::set_bank_reading,
+            commands::expenses::delete_bank_reading,
             commands::sync::sync_status,
             commands::sync::sync_share,
             commands::sync::sync_join,
@@ -142,6 +166,6 @@ pub fn run() {
             commands::sync::sync_leave,
             commands::window::window_theme,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running Syndika");
 }

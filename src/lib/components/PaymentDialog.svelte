@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { api, errorText, PAYMENT_METHODS, type UnitBalance } from '../api'
+  import { api, errorText, type UnitBalance } from '../api'
   import { todayIso } from '../format'
   import { t } from '../i18n/index.svelte'
-  import { methodLabel } from '../labels'
   import { app } from '../stores/app.svelte'
   import Button from './Button.svelte'
+  import DateField from './DateField.svelte'
   import Dialog from './Dialog.svelte'
   import Field from './Field.svelte'
+  import MethodSelect from './MethodSelect.svelte'
   import MoneyInput from './MoneyInput.svelte'
 
   // Global dialog driven by app.paymentRequest (new payment, optionally for a unit, or edit).
@@ -16,7 +17,7 @@
   let year = $state(app.year)
   let amount = $state<number | null>(null)
   let paidOn = $state(todayIso())
-  let method = $state<string>('Virement')
+  let method = $state('Virement')
   let reference = $state('')
   let payer = $state('')
   let note = $state('')
@@ -154,22 +155,8 @@
         <span class="text-xs text-fg-3">{t('payment.remaining_hint', { amount: app.money(selected.remaining) })}</span>
       {/if}
     </div>
-    <div class="flex flex-col gap-1.5">
-      <label for="pay-date" class="text-[13px] font-medium text-fg-2">{t('payment.date')}</label>
-      <input
-        id="pay-date"
-        type="date"
-        bind:value={paidOn}
-        class="date h-9 rounded-control border border-line-strong bg-card px-3 font-mono text-sm text-fg"
-      />
-    </div>
-    <div class="flex flex-col gap-1.5">
-      <label for="pay-method" class="text-[13px] font-medium text-fg-2">{t('payment.method')}</label>
-      <select id="pay-method" class="select" bind:value={method}>
-        {#each PAYMENT_METHODS as m (m)}<option value={m}>{methodLabel(m)}</option>{/each}
-        {#if !PAYMENT_METHODS.includes(method as (typeof PAYMENT_METHODS)[number])}<option value={method}>{method}</option>{/if}
-      </select>
-    </div>
+    <DateField label={t('payment.date')} bind:value={paidOn} />
+    <MethodSelect bind:value={method} />
     <Field label={t('payment.reference')} bind:value={reference} mono hint={t('payment.reference_hint')} />
     <div class="sm:col-span-2"><Field label={t('payment.payer')} bind:value={payer} /></div>
     <div class="sm:col-span-2"><Field label={t('payment.note')} bind:value={note} placeholder={t('payment.note_placeholder')} /></div>
@@ -186,11 +173,3 @@
     <Button variant="primary" onclick={save} loading={busy} disabled={unitId === null || amount === null}>{t('common.save')}</Button>
   {/snippet}
 </Dialog>
-
-<style>
-  .date:focus-visible {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-  }
-</style>

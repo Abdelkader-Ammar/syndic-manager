@@ -1,17 +1,18 @@
 <script lang="ts">
-  import { CalendarPlus, FileClock, History, Trash2 } from '@lucide/svelte'
+  import { CalendarPlus, FileClock, History, Landmark, Trash2 } from '@lucide/svelte'
   import { untrack } from 'svelte'
-  import { api, errorText, type FiscalYear } from '../../lib/api'
+  import { api, errorText, type BankReading, type FiscalYear } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
   import Dialog from '../../lib/components/Dialog.svelte'
   import HistoryImport from '../../lib/components/HistoryImport.svelte'
   import IconButton from '../../lib/components/IconButton.svelte'
-  import MoneyInput from '../../lib/components/MoneyInput.svelte'
   import SkeletonRows from '../../lib/components/SkeletonRows.svelte'
-  import { t } from '../../lib/i18n/index.svelte'
+  import { formatDate } from '../../lib/format'
+  import { i18n, t } from '../../lib/i18n/index.svelte'
   import { app } from '../../lib/stores/app.svelte'
 
   let years = $state<FiscalYear[]>([])
+  let readings = $state<BankReading[]>([])
   let loaded = $state(false)
   let confirm = $state(false)
   let opening = $state(false)
@@ -19,15 +20,14 @@
   let importOpen = $state(false)
   const previous = $derived((years.at(-1)?.year ?? new Date().getFullYear()) - 1)
   const next = $derived((years[0]?.year ?? new Date().getFullYear()) + 1)
-  const first = $derived(years.at(-1)?.year)
 
   async function load() {
-    years = await api.listFiscalYears()
+    ;[years, readings] = await Promise.all([api.listFiscalYears(), api.listBankReadings()])
     loaded = true
   }
-  // On mount, and when another PC changed something.
+  // On mount, and whenever the data changes, here or on another PC.
   $effect(() => {
-    void app.syncVersion
+    void app.dataVersion
     untrack(load)
   })
 
@@ -99,16 +99,45 @@
     }
   }
 
-  async function setOpening(year: number, amount: number) {
+  // ---- money in the bank
+  async function removeReading(date: string) {
     try {
-      await api.setOpeningBalance(year, amount)
-      app.toast(t('years.opening_saved'))
-      await load()
+      await api.deleteBankReading(date)
+      app.toast(t('bank.deleted'))
+      await app.changed()
     } catch (e) {
       app.toast(errorText(e), 'error')
     }
   }
 </script>
+
+<section class="mb-5 max-w-[760px] overflow-hidden rounded-card border border-line bg-card shadow-sm">
+  <header class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+    <div class="min-w-0 flex-1">
+      <h2 class="text-[15px] font-medium text-fg">{t('bank.title')}</h2>
+      <p class="mt-0.5 text-sm text-fg-2">{t('bank.text')}</p>
+    </div>
+    <Button size="sm" onclick={() => (app.bankOpen = true)}><Landmark size={16} strokeWidth={1.5} />{t('bank.update')}</Button>
+  </header>
+  {#if readings.length}
+    <ul>
+      {#each readings as r (r.date)}
+        <li class="flex h-12 items-center gap-4 border-t border-line pr-4 pl-6 text-sm">
+          <span class="flex-1 tabular-nums text-fg-2">{t('bank.on', { date: formatDate(r.date, i18n.locale) })}</span>
+          <span class="font-medium tabular-nums text-fg">{app.money(r.amount)}</span>
+          <IconButton
+            icon={Trash2}
+            tone="danger"
+            label={t('bank.delete', { date: formatDate(r.date, i18n.locale) })}
+            onclick={() => removeReading(r.date)}
+          />
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="border-t border-line px-6 py-3.5 text-[13px] text-fg-3">{t('bank.none')}</p>
+  {/if}
+</section>
 
 <section class="max-w-[760px] overflow-hidden rounded-card border border-line bg-card shadow-sm">
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
@@ -139,20 +168,7 @@
             <tr>
               <td class="pl-6 tabular-nums">{y.year}</td>
               <td class="text-fg-2">{y.closed ? t('years.closed') : t('years.open')}</td>
-              <td class="pr-6">
-                <div class="flex justify-end">
-                  {#if y.year === first}
-                    <MoneyInput
-                      compact
-                      label={t('years.opening_label', { year: y.year })}
-                      value={y.openingBalance}
-                      oncommit={(v) => setOpening(y.year, v)}
-                    />
-                  {:else}
-                    <span class="text-sm text-fg-3" title={t('years.carry_hint')}>{t('years.carry')}</span>
-                  {/if}
-                </div>
-              </td>
+              <td class="num pr-6">{y.opening === null ? '—' : app.money(y.opening)}</td>
               <td class="pr-4">
                 <IconButton
                   icon={Trash2}
@@ -168,7 +184,6 @@
       </table>
     </div>
   {/if}
-  <p class="border-t border-line px-6 py-3.5 text-[13px] text-fg-3">{t('years.footer')}</p>
 </section>
 
 <section class="mt-5 max-w-[760px] rounded-card border border-line bg-card shadow-sm">
@@ -181,12 +196,8 @@
   </div>
 </section>
 
-<Dialog
-  bind:open={confirmPrevious}
-  title={t('years.add_previous', { year: previous })}
-  description={t('years.add_previous_desc', { next: previous + 1 })}
->
-  <p class="text-sm text-fg-2">{t('years.footer')}</p>
+<Dialog bind:open={confirmPrevious} title={t('years.add_previous', { year: previous })}>
+  <p class="text-sm text-fg-2">{t('years.add_previous_desc', { next: previous + 1 })}</p>
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (confirmPrevious = false)} disabled={opening}>{t('common.cancel')}</Button>
     <Button variant="primary" onclick={addPrevious} loading={opening}>{t('years.add_previous', { year: previous })}</Button>

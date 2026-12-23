@@ -34,7 +34,7 @@ We are replacing it with a professional Windows desktop app that:
 - Overview (home): current year at a glance, donut chart of collection.
 - Recettes (earnings): browse by residence plan, by owner (cards), or as a payment journal; record a
   payment; print a PDF receipt.
-- Dépenses: present in navigation as an empty placeholder (designed later).
+- Dépenses: recurring and occasional expenses, bank balance, yearly reports.
 - Fully customizable community: name, address, contact, RIB, logo/icon upload, accent colour,
   categories, fees, receipt prefix, currency.
 - Import of the legacy SQLite database, non-destructively.
@@ -43,7 +43,7 @@ We are replacing it with a professional Windows desktop app that:
 - UI that is professional and not "AI-looking" (see §9).
 
 **Non-goals (for v1)**
-- Spending/expenses logic (placeholder only), other income sources, budgets.
+- Other income sources, budgets, scanned invoices.
 - Multi-user, network sync, cloud, login.
 - Code signing (unsigned installers show a SmartScreen warning; documented in README).
 - macOS/Linux builds (Tauri allows them later; not tested now).
@@ -144,8 +144,8 @@ owners(id INTEGER PK, full_name TEXT, phone TEXT, email TEXT, notes TEXT,
 units(id INTEGER PK, code TEXT UNIQUE, category_id INT REF categories, block TEXT,
       owner_id INT NULL REF owners, notes TEXT, active INT DEFAULT 1, sort_order INT)
 
-fiscal_years(year INTEGER PK, opening_balance INT DEFAULT 0,   -- manual, first year only
-             opened_at TEXT, closed_at TEXT NULL)
+fiscal_years(year INTEGER PK, opened_at TEXT, closed_at TEXT NULL)
+bank_readings(date TEXT PK, amount INT, created_at TEXT)       -- balance given by the bank
 year_fees(year INT REF fiscal_years, category_id INT REF categories, amount INT,
           PRIMARY KEY(year, category_id))
 unit_fee_overrides(year INT, unit_id INT, amount INT, reason TEXT,
@@ -175,12 +175,17 @@ on an existing file, the app copies it to `syndic.db.bak-<version>-<timestamp>`.
   panel and as a total on the Overview.
 - **Year lifecycle**: "Ouvrir l'exercice N+1" copies fee table from N. "Ajouter un exercice
   antérieur" creates the year before the earliest one (e.g. 2025), copying the earliest year's fees
-  as a starting point; its opening balance becomes the manual one and later years carry forward.
+  as a starting point.
   Every year, past or current, accepts payments, fee changes and receipts. Default selected year =
   current calendar year if it exists, else the latest. Closing a year is optional and only makes it
   read-only.
-- **Balance (solde)**: opening balance of the first year (manual) + Σ encaissements − Σ dépenses,
-  carried forward year to year. Dépenses = 0 until that module exists.
+- **Bank balance (en banque)**: the user enters the balance given by the bank, with its date
+  (`bank_readings`). The balance on a day = the latest reading up to that day + payments − expenses
+  dated after it. A new reading corrects any drift without changing earlier years. Before the first
+  reading it is unknown (—); with no reading at all the account starts from 0.
+- **Expected expense**: a type with a frequency is due every N months from its first month. It stays
+  in "À payer" until an expense of that type is recorded for the period.
+- **Unusual bill**: at least 20 % above the average of the bills before it (2 needed, 5 at most).
 - **Receipt numbers**: `{PREFIX}-{YEAR}-{SEQ:04}` from `receipt_counters`, assigned in the same
   transaction as the insert. Numbers are never reused.
 - **Editing a payment** keeps its receipt number and updates `updated_at`; the receipt can be
@@ -281,22 +286,22 @@ Sidebar (248 px): community logo + name, then **Aperçu**, **Recettes**, **Dépe
 
 ```
 Exercice 2026                                         [2026 ▾]  [+ Nouveau paiement]
-┌ Encaissé ─────┐┌ Reste à encaisser ┐┌ Solde ────────┐┌ Arriérés ──────┐
-│ 4 860 DT      ││ 1 340 DT          ││ 4 860 DT      ││ 0 DT           │
-│ 78 % du dû    ││ 14 logements      ││ dont report 0 ││ années passées │
-└───────────────┘└───────────────────┘└───────────────┘└────────────────┘
-┌ Recouvrement ─────────────────────┐┌ Par catégorie ───────────────────┐
-│        ╭──────╮   ● Payé     44   ││ ● Villas isolées    3/3   ██████ │
-│       │  78 % │   ● Partiel   4   ││ ● Villas jumelées  12/15  ████▌  │
-│        ╰──────╯   ● Impayé   14   ││ ● Collectif         9/12  ████   │
-│                   ○ Exonéré   0   ││ ● Semi collectif   21/30  ███    │
-└───────────────────────────────────┘└──────────────────────────────────┘
-┌ Derniers paiements ─────────────────────────────────────── Voir le journal → ┐
-│ 14/12  N° VJ-2026-0061  B-2-2  Karim Haddad      Virement     80,000 DT [Reçu] │
-└──────────────────────────────────────────────────────────────────────────────┘
+┌ 63 %                      houses with arched windows ───────────────────┐
+│ 15 logements sur 24 à jour                                                  │
+├ Encaissé ────────┬ Dépensé ─────────┬ En banque  ✎ ─────┬ Reste à encaisser ┤
+└──────────────────┴──────────────────┴───────────────────┴───────────────────┘
+┌ Recettes et dépenses par mois ──────────────────────────────────────────────┐
+└─────────────────────────────────────────────────────────────────────────────┘
+┌ Recettes par catégorie ┐┌ Dépenses par type ┐┌ Derniers mouvements ────────┐
+├ À relancer ────────────┤├ Dépenses à payer ─┤│                             │
+└────────────────────────┘└───────────────────┘└─────────────────────────────┘
 ```
-Donut = units by status (centre: % of due amount collected); clicking a segment opens Recettes
-filtered by that status. Category list = thin bars, one accent, ranked.
+Income uses the accent, expenses a neutral ink (`--out`; ochre when the accent is itself a grey).
+The drawing is always the same (white houses, a dome, cypresses, 24 arched windows), whatever the
+size of the residence: the share of lit, half-lit and dark windows is the share of units paid, partly paid and
+unpaid. Fully lit only when everyone has paid. Exempt units are left out. Clicking it opens Recettes.
+The large figures use Figtree, the rest of the interface DM Sans.
+Category list = thin bars, one accent, ranked.
 
 ### 9.6 Recettes
 
@@ -321,14 +326,19 @@ shows the receipt number with "Ouvrir le reçu".
 
 ### 9.7 Dépenses
 
-Navigation entry with an empty state: "Le suivi des dépenses arrive dans une prochaine version".
-No schema yet.
+First use offers a ready-made list of types (gardien, STEG, SONEDE, jardinage…) to keep or drop.
+
+- **Par mois** (default): bar chart that is also the month menu; the month's list, À payer (button
+  Payer, amount asked when it varies) then Payé; the latest bills of each kind, an unusual one in red.
+- **Historique**: every expense of the year, with search. Clicking a row opens it.
+
+Expenses can be edited and deleted (no receipt number depends on them). Types live in Paramètres.
 
 ### 9.8 Paramètres
 
 Sections: Communauté (identity, contact, RIB, logo, accent, theme) · Catégories et cotisations (per
-year) · Logements et propriétaires (CRUD, assign owner, paste-from-Excel rows) · Exercices (open new
-year, opening balance, close) · Reçus (prefix, footer text, output folder) · Données (backup, restore,
+year) · Logements et propriétaires (CRUD, assign owner, paste-from-Excel rows) · Dépenses (types) ·
+Exercices (bank balance, open new year, close) · Reçus (prefix, footer text, output folder) · Données (backup, restore,
 open data folder, import a legacy database) · À propos (version, licence, GitHub link).
 
 ### 9.9 First launch
@@ -358,7 +368,7 @@ every document opens in an in-app preview with **Imprimer** (Windows print dialo
 Receipts are generated on demand from the database (always reproducible, nothing to store or
 clean up); the receipt list lives in Recettes › Journal and in each unit's panel.
 
-**Rapport du syndic** (A4, replaces the old "Exporter Tableau"), one button in Aperçu and Recettes:
+**Rapport du syndic** (A4, replaces the old "Exporter Tableau"), button in Recettes:
 - page 1: residence header, exercice, generation date; summary figures (collected, outstanding,
   balance, arrears); donut of units by status; collection rate per category (bars); collections
   per month (bars);
@@ -367,6 +377,9 @@ clean up); the receipt list lives in Recettes › Journal and in each unit's pan
 - written to `Documents\Syndic Manager\Rapport du syndic <année>.pdf`, **overwritten at every
   generation** so there is never a pile of old copies; the preview opens right after, with
   "Ouvrir le dossier" to share the file.
+
+**Rapport des dépenses** (button in Dépenses): figures, expenses per month, table of types by month,
+latest expenses. **Bilan** (button in Aperçu): one page with income, expenses and the bank balance.
 
 ## 11. Packaging, GitHub, releases
 
@@ -418,7 +431,8 @@ clean up); the receipt list lives in Recettes › Journal and in each unit's pan
 6. ✅ Aperçu with live figures, donut and category bars, latest payments.
 7. ✅ Paramètres complete: backup/restore, receipt settings, currency. → `v0.4.0`
 8. ✅ Icon, installer polish, release workflow, README with screenshots. → `v1.0.0`
-Later: Dépenses module, auto-updater (`tauri-plugin-updater` with signed GitHub releases), other
+9. ✅ Dépenses: types, à payer, bank balance, Rapport des dépenses, Bilan.
+Later: auto-updater (`tauri-plugin-updater` with signed GitHub releases), other
 income, code signing.
 
 ## 14. Calls made by Claude (for review)

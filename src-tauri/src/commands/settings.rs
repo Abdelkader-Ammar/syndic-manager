@@ -25,6 +25,8 @@ pub fn update_settings(
 pub struct AppInfo {
     pub version: String,
     pub data_dir: String,
+    /// A test version, on invented data: shown on screen, and never updated.
+    pub test: bool,
 }
 
 #[tauri::command(async)]
@@ -32,5 +34,6 @@ pub fn app_info(app: tauri::AppHandle, state: State<'_, AppState>) -> AppInfo {
     AppInfo {
         version: app.package_info().version.to_string(),
         data_dir: state.data_dir.to_string_lossy().into_owned(),
+        test: crate::test_mode(),
     }
 }

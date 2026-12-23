@@ -1,7 +1,7 @@
 //! Two PCs and an online copy kept in memory, with network failures on demand.
 use super::*;
 use crate::db::payments::{self, PaymentInput};
-use crate::db::{categories, owners, settings, units, years};
+use crate::db::{categories, expenses, owners, settings, units, years};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -259,6 +259,50 @@ fn a_payment_reaches_the_other_pc() {
     assert_eq!(p.recorded_by.as_deref(), Some("PC-A"));
     assert!(b.pull().unwrap());
     assert!(!b.pull().unwrap(), "nothing new the second time");
+    assert_same(&a, &b);
+}
+
+#[test]
+fn an_expense_and_its_type_reach_the_other_pc() {
+    let t = tempfile::tempdir().unwrap();
+    let (a, b, _) = two_pcs(t.path());
+    let guard = expenses::TypeInput {
+        name: "Gardien".into(),
+        kind: expenses::Kind::Salary,
+        color: "#0F6E7A".into(),
+        every: 1,
+        amount: Some(600_000),
+        starts_on: "2026-01".into(),
+        active: true,
+    };
+    a.write(|c| expenses::create_types(c, std::slice::from_ref(&guard)))
+        .unwrap();
+    b.pull().unwrap();
+    let type_id = expenses::list_types(&b.conn).unwrap()[0].id;
+    let id = b
+        .write(|c| {
+            expenses::create(
+                c,
+                &expenses::ExpenseInput {
+                    type_id,
+                    fiscal_year: 2026,
+                    month: 1,
+                    amount: 600_000,
+                    paid_on: "2026-01-31".into(),
+                    method: "Virement".into(),
+                    reference: None,
+                    note: None,
+                },
+            )
+        })
+        .unwrap();
+    a.pull().unwrap();
+    assert_same(&a, &b);
+    let seen = expenses::year(&a.conn, 2026, "2026-02-01").unwrap();
+    assert_eq!(seen.total, 600_000);
+    assert!(seen.expenses[0].recorded_by.is_some());
+    a.write(|c| expenses::delete(c, id)).unwrap();
+    b.pull().unwrap();
     assert_same(&a, &b);
 }
 

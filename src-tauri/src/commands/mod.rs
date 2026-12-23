@@ -3,6 +3,7 @@
 pub mod assets;
 pub mod backup;
 pub mod documents;
+pub mod expenses;
 pub mod import;
 pub mod payments;
 pub mod residence;

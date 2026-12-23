@@ -2,62 +2,50 @@
 
 # Syndika
 
-Syndika aide le syndic d'une résidence à suivre les cotisations annuelles : qui a payé, qui doit
-encore, les reçus et le rapport de l'année. L'application fonctionne sous Windows et garde
-les données sur votre ordinateur, avec un partage entre plusieurs PC si vous l'activez.
+L'application du syndic : les cotisations, les dépenses et l'argent en banque d'une résidence, au même
+endroit. Gratuite, pour Windows, en français ou en anglais. Vos données restent sur votre ordinateur.
 
-![Aperçu](docs/screenshots/apercu.png)
+**[Télécharger la dernière version](../../releases/latest)**
 
-## Fonctionnalités
+![Aperçu de Syndika : 63 % des logements à jour, les montants de l'année et le graphique par mois](docs/screenshots/apercu.png)
 
-- **Aperçu** de l'exercice : encaissé, reste à encaisser, solde et graphiques.
-- **Paiements** en une ou plusieurs fois, chacun avec son reçu PDF.
-- **Rapport des cotisations** : l'exercice en PDF, prêt à partager.
-- **Plan de la résidence** : chaque logement et son propriétaire, par catégorie et par bloc.
-- **Exercices précédents** : ajout des années passées et import de l'ancienne application Syndic.
-- **Partage entre plusieurs PC**, facultatif, par une base en ligne qui vous appartient.
-- **Sauvegarde et restauration** en un clic.
-- **Mises à jour automatiques**.
+## Ce que fait Syndika
 
-| Reçu | Rapport des cotisations |
-| --- | --- |
-| ![Reçu](docs/screenshots/recu.png) | ![Rapport des cotisations](docs/screenshots/rapport.png) |
+- **Aperçu** : la part de logements à jour, l'encaissé, le dépensé, l'argent en banque et le reste à encaisser.
+- **Recettes** : qui a payé et qui doit encore, par logement ou par propriétaire. Un reçu PDF pour chaque paiement.
+- **Dépenses** : salaires, STEG, SONEDE et autres frais, avec ce qui reste à payer chaque mois.
+- **Rapports PDF** : les cotisations, les dépenses, et un bilan d'une page.
+- **Exercices** : une année à la fois, les précédentes restent consultables.
+- **Plusieurs PC** : partagez la résidence si vous le voulez.
 
 ## Installation
 
-1. Téléchargez `Syndika_<version>_x64-setup.exe` depuis les [versions publiées](../../releases/latest).
-2. Lancez-le. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur
-   **Informations complémentaires** puis **Exécuter quand même**.
-3. Suivez la configuration : la résidence, les cotisations et les logements, ou l'import d'une
-   ancienne base Syndic.
+1. Téléchargez `Syndika_<version>_x64-setup.exe` depuis les [versions publiées](../../releases/latest) et lancez-le.
+2. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations
+   complémentaires**, puis sur **Exécuter quand même**.
+3. Indiquez la résidence, les cotisations et les logements, ou importez une base de l'ancienne application Syndic.
 
-Les nouvelles versions s'installent d'elles-mêmes au démarrage de Syndika.
+Les mises à jour s'installent ensuite d'elles-mêmes au démarrage.
 
 ## Vos données
 
-- Elles sont enregistrées dans `%APPDATA%\SyndicManager\syndic.db`. Rien n'est envoyé en ligne
-  tant que vous n'activez pas le partage.
-- Faites des sauvegardes dans **Paramètres › Données**.
-- Les reçus et le rapport ne sont enregistrés en PDF que si vous cliquez sur **Enregistrer sous…**, par
-  défaut dans `Documents\Syndika`.
+Tout est enregistré dans `%APPDATA%\SyndicManager\syndic.db`. Rien n'est envoyé en ligne tant que vous
+n'activez pas le partage. Pensez à faire des sauvegardes dans **Paramètres › Données**.
 
 ## Partager entre plusieurs PC
 
-1. Créez une base vide sur [Turso](https://turso.tech) (l'offre gratuite suffit) et une clé d'accès.
-2. Sur le premier PC, dans **Paramètres › Données**, cliquez sur **Partager cette résidence**, collez l'adresse et la clé, puis cliquez sur **Partager**.
-3. Copiez le code d'invitation. Sur l'autre PC, choisissez **Rejoindre une résidence partagée** au premier démarrage, ou
-   **Rejoindre avec un code** dans **Paramètres › Données**, et collez-le.
+1. Créez une base vide et une clé d'accès sur [Turso](https://turso.tech) (l'offre gratuite suffit).
+2. Sur le premier PC, ouvrez **Paramètres › Données › Partager cette résidence** et collez l'adresse et la clé.
+3. Sur l'autre PC, choisissez **Rejoindre une résidence partagée** au premier démarrage et collez le code
+   d'invitation.
 
-- Il faut internet pour enregistrer. Hors ligne, tout reste consultable.
-- Les changements des autres PC arrivent en moins d'une minute.
-- Le code d'invitation donne accès à toutes les données : ne l'envoyez qu'à une personne de confiance.
-- Restaurer une sauvegarde remplace les données sur tous les PC.
-
-## Prochaine version
-
-- **Dépenses** : ce que la résidence dépense, avec les factures, et le vrai solde.
+Les changements arrivent sur les autres PC en moins d'une minute. Sans internet, tout reste consultable,
+mais rien ne peut être enregistré. Restaurer une sauvegarde remplace les données sur tous les PC. Le code d'invitation donne accès à toutes les données : ne l'envoyez
+qu'à une personne de confiance.
 
 ## Pour les développeurs
+
+Tauri 2, Rust, SQLite, Typst et Svelte 5.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1   # installe les outils, une fois
@@ -65,16 +53,10 @@ npm run dev                                                      # lance l'appli
 npm test; cargo test --manifest-path src-tauri/Cargo.toml        # tests
 ```
 
-Construit avec Tauri 2, Rust, SQLite, Typst et Svelte 5. Notes de conception :
-[docs/superpowers/specs](docs/superpowers/specs).
-
-**Publier une version :** mettez le numéro dans `package.json` et `src-tauri/Cargo.toml`, ajoutez
-une section au CHANGELOG, puis poussez un tag (`git tag v1.1.0 && git push origin v1.1.0`). GitHub
-compile et signe l'installateur ; les copies installées se mettent à jour d'elles-mêmes. La
-signature utilise les secrets du dépôt `TAURI_SIGNING_PRIVATE_KEY` et
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Gardez une copie de cette clé en lieu sûr : sans elle, aucune
-mise à jour ne pourra plus être publiée.
+Pour publier une version : changez le numéro dans `package.json` et `src-tauri/Cargo.toml`, ajoutez une
+section au [CHANGELOG](CHANGELOG.md), puis poussez un tag `vX.Y.Z`. GitHub compile, signe et publie
+l'installateur (gardez une copie de la clé de signature : sans elle, plus de mises à jour). Détails dans les [notes de conception](docs/superpowers/specs).
 
 ## Licence
 
-[MIT](LICENSE). Police DM Sans : SIL Open Font License.
+[MIT](LICENSE). Polices DM Sans et Figtree : SIL Open Font License.

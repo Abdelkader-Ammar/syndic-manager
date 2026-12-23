@@ -1,6 +1,6 @@
 //! Payments and the read models built on them.
 
-use crate::db::{ledger, payments, years};
+use crate::db::{ledger, payments, today, years};
 use crate::error::AppResult;
 use crate::state::AppState;
 use tauri::State;
@@ -69,5 +69,5 @@ pub fn open_previous_year(state: State<'_, AppState>) -> AppResult<i32> {
 
 #[tauri::command(async)]
 pub fn year_overview(state: State<'_, AppState>, year: i32) -> AppResult<ledger::Overview> {
-    ledger::overview(&*state.conn()?, year)
+    ledger::overview(&*state.conn()?, year, &today())
 }

@@ -8,6 +8,7 @@ export type Settings = Record<string, string>
 export interface AppInfo {
   version: string
   data_dir: string
+  test: boolean
 }
 
 export interface Category {
@@ -76,7 +77,8 @@ export interface ImportSummary {
 
 export interface FiscalYear {
   year: number
-  openingBalance: number
+  /** Money in the bank on 1 January, null while unknown. */
+  opening: number | null
   closed: boolean
   /** Payments recorded in the year (voided included) and the total of the valid ones. */
   payments: number
@@ -163,7 +165,10 @@ export interface YearSummary {
   collected: number
   outstanding: number
   arrears: number
-  balance: number
+  spent: number
+  /** Money in the bank on 1 January and at the end of the year (or now), null while unknown. */
+  opening: number | null
+  balance: number | null
   unitsPaid: number
   unitsPartial: number
   unitsUnpaid: number
@@ -181,14 +186,15 @@ export interface CategoryProgress {
   unpaid: number
 }
 
-export interface RecentPayment {
-  id: number
-  receiptNo: string
-  unitId: number
-  unitCode: string
-  payerName: string | null
+/** A payment or an expense. */
+export interface Movement {
+  incoming: boolean
+  /** Payer, or type of expense. */
+  label: string | null
+  /** Unit code, or note of the expense. */
+  detail: string | null
   amount: number
-  paidOn: string
+  date: string
 }
 
 export interface FollowUp {
@@ -203,9 +209,12 @@ export interface Overview {
   summary: YearSummary
   /** Collected per calendar month, January first. */
   monthly: number[]
-  previous: { year: number; due: number; monthly: number[] } | null
+  spentMonthly: number[]
   categories: CategoryProgress[]
-  recent: RecentPayment[]
+  expenseTypes: TypeTotal[]
+  recent: Movement[]
+  /** Expected expenses not recorded yet, up to this month. */
+  toPay: ToPay[]
   toFollow: FollowUp[]
   toFollowCount: number
 }
@@ -229,8 +238,8 @@ export interface SavedCopy {
   size: number
 }
 
-/** A printable document: a payment receipt or the syndic report for a year. */
-export type DocRef = { kind: 'receipt'; id: number } | { kind: 'report'; year: number }
+/** A printable document: a payment receipt, or one of the reports of a year. */
+export type DocRef = { kind: 'receipt'; id: number } | { kind: 'report' | 'expenseReport' | 'summary'; year: number }
 
 export interface RenderedDoc {
   /** PDF, base64. */
@@ -319,6 +328,89 @@ export interface HistoryResult {
   total: number
 }
 
+export type ExpenseKind = 'salary' | 'bill' | 'other'
+
+export interface ExpenseTypeInput {
+  name: string
+  kind: ExpenseKind
+  color: string
+  /** Months between two payments, 0 = occasional. */
+  every: number
+  /** Usual amount, proposed when paying. */
+  amount: number | null
+  /** First month a payment is expected, YYYY-MM. */
+  startsOn: string
+  active: boolean
+}
+
+export interface ExpenseType extends ExpenseTypeInput {
+  id: number
+  used: number
+}
+
+export interface ExpenseInput {
+  typeId: number
+  fiscalYear: number
+  /** Month the expense is for, 1–12. */
+  month: number
+  amount: number
+  paidOn: string
+  method: string
+  reference: string | null
+  note: string | null
+}
+
+export interface Expense extends ExpenseInput {
+  id: number
+  typeName: string
+  color: string
+  recordedBy: string | null
+  /** A bill unusually high next to the ones before. */
+  high: boolean
+}
+
+/** An expected expense not recorded yet. */
+export interface ToPay {
+  typeId: number
+  name: string
+  color: string
+  month: number
+  amount: number | null
+  method: string | null
+  /** The month has come. */
+  due: boolean
+}
+
+export interface TypeTotal {
+  name: string
+  color: string
+  total: number
+}
+
+export interface BillHistory {
+  typeId: number
+  name: string
+  color: string
+  /** Oldest first. */
+  bills: { year: number; month: number; amount: number; high: boolean }[]
+}
+
+export interface YearExpenses {
+  total: number
+  average: number
+  monthly: number[]
+  byType: TypeTotal[]
+  toPay: ToPay[]
+  expenses: Expense[]
+  bills: BillHistory[]
+}
+
+/** Balance of the bank account at the end of a day. */
+export interface BankReading {
+  date: string
+  amount: number
+}
+
 export const PAYMENT_METHODS = ['Espèces', 'Virement', 'Versement', 'Chèque'] as const
 
 export const api = {
@@ -350,7 +442,6 @@ export const api = {
   listFiscalYears: () => invoke<FiscalYear[]>('list_fiscal_years'),
   openNextYear: () => invoke<number>('open_next_year'),
   deleteFiscalYear: (year: number) => invoke<number>('delete_fiscal_year', { year }),
-  setOpeningBalance: (year: number, amount: number) => invoke<void>('set_opening_balance', { year, amount }),
   completeSetup: () => invoke<Settings>('complete_setup'),
 
   getLogo: () => invoke<string | null>('get_logo'),
@@ -370,6 +461,19 @@ export const api = {
   unitBalances: (year: number) => invoke<UnitBalance[]>('unit_balances', { year }),
   ownerSummaries: (year: number) => invoke<OwnerSummary[]>('owner_summaries', { year }),
   yearOverview: (year: number) => invoke<Overview>('year_overview', { year }),
+
+  listExpenseTypes: () => invoke<ExpenseType[]>('list_expense_types'),
+  createExpenseTypes: (inputs: ExpenseTypeInput[]) => invoke<void>('create_expense_types', { inputs }),
+  updateExpenseType: (id: number, input: ExpenseTypeInput) => invoke<void>('update_expense_type', { id, input }),
+  deleteExpenseType: (id: number) => invoke<void>('delete_expense_type', { id }),
+  createExpense: (input: ExpenseInput) => invoke<number>('create_expense', { input }),
+  updateExpense: (id: number, input: ExpenseInput) => invoke<void>('update_expense', { id, input }),
+  deleteExpense: (id: number) => invoke<void>('delete_expense', { id }),
+  yearExpenses: (year: number) => invoke<YearExpenses>('year_expenses', { year }),
+  listBankReadings: () => invoke<BankReading[]>('list_bank_readings'),
+  setBankReading: (date: string, amount: number) => invoke<void>('set_bank_reading', { date, amount }),
+  deleteBankReading: (date: string) => invoke<void>('delete_bank_reading', { date }),
+
   createBackup: (path: string) => invoke<string>('create_backup', { path }),
   listBackups: () => invoke<SavedCopy[]>('list_backups'),
   restoreBackup: (path: string) => invoke<string>('restore_backup', { path }),

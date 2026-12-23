@@ -1,7 +1,8 @@
 //! Read models: what is due, paid and owed per unit, owner and year. All money in millimes.
 //! Everything is derived from one matrix (units × fiscal years); residences are small.
 
-use super::AppResult;
+use super::expenses::{self, ToPay, TypeTotal};
+use super::{AppResult, bank, years};
 use crate::domain::dues::{Status, status};
 use rusqlite::Connection;
 use serde::Serialize;
@@ -227,8 +228,11 @@ pub struct YearSummary {
     pub collected: i64,
     pub outstanding: i64,
     pub arrears: i64,
-    /// Opening balance of the first year + every payment up to this year (expenses: later module).
-    pub balance: i64,
+    pub spent: i64,
+    /// Money in the bank on 1 January and at the end of the year (now, for the current year).
+    /// `None` before the first balance given by the bank.
+    pub opening: Option<i64>,
+    pub balance: Option<i64>,
     pub units_paid: usize,
     pub units_partial: usize,
     pub units_unpaid: usize,
@@ -238,25 +242,15 @@ pub struct YearSummary {
 pub fn year_summary(conn: &Connection, year: i32) -> AppResult<YearSummary> {
     let balances = unit_balances(conn, year)?;
     let count = |s: Status| balances.iter().filter(|b| b.status == s).count();
-    let opening: i64 = conn
-        .query_row(
-            "SELECT opening_balance FROM fiscal_years ORDER BY year LIMIT 1",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap_or(0);
-    let collected_to_date: i64 = conn.query_row(
-        "SELECT coalesce(sum(amount), 0) FROM payments WHERE voided_at IS NULL AND fiscal_year <= ?1",
-        [year],
-        |r| r.get(0),
-    )?;
     Ok(YearSummary {
         year,
         due: balances.iter().map(|b| b.due).sum(),
         collected: balances.iter().map(|b| b.paid).sum(),
         outstanding: balances.iter().map(|b| b.remaining).sum(),
         arrears: balances.iter().map(|b| b.arrears).sum(),
-        balance: opening + collected_to_date,
+        spent: expenses::total(conn, year)?,
+        opening: years::opening(conn, year)?,
+        balance: bank::balance(conn, &format!("{year}-12-31"))?,
         units_paid: count(Status::Paid),
         units_partial: count(Status::Partial),
         units_unpaid: count(Status::Unpaid),
@@ -331,14 +325,6 @@ pub fn history(conn: &Connection) -> AppResult<History> {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct PreviousYear {
-    pub year: i32,
-    pub due: i64,
-    pub monthly: Vec<i64>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct CategoryProgress {
     pub id: i64,
     pub name: String,
@@ -353,14 +339,15 @@ pub struct CategoryProgress {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RecentPayment {
-    pub id: i64,
-    pub receipt_no: String,
-    pub unit_id: i64,
-    pub unit_code: String,
-    pub payer_name: Option<String>,
+pub struct Movement {
+    /// Money coming in (a payment) or going out (an expense).
+    pub incoming: bool,
+    /// Payer, or type of expense.
+    pub label: Option<String>,
+    /// Unit code, or note of the expense.
+    pub detail: Option<String>,
     pub amount: i64,
-    pub paid_on: String,
+    pub date: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -373,7 +360,7 @@ pub struct FollowUp {
     pub arrears: i64,
 }
 
-/// Everything the Aperçu page and the syndic report show for one fiscal year.
+/// Everything the Aperçu page and the reports show for one fiscal year.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Overview {
@@ -381,15 +368,21 @@ pub struct Overview {
     /// Collected per calendar month (January first). Payments made before the year count in
     /// January, after it in December.
     pub monthly: Vec<i64>,
-    pub previous: Option<PreviousYear>,
+    /// Spent per month, by the month each expense is for.
+    pub spent_monthly: Vec<i64>,
     pub categories: Vec<CategoryProgress>,
-    pub recent: Vec<RecentPayment>,
+    /// Largest first.
+    pub expense_types: Vec<TypeTotal>,
+    /// Latest payments and expenses together.
+    pub recent: Vec<Movement>,
+    /// Expected expenses not recorded yet, up to this month.
+    pub to_pay: Vec<ToPay>,
     /// Largest amounts owed (this year + earlier years), at most `FOLLOW_UP_LIMIT`.
     pub to_follow: Vec<FollowUp>,
     pub to_follow_count: usize,
 }
 
-const RECENT_LIMIT: i64 = 6;
+const RECENT_LIMIT: i64 = 11;
 const FOLLOW_UP_LIMIT: usize = 6;
 
 fn monthly(conn: &Connection, year: i32) -> AppResult<Vec<i64>> {
@@ -413,8 +406,9 @@ fn monthly(conn: &Connection, year: i32) -> AppResult<Vec<i64>> {
     Ok(out)
 }
 
-pub fn overview(conn: &Connection, year: i32) -> AppResult<Overview> {
+pub fn overview(conn: &Connection, year: i32, today: &str) -> AppResult<Overview> {
     let summary = year_summary(conn, year)?;
+    let spending = expenses::year(conn, year, today)?;
     let balances = unit_balances(conn, year)?;
 
     let mut categories: Vec<CategoryProgress> = vec![];
@@ -461,46 +455,35 @@ pub fn overview(conn: &Connection, year: i32) -> AppResult<Overview> {
     owing.truncate(FOLLOW_UP_LIMIT);
 
     let mut stmt = conn.prepare(
-        "SELECT p.id, p.receipt_no, p.unit_id, u.code, p.payer_name, p.amount, p.paid_on
+        "SELECT 1, p.payer_name, u.code, p.amount, p.paid_on AS day, p.created_at AS at
          FROM payments p JOIN units u ON u.id = p.unit_id
          WHERE p.voided_at IS NULL AND p.fiscal_year = ?1
-         ORDER BY p.paid_on DESC, p.id DESC LIMIT ?2",
+         UNION ALL
+         SELECT 0, t.name, e.note, e.amount, e.paid_on, e.created_at
+         FROM expenses e JOIN expense_types t ON t.id = e.type_id
+         WHERE e.fiscal_year = ?1
+         ORDER BY day DESC, at DESC LIMIT ?2",
     )?;
     let recent = stmt
         .query_map(rusqlite::params![year, RECENT_LIMIT], |r| {
-            Ok(RecentPayment {
-                id: r.get(0)?,
-                receipt_no: r.get(1)?,
-                unit_id: r.get(2)?,
-                unit_code: r.get(3)?,
-                payer_name: r.get(4)?,
-                amount: r.get(5)?,
-                paid_on: r.get(6)?,
+            Ok(Movement {
+                incoming: r.get(0)?,
+                label: r.get(1)?,
+                detail: r.get(2)?,
+                amount: r.get(3)?,
+                date: r.get(4)?,
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
 
-    let has_previous: bool = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM fiscal_years WHERE year = ?1)",
-        [year - 1],
-        |r| r.get(0),
-    )?;
-    let previous = if has_previous {
-        Some(PreviousYear {
-            year: year - 1,
-            due: unit_balances(conn, year - 1)?.iter().map(|b| b.due).sum(),
-            monthly: monthly(conn, year - 1)?,
-        })
-    } else {
-        None
-    };
-
     Ok(Overview {
         summary,
         monthly: monthly(conn, year)?,
-        previous,
+        spent_monthly: spending.monthly,
         categories,
+        expense_types: spending.by_type,
         recent,
+        to_pay: spending.to_pay.into_iter().filter(|p| p.due).collect(),
         to_follow: owing,
         to_follow_count,
     })

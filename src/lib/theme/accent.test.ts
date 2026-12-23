@@ -36,4 +36,10 @@ describe('deriveAccent', () => {
   it('puts dark text on a light orange accent', () => {
     expect(deriveAccent('#F28C28', 'light').onAccent).toBe('#111111')
   })
+
+  it('keeps money in and money out apart', () => {
+    expect(deriveAccent('#E8772E', 'light').out).toBe('#3F3F46')
+    expect(deriveAccent('#2F55D4', 'dark').out).toBe('#D4D4D8')
+    expect(deriveAccent('#111111', 'light').out).toBe('#B7791F')
+  })
 })

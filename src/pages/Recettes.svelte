@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { Ban, Building2, FileText, Pencil, Search } from '@lucide/svelte'
+  import { Ban, Building2, FileText, Pencil } from '@lucide/svelte'
   import { api, type History, type OwnerSummary, type Payment, type Status, type UnitBalance } from '../lib/api'
   import Button from '../lib/components/Button.svelte'
   import EmptyState from '../lib/components/EmptyState.svelte'
   import IconButton from '../lib/components/IconButton.svelte'
+  import SearchField from '../lib/components/SearchField.svelte'
   import Segmented from '../lib/components/Segmented.svelte'
   import Sheet from '../lib/components/Sheet.svelte'
   import SkeletonRows from '../lib/components/SkeletonRows.svelte'
@@ -14,6 +15,7 @@
   import { i18n, t } from '../lib/i18n/index.svelte'
   import { methodLabel, statusLabel } from '../lib/labels'
   import { app, type IncomeView } from '../lib/stores/app.svelte'
+  import { fold } from '../lib/text'
 
   type View = IncomeView
   let view = $state<View>(app.incomeView)
@@ -39,7 +41,6 @@
     if (view === 'history') api.paymentHistory().then((h) => (history = h))
   })
 
-  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const q = $derived(fold(query.trim()))
   const categories = $derived([
     ...new Map((balances ?? []).map((b) => [b.categoryId, { id: b.categoryId, name: b.categoryName, color: b.categoryColor }])).values(),
@@ -129,17 +130,7 @@
         {#each ['unpaid', 'partial', 'paid', 'exempt'] as const as s (s)}<option value={s}>{statusLabel(s)}</option>{/each}
       </select>
     {/if}
-    <label class="relative block w-60">
-      <span class="sr-only">{t('common.search')}</span>
-      <Search size={16} strokeWidth={1.5} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" />
-      <input
-        bind:value={query}
-        placeholder={t('income.search_placeholder')}
-        autocomplete="off"
-        spellcheck="false"
-        class="search h-9 w-full rounded-control border border-line-strong bg-card pr-3 pl-9 text-sm placeholder:text-fg-3"
-      />
-    </label>
+    <SearchField bind:value={query} placeholder={t('income.search_placeholder')} />
   </div>
 </div>
 
@@ -419,10 +410,5 @@
   .card:hover {
     border-color: var(--line-strong);
     background: var(--raised);
-  }
-  .search:focus-visible {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
   }
 </style>

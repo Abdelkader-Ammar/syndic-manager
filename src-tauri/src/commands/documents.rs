@@ -1,5 +1,6 @@
-//! Receipts and the syndic report: render for the in-app preview, save a copy, show in Explorer.
+//! Receipts and reports: render for the in-app preview, save a copy, show in Explorer.
 
+use crate::db::today;
 use crate::error::{AppError, AppResult};
 use crate::pdf;
 use crate::state::AppState;
@@ -17,6 +18,8 @@ const DOCUMENTS_FOLDER: &str = "Syndika";
 pub enum DocRef {
     Receipt { id: i64 },
     Report { year: i32 },
+    ExpenseReport { year: i32 },
+    Summary { year: i32 },
 }
 
 #[derive(Debug, Serialize)]
@@ -26,16 +29,6 @@ pub struct RenderedDoc {
     pub data: String,
     /// Suggested name for "Enregistrer sous…".
     pub file_name: String,
-}
-
-fn today() -> String {
-    let now = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
-    format!(
-        "{:04}-{:02}-{:02}",
-        now.year(),
-        u8::from(now.month()),
-        now.day()
-    )
 }
 
 /// Characters Windows refuses in file names (old receipt numbers can hold a `/`).
@@ -58,6 +51,14 @@ fn render(conn: &Connection, doc: &DocRef) -> AppResult<(Vec<u8>, String)> {
         DocRef::Report { year } => Ok((
             pdf::report(conn, *year, &today())?,
             format!("Rapport des cotisations {year}.pdf"),
+        )),
+        DocRef::ExpenseReport { year } => Ok((
+            pdf::expense_report(conn, *year, &today())?,
+            format!("Rapport des dépenses {year}.pdf"),
+        )),
+        DocRef::Summary { year } => Ok((
+            pdf::summary(conn, *year, &today())?,
+            format!("Bilan {year}.pdf"),
         )),
     }
 }

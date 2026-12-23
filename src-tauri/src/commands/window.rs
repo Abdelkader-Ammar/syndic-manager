@@ -22,6 +22,9 @@ struct Place {
 /// second after it appears, so its saved place is applied here.
 pub fn open(app: &AppHandle, theme: Option<&str>) -> tauri::Result<()> {
     let mut config = app.config().app.windows[0].clone();
+    if crate::test_mode() {
+        config.title += " — version de test";
+    }
     let saved = saved_place(app, &config.label);
     // Centring would win over the saved position.
     config.center = saved.is_none();

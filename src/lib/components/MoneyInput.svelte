@@ -8,7 +8,7 @@
     value: number | null
     label?: string
     placeholder?: string
-    /** Called with the new value after a valid edit (blur or Enter). */
+    /** Called with the new value after a valid edit (blur or Enter). Without it, `value` follows the typing. */
     oncommit?: (millimes: number) => void
     compact?: boolean
   }
@@ -23,14 +23,24 @@
   let text = $state(show(value))
   let invalid = $state(false)
   let focused = $state(false)
+  /** Value when the field got the focus, restored by Escape. */
+  let before: number | null = null
 
   $effect(() => {
     if (!focused) text = show(value)
   })
 
+  function typing() {
+    if (!oncommit) value = parseMoney(text)
+  }
+
   function commit() {
     focused = false
-    if (text.trim() === '' && value === null) return
+    if (text.trim() === '' && (value === null || !oncommit)) {
+      invalid = false
+      value = null
+      return
+    }
     const parsed = parseMoney(text)
     if (parsed === null) {
       invalid = true
@@ -53,11 +63,16 @@
     inputmode="decimal"
     autocomplete="off"
     {placeholder}
-    onfocus={() => (focused = true)}
+    oninput={typing}
+    onfocus={() => {
+      focused = true
+      before = value
+    }}
     onblur={commit}
     onkeydown={(e) => {
       if (e.key === 'Enter') e.currentTarget.blur()
       if (e.key === 'Escape') {
+        value = before
         text = show(value)
         invalid = false
         e.currentTarget.blur()

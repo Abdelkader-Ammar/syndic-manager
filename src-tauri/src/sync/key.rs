@@ -11,7 +11,12 @@ const PREFIX: &str = "SYNDIKA-";
 mod store {
     use super::*;
     fn entry(device: &str) -> AppResult<keyring::Entry> {
-        keyring::Entry::new("Syndika", device).map_err(failed)
+        let service = if crate::test_mode() {
+            "Syndika test"
+        } else {
+            "Syndika"
+        };
+        keyring::Entry::new(service, device).map_err(failed)
     }
     fn failed(e: keyring::Error) -> AppError {
         AppError::validation("sync.key_store", &[("detail", &e.to_string())])

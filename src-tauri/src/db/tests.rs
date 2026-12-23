@@ -84,6 +84,9 @@ fn schema_has_all_tables() {
         "unit_fee_overrides",
         "payments",
         "receipt_counters",
+        "expense_types",
+        "expenses",
+        "bank_readings",
     ] {
         let n: i64 = conn
             .query_row(

@@ -14,6 +14,8 @@ export interface AccentTokens {
   accentInk: string
   /** Translucent tint for selected rows and soft backgrounds. */
   accentSoft: string
+  /** Money going out, next to `accent` for money coming in. */
+  out: string
 }
 
 /** Surfaces the ink is checked against: light card and dark card from the graphite ramp. */
@@ -51,6 +53,12 @@ function deriveInk(accent: string, mode: Mode): string {
   return mode === 'light' ? '#111111' : '#FFFFFF'
 }
 
+/** Neutral ink, or ochre when the accent is itself a grey. Same rule in src-tauri/src/pdf/base.typ. */
+function deriveOut(accent: string, mode: Mode): string {
+  if ((oklch(parse(accent))?.c ?? 0) > 0.04) return mode === 'light' ? '#3F3F46' : '#D4D4D8'
+  return mode === 'light' ? '#B7791F' : '#D9A441'
+}
+
 export function deriveAccent(hex: string, mode: Mode): AccentTokens {
   const accent = normalizeHex(hex) ?? DEFAULT_ACCENT
   const alpha = mode === 'light' ? '1F' : '2E' // 12% / 18%
@@ -59,5 +67,6 @@ export function deriveAccent(hex: string, mode: Mode): AccentTokens {
     onAccent: pickOnAccent(accent),
     accentInk: deriveInk(accent, mode),
     accentSoft: `${accent}${alpha}`,
+    out: deriveOut(accent, mode),
   }
 }

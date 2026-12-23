@@ -37,6 +37,9 @@ const TABLES: &[(&str, &[&str])] = &[
     ("unit_fee_overrides", &["year", "unit_id"]),
     ("payments", &["id"]),
     ("receipt_counters", &["year"]),
+    ("expense_types", &["id"]),
+    ("expenses", &["id"]),
+    ("bank_readings", &["date"]),
 ];
 
 /// Settings that belong to one PC: never sent, and ignored if the online copy holds them. Another PC

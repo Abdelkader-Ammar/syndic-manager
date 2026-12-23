@@ -58,3 +58,13 @@ export function todayIso(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
+
+/** Name of a month, 1–12: `mars`, or `févr` when short. */
+export function monthName(month: number, locale: 'fr' | 'en' = 'fr', style: 'long' | 'short' = 'long'): string {
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale], { month: style }).format(new Date(2000, month - 1, 1)).replace('.', '')
+}
+
+/** Share of `whole` as a whole percentage, 0 % when there is nothing to divide. */
+export function percent(part: number, whole: number, locale: 'fr' | 'en' = 'fr'): string {
+  return new Intl.NumberFormat(DATE_LOCALES[locale], { style: 'percent', maximumFractionDigits: 0 }).format(whole > 0 ? part / whole : 0)
+}

@@ -13,3 +13,8 @@ export function initials(name: string): string {
     .map((w) => w[0].toLocaleUpperCase('fr'))
     .join('')
 }
+
+/** Lower case without accents, for searching. */
+export function fold(s: string): string {
+  return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}

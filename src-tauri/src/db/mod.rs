@@ -2,7 +2,9 @@
 
 pub mod assets;
 pub mod backup;
+pub mod bank;
 pub mod categories;
+pub mod expenses;
 pub mod ledger;
 pub mod migrations;
 pub mod owners;
@@ -13,6 +15,10 @@ pub mod years;
 
 #[cfg(test)]
 mod backup_tests;
+#[cfg(test)]
+mod bank_tests;
+#[cfg(test)]
+mod expenses_tests;
 #[cfg(test)]
 mod payments_tests;
 #[cfg(test)]
@@ -90,6 +96,12 @@ pub fn savepoint<T>(conn: &Connection, f: impl FnOnce() -> AppResult<T>) -> AppR
             Err(e)
         }
     }
+}
+
+/// Today in local time, YYYY-MM-DD.
+pub fn today() -> String {
+    let now = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    now.date().to_string()
 }
 
 /// Current UTC time as an ISO-8601 string, used for created_at / updated_at columns.

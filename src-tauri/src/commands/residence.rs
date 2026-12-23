@@ -120,11 +120,6 @@ pub fn open_next_year(state: State<'_, AppState>) -> AppResult<i32> {
 }
 
 #[tauri::command(async)]
-pub fn set_opening_balance(state: State<'_, AppState>, year: i32, amount: i64) -> AppResult<()> {
-    state.write(|c| years::set_opening_balance(c, year, amount))
-}
-
-#[tauri::command(async)]
 pub fn complete_setup(
     state: State<'_, AppState>,
 ) -> AppResult<std::collections::BTreeMap<String, String>> {

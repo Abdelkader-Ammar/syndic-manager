@@ -1,6 +1,7 @@
 //! Rendering smoke tests. Set `SYNDIC_PDF_OUT` to a folder to keep the PDFs for a visual check.
 use super::*;
-use crate::db::{categories, open, owners, units, years};
+use crate::db::expenses::{self, ExpenseInput, Kind, TypeInput};
+use crate::db::{bank, categories, open, owners, units, years};
 use tempfile::TempDir;
 
 fn residence() -> (TempDir, Connection, i64, i64) {
@@ -75,6 +76,73 @@ fn residence() -> (TempDir, Connection, i64, i64) {
     (t, c, first, p)
 }
 
+/// Two salaries, two bills and occasional expenses, from January to `last` 2026.
+fn add_expenses(c: &Connection, last: u32) {
+    // Name, kind, colour, months between two payments, first month, amounts (one per payment).
+    type Line<'a> = (&'a str, Kind, &'a str, i64, u32, &'a [i64]);
+    let lines: [Line; 6] = [
+        ("Gardien", Kind::Salary, "#C2621A", 1, 1, &[600]),
+        ("Femme de ménage", Kind::Salary, "#7B4FA0", 1, 1, &[350]),
+        (
+            "STEG",
+            Kind::Bill,
+            "#B7791F",
+            2,
+            2,
+            &[210, 185, 160, 240, 175],
+        ),
+        ("SONEDE", Kind::Bill, "#0F6E7A", 3, 3, &[95, 120, 140]),
+        ("Jardinage", Kind::Other, "#2F7D4F", 0, 3, &[180, 120, 150]),
+        ("Divers", Kind::Other, "#475569", 0, 1, &[45, 85, 30, 60]),
+    ];
+    for (name, kind, color, every, start, amounts) in lines {
+        expenses::create_types(
+            c,
+            &[TypeInput {
+                name: name.into(),
+                kind,
+                color: color.into(),
+                every,
+                amount: (kind == Kind::Salary).then_some(amounts[0] * 1000),
+                starts_on: format!("2026-{start:02}"),
+                active: true,
+            }],
+        )
+        .unwrap();
+        let type_id = expenses::list_types(c).unwrap().last().unwrap().id;
+        let step = if every > 0 { every as usize } else { 3 };
+        for (i, month) in (start..=last).step_by(step).enumerate() {
+            if kind != Kind::Salary && i >= amounts.len() {
+                break;
+            }
+            expenses::create(
+                c,
+                &ExpenseInput {
+                    type_id,
+                    fiscal_year: 2026,
+                    month,
+                    amount: amounts[i % amounts.len()] * 1000,
+                    paid_on: format!("2026-{month:02}-{:02}", 5 + type_id * 3),
+                    method: ["Virement", "Espèces"][type_id as usize % 2].into(),
+                    reference: None,
+                    note: (name == "Divers").then(|| "Quincaillerie".into()),
+                },
+            )
+            .unwrap();
+        }
+    }
+}
+
+/// Number of pages, from the page tree of the PDF.
+fn pages(pdf: &[u8]) -> usize {
+    String::from_utf8_lossy(pdf)
+        .split("/Count ")
+        .skip(1)
+        .filter_map(|s| s.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok())
+        .max()
+        .unwrap()
+}
+
 fn keep(name: &str, bytes: &[u8]) {
     if let Some(dir) = std::env::var_os("SYNDIC_PDF_OUT") {
         std::fs::write(std::path::Path::new(&dir).join(name), bytes).unwrap();
@@ -119,21 +187,85 @@ fn report_renders_with_and_without_payments() {
 }
 
 #[test]
+fn expense_report_and_summary_render_with_and_without_expenses() {
+    let (_t, c, _, _) = residence();
+    for (year, name) in [(2025, "empty"), (2026, "full")] {
+        if year == 2026 {
+            add_expenses(&c, 11);
+        }
+        let expenses = expense_report(&c, year, "2026-12-17").unwrap();
+        keep(&format!("expenses-{name}.pdf"), &expenses);
+        let summary = summary(&c, year, "2026-12-17").unwrap();
+        keep(&format!("summary-{name}.pdf"), &summary);
+        assert_eq!((pages(&expenses), pages(&summary)), (1, 1));
+    }
+}
+
+#[test]
+fn the_summary_holds_on_one_page_whatever_the_number_of_lines() {
+    let (_t, c, _, _) = residence();
+    add_expenses(&c, 12);
+    let flat = units::list(&c).unwrap()[0].owner_id;
+    for i in 0..12 {
+        let category = categories::create(&c, &format!("Catégorie {i}"), "#475569").unwrap();
+        let input = units::UnitInput {
+            code: format!("X-{i}"),
+            block: String::new(),
+            category_id: category,
+            owner_id: flat,
+            active: true,
+        };
+        units::create(&c, &input).unwrap();
+        let name = format!("Dépense {i}");
+        let input = TypeInput {
+            name,
+            kind: Kind::Other,
+            color: "#475569".into(),
+            every: 0,
+            amount: None,
+            starts_on: "2026-01".into(),
+            active: true,
+        };
+        expenses::create_types(&c, &[input]).unwrap();
+        let type_id = expenses::list_types(&c).unwrap().last().unwrap().id;
+        let input = ExpenseInput {
+            type_id,
+            fiscal_year: 2026,
+            month: 1,
+            amount: 1_234_500,
+            paid_on: "2026-01-02".into(),
+            method: "Virement".into(),
+            reference: None,
+            note: None,
+        };
+        expenses::create(&c, &input).unwrap();
+    }
+    let pdf = summary(&c, 2026, "2026-12-17").unwrap();
+    keep("summary-long.pdf", &pdf);
+    assert_eq!(pages(&pdf), 1);
+}
+
+#[test]
 fn unknown_payment_is_an_error() {
     let (_t, c, _, _) = residence();
     assert!(receipt(&c, 9999).is_err());
 }
 
 /// Builds a demo residence with invented names (README screenshots):
-/// `SYNDIC_DEMO_DIR=… cargo test demo_residence -- --ignored`. Writes `syndic.db` and sample PDFs.
+/// `cargo test demo_residence -- --ignored`. Writes `syndic.db` and sample PDFs in `local/test`, the
+/// folder every test version opens, or in SYNDIC_DEMO_DIR. Run again to start over.
 #[test]
 #[ignore]
 fn demo_residence() {
-    let dir =
-        std::path::PathBuf::from(std::env::var_os("SYNDIC_DEMO_DIR").expect("SYNDIC_DEMO_DIR"));
+    let dir = std::env::var_os("SYNDIC_DEMO_DIR")
+        .map_or_else(|| crate::TEST_DATA.into(), std::path::PathBuf::from);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("syndic.db");
-    let _ = std::fs::remove_file(&path);
+    for file in ["syndic.db", "syndic.db-wal", "syndic.db-shm"] {
+        let _ = std::fs::remove_file(dir.join(file));
+    }
+    let documents = dir.join("documents");
+    std::fs::create_dir_all(&documents).unwrap();
     let c = open(&path).unwrap();
     let values: BTreeMap<String, String> = [
         ("community_name", "Résidence Les Oliviers"),
@@ -145,6 +277,7 @@ fn demo_residence() {
         ("accent_color", "#E8772E"),
         ("language", "fr"),
         ("setup_done", "1"),
+        ("documents_dir", documents.to_str().unwrap()),
     ]
     .iter()
     .map(|(k, v)| (k.to_string(), v.to_string()))
@@ -153,6 +286,8 @@ fn demo_residence() {
     for y in [2025, 2026] {
         years::ensure(&c, y).unwrap();
     }
+    bank::set(&c, "2025-12-31", 14_500_000, "2026-12-17").unwrap();
+    add_expenses(&c, 11);
     let villas = categories::create(&c, "Villas", "#2F7D4F").unwrap();
     let flats = categories::create(&c, "Appartements", "#C2621A").unwrap();
     categories::set_group_by_block(&c, flats, true).unwrap();
@@ -230,9 +365,11 @@ fn demo_residence() {
     }
     let first_payment = payments::list_year(&c, 2026).unwrap().last().unwrap().id;
     std::fs::write(dir.join("recu.pdf"), receipt(&c, first_payment).unwrap()).unwrap();
-    std::fs::write(
-        dir.join("rapport.pdf"),
-        report(&c, 2026, "2026-12-17").unwrap(),
-    )
-    .unwrap();
+    for (name, pdf) in [
+        ("rapport", report(&c, 2026, "2026-12-17")),
+        ("depenses", expense_report(&c, 2026, "2026-12-17")),
+        ("bilan", summary(&c, 2026, "2026-12-17")),
+    ] {
+        std::fs::write(dir.join(format!("{name}.pdf")), pdf.unwrap()).unwrap();
+    }
 }

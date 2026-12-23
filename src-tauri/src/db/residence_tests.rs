@@ -196,15 +196,6 @@ fn open_next_copies_fees() {
 }
 
 #[test]
-fn opening_balance_roundtrip() {
-    let (_t, c) = fresh();
-    years::set_opening_balance(&c, 2026, 5_000).unwrap();
-    let y = years::list_detailed(&c).unwrap();
-    assert_eq!(y[0].opening_balance, 5_000);
-    assert!(!y[0].closed);
-}
-
-#[test]
 fn logo_roundtrip_and_size_limit() {
     let (_t, c) = fresh();
     assert!(assets::get_logo(&c).unwrap().is_none());

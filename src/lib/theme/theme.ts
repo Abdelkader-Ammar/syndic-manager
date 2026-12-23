@@ -22,6 +22,7 @@ export function applyTheme(settings: { accent_color?: string; theme?: string }):
   root.style.setProperty('--on-accent', t.onAccent)
   root.style.setProperty('--accent-ink', t.accentInk)
   root.style.setProperty('--accent-soft', t.accentSoft)
+  root.style.setProperty('--out', t.out)
 }
 
 /** Re-applies the theme when Windows switches between light and dark, while pref is 'system'. */

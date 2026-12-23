@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { fly } from 'svelte/transition'
+  import BankDialog from './lib/components/BankDialog.svelte'
   import Button from './lib/components/Button.svelte'
   import Dialog from './lib/components/Dialog.svelte'
   import DocumentViewer from './lib/components/DocumentViewer.svelte'
+  import ExpenseDialog from './lib/components/ExpenseDialog.svelte'
   import UpdateBanner from './lib/components/UpdateBanner.svelte'
   import PaymentDialog from './lib/components/PaymentDialog.svelte'
   import Sidebar from './lib/components/Sidebar.svelte'
@@ -75,9 +77,10 @@
     } else if (e.key === '0') {
       e.preventDefault()
       app.setZoom(1)
-    } else if (e.key.toLowerCase() === 'n' && app.ready && app.setupDone && app.unitCount > 0) {
+    } else if (e.key.toLowerCase() === 'n' && app.ready && app.setupDone) {
       e.preventDefault()
-      app.recordPayment()
+      if (app.page === 'depenses') app.recordExpense()
+      else if (app.unitCount > 0) app.recordPayment()
     } else if (e.key.toLowerCase() === 'b' && app.ready && app.setupDone) {
       e.preventDefault()
       app.toggleSidebar()
@@ -92,6 +95,15 @@
 </script>
 
 <svelte:window bind:innerWidth={viewport} onkeydown={onKey} />
+
+{#if app.info?.test}
+  <div
+    class="pointer-events-none fixed bottom-0 left-1/2 z-50 -translate-x-1/2 rounded-t-control bg-warn px-3 py-0.5 text-xs font-medium text-bg"
+    role="note"
+  >
+    {t('app.test_version')}
+  </div>
+{/if}
 
 {#if !opened}
   <!-- The boot screen from index.html stays up until this point. -->
@@ -121,6 +133,8 @@
   </div>
   <Toasts />
   <PaymentDialog />
+  <ExpenseDialog />
+  <BankDialog />
   <DocumentViewer />
   <UpdateBanner />
   <Dialog bind:open={leaveOpen} title={t('common.leave_title')} onclose={() => app.cancelLeave()}>

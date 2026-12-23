@@ -68,13 +68,13 @@ fn row(r: &Row) -> rusqlite::Result<Payment> {
     })
 }
 
-fn blank_to_none(v: &Option<String>) -> Option<String> {
+pub(super) fn blank_to_none(v: &Option<String>) -> Option<String> {
     v.as_ref()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
 }
 
-fn valid_date(s: &str) -> bool {
+pub(super) fn valid_date(s: &str) -> bool {
     let parts: Vec<&str> = s.split('-').collect();
     let [y, m, d] = parts.as_slice() else {
         return false;

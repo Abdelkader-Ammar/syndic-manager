@@ -1,33 +1,26 @@
-//! Printable documents (receipt, syndic report) rendered with Typst into PDF bytes.
+//! Printable documents (receipt, yearly reports) rendered with Typst into PDF bytes.
 //! Everything is generated on demand from the database; fonts are embedded in the binary.
 
+mod reports;
+
+pub use reports::{expense_report, report, summary};
+
 use crate::db::{AppResult, assets, ledger, payments, settings};
-use crate::domain::dues::Status;
 use crate::domain::money::{self, Lang};
 use crate::error::AppError;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::f64::consts::PI;
 use typst::foundations::{Bytes, Dict, IntoValue};
 use typst_as_lib::TypstEngine;
 use typst_layout::PagedDocument;
 
 const RECEIPT: &str = include_str!("receipt.typ");
-const REPORT: &str = include_str!("report.typ");
 const FONTS: [&[u8]; 4] = [
     include_bytes!("../../fonts/DMSans-Regular.ttf"),
     include_bytes!("../../fonts/DMSans-Medium.ttf"),
     include_bytes!("../../fonts/DMSans-SemiBold.ttf"),
     include_bytes!("../../fonts/DMSans-Bold.ttf"),
-];
-
-/// Same hues as the app's status colours (light theme).
-const STATUS_COLORS: [(Status, &str); 4] = [
-    (Status::Paid, "#15803d"),
-    (Status::Partial, "#d97706"),
-    (Status::Unpaid, "#c81e1e"),
-    (Status::Exempt, "#a3a3a3"),
 ];
 
 fn render(template: &str, data: Value, extra: Vec<(&str, Vec<u8>)>) -> AppResult<Vec<u8>> {
@@ -195,197 +188,6 @@ pub fn receipt(conn: &Connection, payment_id: i64) -> AppResult<Vec<u8>> {
         "voided": p.voided,
     });
     render(RECEIPT, data, logo(conn)?)
-}
-
-fn status_label(s: Status, ctx: &Ctx) -> &'static str {
-    match s {
-        Status::Paid => ctx.pick("Payé", "Paid"),
-        Status::Partial => ctx.pick("Partiel", "Partial"),
-        Status::Unpaid => ctx.pick("Impayé", "Unpaid"),
-        Status::Exempt => ctx.pick("Exonéré", "Exempt"),
-    }
-}
-
-/// Ring of status segments, shapes only (labels are set by Typst next to it).
-fn donut_svg(counts: &[(Status, usize)]) -> Vec<u8> {
-    let total: usize = counts.iter().map(|(_, n)| n).sum();
-    let (c, r, w) = (60.0, 50.0, 16.0);
-    let mut out = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><circle cx="{c}" cy="{c}" r="{r}" fill="none" stroke="#f0f0f0" stroke-width="{w}"/>"##
-    );
-    let visible: Vec<_> = counts.iter().filter(|(_, n)| *n > 0).collect();
-    if total > 0 {
-        let gap = if visible.len() > 1 { 0.03 } else { 0.0 };
-        let mut start = -PI / 2.0;
-        for (status, n) in visible {
-            let sweep = *n as f64 / total as f64 * 2.0 * PI;
-            let color = STATUS_COLORS
-                .iter()
-                .find(|(s, _)| s == status)
-                .map(|(_, c)| *c)
-                .unwrap_or("#999");
-            if sweep >= 2.0 * PI - 1e-9 {
-                out += &format!(
-                    r#"<circle cx="{c}" cy="{c}" r="{r}" fill="none" stroke="{color}" stroke-width="{w}"/>"#
-                );
-            } else {
-                let (a0, a1) = (start + gap / 2.0, start + sweep - gap / 2.0);
-                let (x0, y0) = (c + r * a0.cos(), c + r * a0.sin());
-                let (x1, y1) = (c + r * a1.cos(), c + r * a1.sin());
-                let large = if a1 - a0 > PI { 1 } else { 0 };
-                out += &format!(
-                    r#"<path d="M{x0:.3},{y0:.3} A{r},{r} 0 {large} 1 {x1:.3},{y1:.3}" fill="none" stroke="{color}" stroke-width="{w}"/>"#
-                );
-            }
-            start += sweep;
-        }
-    }
-    out += "</svg>";
-    out.into_bytes()
-}
-
-pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
-    let ctx = Ctx::load(conn)?;
-    let o = ledger::overview(conn, year)?;
-    let s = &o.summary;
-    let balances = ledger::unit_balances(conn, year)?;
-    let units = balances.len();
-
-    let figures = json!([
-        { "label": ctx.pick("Total dû", "Total due"), "value": ctx.short(s.due, true) },
-        { "label": ctx.pick("Encaissé", "Collected"), "value": ctx.short(s.collected, true) },
-        { "label": ctx.pick("Reste à encaisser", "Outstanding"), "value": ctx.short(s.outstanding, true) },
-        { "label": ctx.pick("Solde", "Balance"), "value": ctx.short(s.balance, true) },
-    ]);
-
-    let counts = [
-        (Status::Paid, s.units_paid),
-        (Status::Partial, s.units_partial),
-        (Status::Unpaid, s.units_unpaid),
-        (Status::Exempt, s.units_exempt),
-    ];
-    // Statuses nobody is in are left out (an "Exonéré" line at 0 only raises questions).
-    let status: Vec<Value> = counts
-        .iter()
-        .filter(|(_, n)| *n > 0)
-        .map(|(st, n)| {
-            json!({
-                "label": status_label(*st, &ctx),
-                "count": n.to_string(),
-                "color": STATUS_COLORS.iter().find(|(s, _)| s == st).map(|(_, c)| *c).unwrap_or("#999"),
-            })
-        })
-        .collect();
-
-    let categories_rate: Vec<Value> = o
-        .categories
-        .iter()
-        .map(|c| {
-            json!({
-                "name": c.name,
-                "rate": if c.due > 0 { (c.collected as f64 / c.due as f64).min(1.0) } else { 0.0 },
-                "rate_text": ctx.pct(c.collected, c.due),
-                "collected": ctx.short(c.collected, false),
-                "due": ctx.short(c.due, true),
-            })
-        })
-        .collect();
-
-    let month_names_fr = [
-        "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.",
-        "déc.",
-    ];
-    let month_names_en = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let max = o.monthly.iter().copied().max().unwrap_or(0).max(1);
-    let current_month = today.get(0..7).and_then(|ym| {
-        let (y, m) = ym.split_once('-')?;
-        (y.parse::<i32>().ok()? == year).then(|| m.parse::<usize>().ok())?
-    });
-    let months: Vec<Value> = o
-        .monthly
-        .iter()
-        .enumerate()
-        .map(|(i, v)| {
-            json!({
-                "label": if ctx.lang == Lang::En { month_names_en[i] } else { month_names_fr[i] },
-                "value": ctx.short(*v, false),
-                "ratio": *v as f64 / max as f64,
-                "current": current_month == Some(i + 1),
-            })
-        })
-        .collect();
-
-    let mut tables: Vec<Value> = vec![];
-    for c in &o.categories {
-        let rows: Vec<Value> = balances
-            .iter()
-            .filter(|b| b.category_id == c.id)
-            .map(|b| {
-                json!({
-                    "code": b.code,
-                    "owner": b.owner_name.clone().unwrap_or_else(|| "—".into()),
-                    "paid": ctx.money(b.paid),
-                    "remaining": ctx.money(b.remaining),
-                    "owing": matches!(b.status, Status::Unpaid | Status::Partial),
-                })
-            })
-            .collect();
-        // The dues of the category: the amount most of its units owe (a few may have their own).
-        let mut dues: Vec<i64> = balances
-            .iter()
-            .filter(|b| b.category_id == c.id && b.due > 0)
-            .map(|b| b.due)
-            .collect();
-        dues.sort_unstable();
-        let fee = dues
-            .chunk_by(|a, b| a == b)
-            .max_by_key(|g| g.len())
-            .map(|g| g[0])
-            .unwrap_or(0);
-        tables.push(json!({
-            "name": c.name,
-            "color": c.color,
-            "fee": if fee > 0 { format!("{} {}", ctx.money(fee), ctx.pick("par logement", "per unit")) } else { String::new() },
-            "rows": rows,
-            "total": { "paid": ctx.money(c.collected), "remaining": ctx.money(c.remaining) },
-        }));
-    }
-
-    let accent = ctx.get("accent_color");
-    let data = json!({
-        "lang": ctx.lang.code(),
-        "labels": {
-            "title": ctx.pick("Rapport des cotisations", "Dues report"),
-            "fiscal_year": ctx.pick("Exercice", "Fiscal year"),
-            "generated": ctx.pick("Généré le", "Generated on"),
-            "page": "Page",
-            "status_title": ctx.pick("État des logements", "Units by status"),
-            "rate_title": ctx.pick("Recouvrement par catégorie", "Collection rate by category"),
-            "months_title": ctx.pick("Encaissements par mois", "Collections by month"),
-            "detail_title": ctx.pick("Détail par catégorie", "Detail by category"),
-            "col_unit": ctx.pick("Logement", "Unit"),
-            "col_owner": ctx.pick("Propriétaire", "Owner"),
-            "fee": ctx.pick("Cotisation", "Dues"),
-            "col_paid": ctx.pick("Payé", "Paid"),
-            "col_remaining": ctx.pick("Reste", "Remaining"),
-            "total": "Total",
-        },
-        "residence": ctx.residence(),
-        "year": year,
-        "generated": money::date(today),
-        "accent": if accent.starts_with('#') && accent.len() == 7 { accent } else { "#2F55D4".into() },
-        "figures": figures,
-        "status": status,
-        "status_center": { "value": format!("{} / {units}", s.units_paid), "label": ctx.pick("à jour", "up to date") },
-        "categories_rate": categories_rate,
-        "months": months,
-        "tables": tables,
-    });
-    let mut extra = logo(conn)?;
-    extra.push(("donut", donut_svg(&counts)));
-    render(REPORT, data, extra)
 }
 
 #[cfg(test)]
