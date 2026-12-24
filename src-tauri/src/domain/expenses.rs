@@ -48,6 +48,15 @@ mod tests {
     }
 
     #[test]
+    fn a_bill_every_four_months_comes_three_times_a_year() {
+        let start = month_index(2026, 1);
+        let due: Vec<u32> = (1..=12)
+            .filter(|&m| expected(start, 4, month_index(2026, m)).is_some())
+            .collect();
+        assert_eq!(due, [1, 5, 9]);
+    }
+
+    #[test]
     fn an_occasional_expense_is_never_expected() {
         assert_eq!(
             expected(month_index(2026, 1), 0, month_index(2026, 1)),

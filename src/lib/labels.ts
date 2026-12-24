@@ -28,7 +28,7 @@ export const STATUS_COLOR: Record<Status, string> = {
 }
 
 /** Months between two payments offered for a type of expense, 0 = occasional. */
-export const EVERY = [1, 2, 3, 6, 12, 0] as const
+export const EVERY = [1, 2, 3, 4, 5, 6, 12, 0] as const
 
 export function everyLabel(every: number): string {
   if (every === 0) return t('expense.every_0')

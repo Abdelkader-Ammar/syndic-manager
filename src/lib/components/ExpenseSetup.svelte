@@ -36,7 +36,7 @@
   let lines = $state([
     line('expense.preset_guard', 'salary', '#C2621A', 1),
     line('expense.preset_cleaning', 'salary', '#7B4FA0', 1),
-    line('expense.preset_power', 'bill', '#B7791F', 2),
+    line('expense.preset_power', 'bill', '#B7791F', 4),
     line('expense.preset_water', 'bill', '#0F6E7A', 3),
     line('expense.preset_garden', 'other', '#2F7D4F', 0),
     line('expense.preset_legal', 'other', '#B23A35', 0),
