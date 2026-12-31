@@ -1,10 +1,12 @@
 <script lang="ts">
   import { Pencil, Plus, ReceiptText } from '@lucide/svelte'
+  import { flip } from 'svelte/animate'
   import { api, errorText, type ExpenseKind, type ExpenseType } from '../../lib/api'
   import Button from '../../lib/components/Button.svelte'
   import ColorPicker from '../../lib/components/ColorPicker.svelte'
   import DateField from '../../lib/components/DateField.svelte'
   import Dialog from '../../lib/components/Dialog.svelte'
+  import DragHandle from '../../lib/components/DragHandle.svelte'
   import EmptyState from '../../lib/components/EmptyState.svelte'
   import Field from '../../lib/components/Field.svelte'
   import IconButton from '../../lib/components/IconButton.svelte'
@@ -12,10 +14,12 @@
   import Segmented from '../../lib/components/Segmented.svelte'
   import SkeletonRows from '../../lib/components/SkeletonRows.svelte'
   import Switch from '../../lib/components/Switch.svelte'
-  import { todayIso } from '../../lib/format'
+  import { firstMonth } from '../../lib/format'
   import { t } from '../../lib/i18n/index.svelte'
   import { EVERY, everyLabel, kindLabel } from '../../lib/labels'
+  import { dur, ease } from '../../lib/motion'
   import { CATEGORY_COLORS } from '../../lib/palette'
+  import { moved } from '../../lib/reorder'
   import { app } from '../../lib/stores/app.svelte'
 
   let list = $state<ExpenseType[] | null>(null)
@@ -37,6 +41,19 @@
   let confirmDelete = $state(false)
   let error = $state<string | null>(null)
 
+  /** The current month, or January of the year on screen when it has not begun. */
+  const thisMonth = () => `${Math.max(app.year, new Date().getFullYear())}-${String(firstMonth(app.year)).padStart(2, '0')}`
+
+  async function saveOrder() {
+    try {
+      await api.reorderExpenseTypes((list ?? []).map((x) => x.id))
+    } catch (e) {
+      app.toast(errorText(e), 'error')
+    }
+    // Shows the new order everywhere, or the saved one again after an error.
+    await app.changed()
+  }
+
   function edit(x: ExpenseType | null) {
     editing = x
     name = x?.name ?? ''
@@ -44,7 +61,7 @@
     color = x?.color ?? CATEGORY_COLORS[(list?.length ?? 0) % CATEGORY_COLORS.length].hex
     every = x?.every ?? 0
     amount = x?.amount ?? null
-    startsOn = x?.startsOn ?? todayIso().slice(0, 7)
+    startsOn = x?.startsOn ?? thisMonth()
     active = x?.active ?? true
     confirmDelete = false
     error = null
@@ -96,7 +113,8 @@
       <table class="data-table min-w-[560px]">
         <thead>
           <tr>
-            <th class="pl-6">{t('expense.type')}</th>
+            <th class="w-14 pl-3"></th>
+            <th>{t('expense.type')}</th>
             <th>{t('expense.kind')}</th>
             <th>{t('expense.every')}</th>
             <th class="num">{t('expense.usual_amount')}</th>
@@ -105,8 +123,15 @@
         </thead>
         <tbody>
           {#each list as x (x.id)}
-            <tr class={x.active ? '' : 'opacity-55'}>
-              <td class="pl-6">
+            <tr class={x.active ? '' : 'opacity-55'} animate:flip={{ duration: dur(180), easing: ease }}>
+              <td class="pl-3">
+                <DragHandle
+                  label={t('common.move', { name: x.name })}
+                  onmove={(from, to) => (list = moved(list ?? [], from, to))}
+                  ondone={saveOrder}
+                />
+              </td>
+              <td>
                 <span class="flex items-center gap-2.5">
                   <span class="size-2.5 shrink-0 rounded-full" style="background:{x.color}"></span>{x.name}
                 </span>

@@ -27,6 +27,8 @@
 
   const editing = $derived(app.expenseRequest?.expense ?? null)
   const year = $derived(editing?.fiscalYear ?? app.year)
+  /** Only a cheque has a number to note. One already saved with another method stays visible. */
+  const withReference = $derived(method === 'Chèque' || (!!editing?.reference && method === editing.method))
 
   $effect(() => {
     const req = app.expenseRequest
@@ -72,7 +74,16 @@
 
   function save() {
     if (typeId === null || amount === null) return
-    const input = { typeId, fiscalYear: year, month, amount, paidOn, method, reference: reference || null, note: note || null }
+    const input = {
+      typeId,
+      fiscalYear: year,
+      month,
+      amount,
+      paidOn,
+      method,
+      reference: (withReference && reference) || null,
+      note: note || null,
+    }
     const id = editing?.id
     app.expenseMonth = month
     if (id === undefined) run(() => api.createExpense(input), t('expense.saved'))
@@ -109,8 +120,10 @@
       <MoneyInput label={t('payment.amount')} bind:value={amount} />
     </div>
     <DateField label={t('payment.date')} bind:value={paidOn} />
-    <MethodSelect bind:value={method} />
-    <Field label={t('payment.reference')} bind:value={reference} mono hint={t('expense.reference_hint')} />
+    <div class={withReference ? '' : 'sm:col-span-2'}><MethodSelect bind:value={method} /></div>
+    {#if withReference}
+      <Field label={t(method === 'Chèque' ? 'payment.cheque_no' : 'payment.reference')} bind:value={reference} mono />
+    {/if}
     <div class="sm:col-span-2"><Field label={t('payment.note')} bind:value={note} /></div>
     {#if editing?.recordedBy}
       <p class="text-xs text-fg-3 sm:col-span-2">{t('expense.recorded_by', { device: editing.recordedBy })}</p>

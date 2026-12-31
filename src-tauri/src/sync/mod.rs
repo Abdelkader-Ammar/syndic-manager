@@ -642,6 +642,10 @@ pub fn integrate(conn: &Connection, remote: &dyn Remote, news: News) -> AppResul
     }
     // This PC was updated first: bring the online copy to the new schema.
     if m.schema < SCHEMA {
+        // What was just fetched comes from an older app: it needs the same repair as this PC's data.
+        if m.schema < 5 {
+            conn.execute_batch(db::migrations::V5)?;
+        }
         replace_online(conn, remote, &mut s, m.schema)?;
     }
     Ok(changed)

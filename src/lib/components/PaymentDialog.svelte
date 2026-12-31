@@ -42,6 +42,8 @@
   let error = $state<string | null>(null)
 
   const editing = $derived(app.paymentRequest?.payment ?? null)
+  /** Only a cheque has a number to note. One already saved with another method stays visible. */
+  const withReference = $derived(method === 'Chèque' || (!!editing?.reference && method === editing.method))
   const selected = $derived(balances.find((b) => b.unitId === unitId) ?? null)
 
   // Open and fill the form whenever a request arrives.
@@ -102,7 +104,7 @@
         amount,
         paidOn,
         method,
-        reference: reference || null,
+        reference: (withReference && reference) || null,
         note: note || null,
         payerName: payer || null,
       }
@@ -156,8 +158,10 @@
       {/if}
     </div>
     <DateField label={t('payment.date')} bind:value={paidOn} />
-    <MethodSelect bind:value={method} />
-    <Field label={t('payment.reference')} bind:value={reference} mono hint={t('payment.reference_hint')} />
+    <div class={withReference ? '' : 'sm:col-span-2'}><MethodSelect bind:value={method} /></div>
+    {#if withReference}
+      <Field label={t(method === 'Chèque' ? 'payment.cheque_no' : 'payment.reference')} bind:value={reference} mono />
+    {/if}
     <div class="sm:col-span-2"><Field label={t('payment.payer')} bind:value={payer} /></div>
     <div class="sm:col-span-2"><Field label={t('payment.note')} bind:value={note} placeholder={t('payment.note_placeholder')} /></div>
     {#if error}<p class="text-sm text-neg sm:col-span-2" role="alert">{error}</p>{/if}

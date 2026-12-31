@@ -22,6 +22,11 @@ pub fn update_expense_type(state: State<'_, AppState>, id: i64, input: TypeInput
 }
 
 #[tauri::command(async)]
+pub fn reorder_expense_types(state: State<'_, AppState>, ids: Vec<i64>) -> AppResult<()> {
+    state.write(|c| expenses::reorder_types(c, &ids))
+}
+
+#[tauri::command(async)]
 pub fn delete_expense_type(state: State<'_, AppState>, id: i64) -> AppResult<()> {
     state.write(|c| expenses::delete_type(c, id))
 }

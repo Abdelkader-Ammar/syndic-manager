@@ -157,6 +157,19 @@ pub fn update_type(conn: &Connection, id: i64, input: &TypeInput) -> AppResult<(
     Ok(())
 }
 
+/// Puts the types in the order of `ids`. Every list of expenses follows it.
+pub fn reorder_types(conn: &Connection, ids: &[i64]) -> AppResult<()> {
+    savepoint(conn, || {
+        for (i, id) in ids.iter().enumerate() {
+            conn.execute(
+                "UPDATE expense_types SET sort_order = ?1 WHERE id = ?2 AND sort_order <> ?1",
+                params![i as i64, id],
+            )?;
+        }
+        Ok(())
+    })
+}
+
 /// A type with expenses stays: it can be made inactive instead.
 pub fn delete_type(conn: &Connection, id: i64) -> AppResult<()> {
     let used: bool = conn.query_row(
@@ -358,7 +371,7 @@ pub struct YearExpenses {
     pub average: i64,
     /// January first, by the month each expense is for.
     pub monthly: Vec<i64>,
-    /// Largest first.
+    /// In the order chosen by the user, like every list by type.
     pub by_type: Vec<TypeTotal>,
     pub to_pay: Vec<ToPay>,
     /// Latest month first.
@@ -424,7 +437,7 @@ pub fn year(conn: &Connection, year: i32, today: &str) -> AppResult<YearExpenses
     let types = list_types(conn)?;
     let mut expenses: Vec<Expense> = conn
         .prepare(&format!(
-            "{SELECT} WHERE e.fiscal_year = ?1 ORDER BY e.month DESC, e.paid_on DESC, e.id DESC"
+            "{SELECT} WHERE e.fiscal_year = ?1 ORDER BY e.month DESC, t.sort_order, t.id, e.paid_on DESC, e.id DESC"
         ))?
         .query_map([year], row)?
         .collect::<Result<_, _>>()?;
@@ -449,7 +462,7 @@ pub fn year(conn: &Connection, year: i32, today: &str) -> AppResult<YearExpenses
         by_type[i].total += e.amount;
         by_type[i].monthly[m] += e.amount;
     }
-    by_type.sort_by_key(|t| std::cmp::Reverse(t.total));
+    by_type.sort_by_key(|t| types.iter().position(|x| x.name == t.name));
 
     let mut bills = vec![];
     for t in types.iter().filter(|t| t.kind == Kind::Bill) {

@@ -247,3 +247,95 @@ fn overview_mixes_both_sides() {
     let to_pay: Vec<u32> = o.to_pay.iter().map(|p| p.month).collect();
     assert_eq!(to_pay, [7]);
 }
+
+/// Version 2.0.2 and before: Dépenses set up in December 2026 with 2027 on screen started in December 2027.
+#[test]
+fn expenses_set_up_for_a_year_to_come_are_moved_to_its_january() {
+    let mut c = Connection::open_in_memory().unwrap();
+    let all = migrations::migrations();
+    all.to_version(&mut c, 4).unwrap();
+    c.execute_batch(
+        "INSERT INTO fiscal_years(year, opened_at) VALUES (2026, ''), (2027, '');
+         INSERT INTO expense_types(id, name, kind, color, every, starts_on, sort_order) VALUES
+             (1, 'Gardien', 'salary', '#000000', 1, '2027-12', 0),
+             (2, 'STEG', 'bill', '#000000', 4, '2027-12', 1),
+             (3, 'SONEDE', 'bill', '#000000', 3, '2026-12', 2),
+             (4, 'Assurance', 'other', '#000000', 12, '2027-06', 3);
+         INSERT INTO expenses(id, type_id, fiscal_year, month, amount, paid_on, method, created_at, updated_at) VALUES
+             (1, 1, 2027, 12, 600000, '2026-12-31', 'Virement', '', ''),
+             (2, 1, 2026, 12, 600000, '2026-12-30', 'Virement', '', ''),
+             (3, 3, 2027, 12, 95000, '2027-12-20', 'Virement', '', '');",
+    )
+    .unwrap();
+    let before = expenses::year(&c, 2027, "2026-12-31").unwrap();
+    assert!(
+        before
+            .to_pay
+            .iter()
+            .all(|p| p.type_id != 2 || p.month == 12)
+    );
+
+    all.to_latest(&mut c).unwrap();
+    let starts: Vec<String> = expenses::list_types(&c)
+        .unwrap()
+        .into_iter()
+        .map(|t| t.starts_on)
+        .collect();
+    assert_eq!(starts, ["2027-01", "2027-01", "2026-12", "2027-06"]);
+    let months: Vec<u32> = c
+        .prepare("SELECT month FROM expenses ORDER BY id")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(months, [1, 12, 12], "only the one paid a year ahead moves");
+
+    let y = expenses::year(&c, 2027, "2026-12-31").unwrap();
+    let due = |id| -> Vec<u32> {
+        y.to_pay
+            .iter()
+            .filter(|p| p.type_id == id)
+            .map(|p| p.month)
+            .collect()
+    };
+    assert_eq!(due(1), (2..=12).collect::<Vec<_>>(), "January is paid");
+    assert_eq!(due(2), [1, 5, 9]);
+}
+
+#[test]
+fn every_list_follows_the_chosen_order() {
+    let (_t, c) = fresh();
+    let guard = add(&c, kind("Gardien", Kind::Salary, 1, "2026-06"));
+    let power = add(&c, kind("STEG", Kind::Bill, 1, "2026-06"));
+    let water = add(&c, kind("SONEDE", Kind::Bill, 1, "2026-06"));
+    expenses::reorder_types(&c, &[water, guard, power]).unwrap();
+    let names = |list: Vec<String>| list.join(" ");
+    let order = "SONEDE Gardien STEG";
+    let types = expenses::list_types(&c).unwrap();
+    assert_eq!(names(types.into_iter().map(|t| t.name).collect()), order);
+
+    let june = |y: &expenses::YearExpenses| -> Vec<String> {
+        let june = y.to_pay.iter().filter(|p| p.month == 6);
+        june.map(|p| p.name.clone()).collect()
+    };
+    let y = expenses::year(&c, 2026, TODAY).unwrap();
+    assert_eq!(names(june(&y)), order);
+
+    // Whatever the amounts and the days they were paid.
+    for (id, amount) in [(power, 900_000), (guard, 600_000), (water, 95_000)] {
+        expenses::create(&c, &spend(id, 2026, 6, amount)).unwrap();
+    }
+    let y = expenses::year(&c, 2026, TODAY).unwrap();
+    assert_eq!(
+        names(y.by_type.iter().map(|t| t.name.clone()).collect()),
+        order
+    );
+    assert_eq!(
+        names(y.expenses.iter().map(|e| e.type_name.clone()).collect()),
+        order
+    );
+    // A new type comes last.
+    let garden = add(&c, kind("Jardinage", Kind::Other, 0, "2026-01"));
+    assert_eq!(expenses::list_types(&c).unwrap()[3].id, garden);
+}

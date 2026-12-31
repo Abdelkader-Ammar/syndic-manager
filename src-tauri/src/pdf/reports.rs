@@ -83,6 +83,17 @@ fn known(ctx: &Ctx, amount: Option<i64>) -> String {
     amount.map_or("—".into(), |v| ctx.short(v, true))
 }
 
+/// Label of the money in the bank: what is there today, or what was there when a past year ended.
+fn bank_label(ctx: &Ctx, year: i32, today: &str, now: String) -> String {
+    let past = today.get(0..4).is_some_and(|y| *year.to_string() < *y);
+    if past {
+        ctx.pick("En banque au 31 décembre", "In the bank on 31 December")
+            .into()
+    } else {
+        now
+    }
+}
+
 fn status_label(s: Status, ctx: &Ctx) -> &'static str {
     match s {
         Status::Paid => ctx.pick("Payé", "Paid"),
@@ -159,6 +170,15 @@ fn donut_svg(counts: &[(Status, usize)]) -> Vec<u8> {
     out.into_bytes()
 }
 
+/// Length of a bar, 0 to 1.
+fn share(part: i64, whole: i64) -> f64 {
+    if whole > 0 {
+        (part as f64 / whole as f64).min(1.0)
+    } else {
+        0.0
+    }
+}
+
 /// Collection rate of each category, for a list of bars.
 fn category_bars(ctx: &Ctx, categories: &[CategoryProgress]) -> Vec<Value> {
     categories
@@ -166,7 +186,7 @@ fn category_bars(ctx: &Ctx, categories: &[CategoryProgress]) -> Vec<Value> {
         .map(|c| {
             json!({
                 "name": c.name,
-                "ratio": if c.due > 0 { (c.collected as f64 / c.due as f64).min(1.0) } else { 0.0 },
+                "ratio": share(c.collected, c.due),
                 "detail": format!("{} / {}", ctx.short(c.collected, false), ctx.short(c.due, true)),
                 "value": ctx.pct(c.collected, c.due),
             })
@@ -233,10 +253,14 @@ pub fn report(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> {
             figure(ctx.pick("Total dû", "Total due"), ctx.short(s.due, true)),
             figure(ctx.pick("Encaissé", "Collected"), ctx.short(s.collected, true)),
             figure(ctx.pick("Reste à encaisser", "Outstanding"), ctx.short(s.outstanding, true)),
-            figure(ctx.pick("Solde", "Balance"), known(&ctx, s.balance)),
+            figure(
+                &bank_label(&ctx, year, today, ctx.pick("Solde réel en banque", "Actual bank balance").into()),
+                known(&ctx, s.balance),
+            ),
         ],
         "status": status(&ctx, s),
-        "categories": category_bars(&ctx, &o.categories),
+        // Names and bars only: the amounts are in the tables that follow.
+        "categories": o.categories.iter().map(|c| json!({ "name": c.name, "ratio": share(c.collected, c.due) })).collect::<Vec<_>>(),
         "months": months(&ctx, year, today, &[&o.monthly]),
         "tables": tables,
     });
@@ -330,7 +354,7 @@ pub fn summary(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> 
         categories.truncate(LISTED - 1);
         categories.push(json!({
             "name": ctx.pick("Autres", "Other"),
-            "ratio": if due > 0 { (collected as f64 / due as f64).min(1.0) } else { 0.0 },
+            "ratio": share(collected, due),
             "detail": format!("{} / {}", ctx.short(collected, false), ctx.short(due, true)),
             "value": ctx.pct(collected, due),
         }));
@@ -343,13 +367,19 @@ pub fn summary(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> 
             "value": ctx.pct(total, s.spent),
         })
     };
-    let shown = if o.expense_types.len() > LISTED {
-        LISTED - 1
-    } else {
-        o.expense_types.len()
-    };
-    let (first, rest): (&[TypeTotal], &[TypeTotal]) = o.expense_types.split_at(shown);
-    let mut types: Vec<Value> = first.iter().map(|t| type_bar(&t.name, t.total)).collect();
+    // Too many for the page: the smallest are added up, the others keep their order.
+    let mut rest: Vec<&TypeTotal> = vec![];
+    if o.expense_types.len() > LISTED {
+        rest.extend(&o.expense_types);
+        rest.sort_by_key(|t| t.total);
+        rest.truncate(o.expense_types.len() - (LISTED - 1));
+    }
+    let mut types: Vec<Value> = o
+        .expense_types
+        .iter()
+        .filter(|t| !rest.iter().any(|r| r.name == t.name))
+        .map(|t| type_bar(&t.name, t.total))
+        .collect();
     if !rest.is_empty() {
         let total = rest.iter().map(|t| t.total).sum();
         types.push(type_bar(ctx.pick("Autres", "Other"), total));
@@ -385,16 +415,11 @@ pub fn summary(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> 
             }));
         }
     }
-    let bank_label = match today.get(0..4) == Some(&*year.to_string()) {
-        true => format!(
-            "{} {}",
-            ctx.pick("En banque au", "In the bank on"),
-            money::date(today)
-        ),
-        false => ctx
-            .pick("En banque au 31 décembre", "In the bank on 31 December")
-            .to_string(),
-    };
+    let now = format!(
+        "{} {}",
+        ctx.pick("En banque au", "In the bank on"),
+        money::date(today)
+    );
 
     let body = json!({
         "labels": {
@@ -410,7 +435,7 @@ pub fn summary(conn: &Connection, year: i32, today: &str) -> AppResult<Vec<u8>> 
             figure(ctx.pick("En banque au 1er janvier", "In the bank on 1 January"), known(&ctx, s.opening)),
             figure(ctx.pick("Encaissé", "Collected"), ctx.short(s.collected, true)),
             figure(ctx.pick("Dépensé", "Spent"), ctx.short(s.spent, true)),
-            figure(&bank_label, known(&ctx, s.balance)),
+            figure(&bank_label(&ctx, year, today, now), known(&ctx, s.balance)),
         ],
         "months": months(&ctx, year, today, &[&o.monthly, &o.spent_monthly]),
         "categories": categories,

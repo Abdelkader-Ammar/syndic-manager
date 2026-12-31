@@ -371,7 +371,7 @@ pub struct Overview {
     /// Spent per month, by the month each expense is for.
     pub spent_monthly: Vec<i64>,
     pub categories: Vec<CategoryProgress>,
-    /// Largest first.
+    /// In the order chosen by the user.
     pub expense_types: Vec<TypeTotal>,
     /// Latest payments and expenses together.
     pub recent: Vec<Movement>,

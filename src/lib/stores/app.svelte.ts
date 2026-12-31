@@ -2,7 +2,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 import { api, errorText, type AppInfo, type DocRef, type Expense, type Payment, type Settings, type SyncStatus } from '../api'
-import { formatMoney } from '../format'
+import { firstMonth, formatMoney } from '../format'
 import { i18n, setLocale, t } from '../i18n/index.svelte'
 import { applyTheme, watchSystemTheme } from '../theme/theme'
 
@@ -31,7 +31,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 class AppStore {
   page = $state<Page>('apercu')
   settingsSection = $state<SettingsSection>('communaute')
-  year = $state<number>(new Date().getFullYear())
+  private shownYear = $state<number>(new Date().getFullYear())
   years = $state<number[]>([])
   settings = $state<Settings>({})
   info = $state<AppInfo | null>(null)
@@ -66,6 +66,19 @@ class AppStore {
   /** Viewport (in CSS px, so it follows zoom) too narrow for an expanded sidebar. */
   narrow = $state(false)
   private nextToast = 1
+
+  /** Fiscal year on screen. */
+  get year() {
+    return this.shownYear
+  }
+
+  /** The month shown in Dépenses follows when going to or from a year that has not begun: December 2027 means nothing in 2026. */
+  set year(year: number) {
+    const now = new Date().getFullYear()
+    if (year !== this.shownYear && (year > now || this.shownYear > now)) this.expenseMonth = firstMonth(year)
+    this.shownYear = year
+  }
+
   private persistTimer: ReturnType<typeof setTimeout> | undefined
   private pending: Settings = {}
 

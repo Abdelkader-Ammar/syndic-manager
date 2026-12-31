@@ -150,6 +150,7 @@ pub fn run() {
             commands::expenses::list_expense_types,
             commands::expenses::create_expense_types,
             commands::expenses::update_expense_type,
+            commands::expenses::reorder_expense_types,
             commands::expenses::delete_expense_type,
             commands::expenses::create_expense,
             commands::expenses::update_expense,

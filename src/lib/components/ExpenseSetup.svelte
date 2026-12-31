@@ -1,16 +1,20 @@
 <script lang="ts">
   import { Plus, X } from '@lucide/svelte'
   import { tick } from 'svelte'
+  import { flip } from 'svelte/animate'
   import { api, errorText, type ExpenseKind } from '../api'
   import { t, type Key } from '../i18n/index.svelte'
   import { EVERY, everyLabel, kindLabel } from '../labels'
+  import { dur, ease } from '../motion'
   import { CATEGORY_COLORS } from '../palette'
+  import { moved } from '../reorder'
   import { app } from '../stores/app.svelte'
   import Button from './Button.svelte'
+  import DragHandle from './DragHandle.svelte'
   import MoneyInput from './MoneyInput.svelte'
 
-  // First use of Dépenses: the usual expenses of a residence, to keep, rename or leave out, and
-  // the user's own.
+  // First use of Dépenses: the usual expenses of a residence, to keep, rename, put in order or leave
+  // out, and the user's own.
   interface Line {
     id: number
     name: string
@@ -88,7 +92,11 @@
   </header>
   <ul bind:this={listEl}>
     {#each lines as l (l.id)}
-      <li class="flex min-h-14 flex-wrap items-center gap-3 border-t border-line px-6 py-2">
+      <li
+        class="flex min-h-14 flex-wrap items-center gap-3 border-t border-line bg-card py-2 pr-6 pl-3"
+        animate:flip={{ duration: dur(180), easing: ease }}
+      >
+        <DragHandle label={t('common.move', { name: l.name })} onmove={(from, to) => (lines = moved(lines, from, to))} />
         {#if l.own}
           <button
             class="remove -m-2 grid size-8 shrink-0 place-items-center rounded-control text-fg-3 hover:bg-raised hover:text-fg"

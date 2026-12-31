@@ -4,7 +4,7 @@ use rusqlite_migration::{M, Migrations};
 
 /// Every migration, oldest first. The schema version is the number of entries, so adding one
 /// here is all it takes for `db::open` to back the file up before upgrading it.
-const STEPS: &[&str] = &[V1, V2, V3, V4];
+const STEPS: &[&str] = &[V1, V2, V3, V4, V5];
 
 /// Schema version reached after all migrations (SQLite `user_version`).
 pub const LATEST: usize = STEPS.len();
@@ -156,6 +156,16 @@ INSERT INTO bank_readings(date, amount, created_at)
 SELECT (year - 1) || '-12-31', opening_balance, opened_at
 FROM fiscal_years WHERE year = (SELECT min(year) FROM fiscal_years) AND opening_balance <> 0;
 ALTER TABLE fiscal_years DROP COLUMN opening_balance;
+"#;
+
+/// V5: repairs expenses set up while a year that had not begun was on screen. They started in December
+/// of that year (the month of the day, in the wrong year) instead of January, and so did what was paid from there.
+/// Changes data only and can run again: see `sync`.
+pub const V5: &str = r#"
+UPDATE expense_types SET starts_on = substr(starts_on, 1, 4) || '-01'
+WHERE starts_on >= '2027-12' AND substr(starts_on, 6) = '12';
+UPDATE expenses SET month = 1
+WHERE month = 12 AND fiscal_year >= 2027 AND paid_on < fiscal_year || '-02-01';
 "#;
 
 pub fn migrations() -> Migrations<'static> {

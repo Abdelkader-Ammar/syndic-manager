@@ -544,6 +544,32 @@ fn an_older_app_stops_and_a_newer_one_upgrades_the_online_copy() {
     assert_same(&a, &b);
 }
 
+/// Expenses entered on a PC that still has version 2.0.2 are repaired too (see `migrations::V5`).
+#[test]
+fn what_an_older_app_sent_is_repaired_before_the_online_copy_is_upgraded() {
+    let t = tempfile::tempdir().unwrap();
+    let (a, b, online) = two_pcs(t.path());
+    let guard = expenses::TypeInput {
+        name: "Gardien".into(),
+        kind: expenses::Kind::Salary,
+        color: "#0F6E7A".into(),
+        every: 1,
+        amount: None,
+        starts_on: "2027-12".into(),
+        active: true,
+    };
+    a.write(|c| expenses::create_types(c, std::slice::from_ref(&guard)))
+        .unwrap();
+    online.sql("UPDATE syndika_meta SET schema = 4");
+    b.pull().unwrap();
+    a.pull().unwrap();
+    assert_same(&a, &b);
+    assert_eq!(
+        expenses::list_types(&a.conn).unwrap()[0].starts_on,
+        "2027-01"
+    );
+}
+
 #[test]
 fn an_online_copy_that_went_back_in_time_is_followed_with_a_safety_copy() {
     let t = tempfile::tempdir().unwrap();

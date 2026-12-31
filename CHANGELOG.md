@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-31
+
+- Dépenses : préparées en décembre pour l'exercice suivant, elles commencent bien en janvier ; celles déjà saisies sont corrigées par la mise à jour
+- Dépenses : rangez-les dans l'ordre de votre choix, au premier démarrage et dans Paramètres › Dépenses ; toutes les listes le suivent
+- Paiements : date au format jour/mois/année, et numéro de chèque demandé seulement pour un chèque
+- Aperçu : montants sans pourcentages dans les recettes par catégorie et les dépenses par type
+- Rapport des cotisations : « Solde réel en banque », et recouvrement par catégorie sans chiffres
+- Partage : tous les PC doivent faire cette mise à jour
+
 ## [2.0.2] - 2026-12-24
 
 - Dépenses : fréquences « Tous les 4 mois » (proposée pour la STEG) et « Tous les 5 mois »

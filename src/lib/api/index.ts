@@ -465,6 +465,7 @@ export const api = {
   listExpenseTypes: () => invoke<ExpenseType[]>('list_expense_types'),
   createExpenseTypes: (inputs: ExpenseTypeInput[]) => invoke<void>('create_expense_types', { inputs }),
   updateExpenseType: (id: number, input: ExpenseTypeInput) => invoke<void>('update_expense_type', { id, input }),
+  reorderExpenseTypes: (ids: number[]) => invoke<void>('reorder_expense_types', { ids }),
   deleteExpenseType: (id: number) => invoke<void>('delete_expense_type', { id }),
   createExpense: (input: ExpenseInput) => invoke<number>('create_expense', { input }),
   updateExpense: (id: number, input: ExpenseInput) => invoke<void>('update_expense', { id, input }),

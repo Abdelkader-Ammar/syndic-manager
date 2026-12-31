@@ -41,12 +41,12 @@
 
 #let dot(color) = circle(radius: 3pt, fill: rgb(color), stroke: none)
 
-// Name, detail and value above a bar.
+// Name above a bar, with a detail and a value when there are some.
 #let bar-list(items, fill) = for item in items {
   grid(
     columns: (1fr, auto),
     text(8.5pt, item.name),
-    text(8.5pt, fill: ink-2, item.detail + "   ") + text(8.5pt, weight: "semibold", item.value),
+    if "value" in item { text(8.5pt, fill: ink-2, item.detail + "   ") + text(8.5pt, weight: "semibold", item.value) },
   )
   v(-3pt)
   block(width: 100%, height: 5pt, radius: 2.5pt, fill: surface, clip: true,

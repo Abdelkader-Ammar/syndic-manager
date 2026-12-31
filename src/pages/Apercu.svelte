@@ -5,7 +5,7 @@
   import ResidenceCard from '../lib/components/ResidenceCard.svelte'
   import Skeleton from '../lib/components/Skeleton.svelte'
   import SkeletonRows from '../lib/components/SkeletonRows.svelte'
-  import { formatDate, monthName, percent } from '../lib/format'
+  import { formatDate, monthName } from '../lib/format'
   import { i18n, t, tn } from '../lib/i18n/index.svelte'
   import { app, type SettingsSection } from '../lib/stores/app.svelte'
 
@@ -127,9 +127,6 @@
                 <span class="min-w-0 flex-1 truncate text-fg">{c.name}</span>
                 <span class="font-medium tabular-nums text-fg">{app.moneyShort(c.collected, false)}</span>
                 <span class="text-fg-2 tabular-nums">/ {app.moneyShort(c.due)}</span>
-                <span class="w-11 text-right font-medium tabular-nums text-fg"
-                  >{c.due > 0 ? percent(c.collected, c.due, i18n.locale) : '—'}</span
-                >
               </div>
               {@render bar(c.due > 0 ? c.collected / c.due : 0, 'bg-accent', i)}
             </li>
@@ -195,7 +192,6 @@
               <div class="flex items-baseline gap-2 text-sm">
                 <span class="min-w-0 flex-1 truncate text-fg">{x.name}</span>
                 <span class="font-medium tabular-nums text-fg">{app.moneyShort(x.total)}</span>
-                <span class="w-11 text-right tabular-nums text-fg-2">{percent(x.total, s.spent, i18n.locale)}</span>
               </div>
               {@render bar(x.total / s.spent, 'bg-out', i)}
             </li>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatMoney, parseMoney, todayIso } from './format'
+import { firstMonth, formatDate, formatMoney, parseDate, parseMoney, todayIso } from './format'
 
 const NNBSP = '\u202F'
 
@@ -31,6 +31,28 @@ describe('formatDate', () => {
   it('formats French dates', () => expect(formatDate('2026-02-03', 'fr')).toBe('03/02/2026'))
   it('formats English dates day-first', () => expect(formatDate('2026-02-03', 'en')).toBe('03/02/2026'))
   it('returns the input when it is not a date', () => expect(formatDate('n/a', 'fr')).toBe('n/a'))
+})
+
+describe('parseDate', () => {
+  it('reads the day first', () => expect(parseDate('05/02/2026')).toBe('2026-02-05'))
+  it('accepts short forms and other separators', () => {
+    expect(parseDate('5/2/26')).toBe('2026-02-05')
+    expect(parseDate(' 31-12-2026 ')).toBe('2026-12-31')
+    expect(parseDate('31.12.2026')).toBe('2026-12-31')
+    expect(parseDate('31122026')).toBe('2026-12-31')
+  })
+  it('rejects days that do not exist', () => {
+    expect(parseDate('31/02/2026')).toBeNull()
+    expect(parseDate('12/31/2026')).toBeNull()
+    expect(parseDate('00/01/2026')).toBeNull()
+  })
+  it('rejects an unfinished date', () => expect(parseDate('31/12/')).toBeNull())
+})
+
+describe('firstMonth', () => {
+  const december = new Date(2026, 11, 31)
+  it('is the current month in the current year', () => expect(firstMonth(2026, december)).toBe(12))
+  it('is January in a year that has not begun', () => expect(firstMonth(2027, december)).toBe(1))
 })
 
 describe('todayIso', () => {
